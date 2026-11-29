@@ -93,34 +93,6 @@ export const SKINS: Skin[] = [
     })
   },
   {
-    id: 'myst-bourne', name: 'Myst Bourne', by: 'For Alex, my sis ❤️',
-    swatch: ['#1c0638', '#3b0f73', '#a855f7', '#f0e2ff'],
-    vars: make({
-      bg: '#1c0638', bgDeep: '#14042a', window: 'linear-gradient(135deg, #14042a, #2a0957 40%, #45108f 75%, #6a1fb8)',
-      solid: '#220748', solid2: '#2f0c61', accent: '#9d3ff0', accent2: '#b366ff', second: '#c06cf5', second2: '#d496ff',
-      text: '#ffffff', muted: '#dcc6fa', onAccent: '#ffffff', warn: '#ffc46b', good: '#5eebb0', bad: '#ff6b9a',
-      line: 'rgba(240, 226, 255, 0.2)',
-      hype: 'linear-gradient(90deg, rgba(157, 63, 240, 0.8), rgba(240, 226, 255, 0.28))',
-      win: ['#f0e2ff', '#d9b8ff', '#c06cf5', '#2a0957']
-    })
-  },
-  {
-    id: 'butterfly', name: 'Butterfly', by: 'For Michelle the 🦋', light: true,
-    swatch: ['#ffdef4', '#bde5d6', '#d9479f', '#2fa585'],
-    vars: {
-      ...make({
-        bg: '#ffdef4', bgDeep: '#fbe6f3', window: 'linear-gradient(180deg, #ffdef4, #fde1f3 38%, #d6e3dd 56%, #c4e6d9 70%, #bde5d6)',
-        solid: '#fff2fa', solid2: '#ffe6f5', accent: '#d9479f', accent2: '#e868b3', second: '#2fa585', second2: '#1f8a6d',
-        text: '#3e2242', muted: '#7d5d7b', onAccent: '#ffffff', warn: '#d97706', good: '#159a72', bad: '#e0335f',
-        line: 'rgba(125, 60, 115, 0.2)',
-        hype: 'linear-gradient(90deg, rgba(255, 170, 222, 0.95), rgba(150, 218, 192, 0.95))',
-        win: ['#5fc4a3', '#8dd5ba', '#e86bb5', '#ffffff']
-      }),
-      '--surface': 'rgba(255, 255, 255, 0.45)',
-      '--surface-2': 'rgba(255, 255, 255, 0.7)'
-    }
-  },
-  {
     id: 'dracula', name: 'Dracula', by: 'draculatheme.com',
     swatch: ['#282a36', '#44475a', '#bd93f9', '#ff79c6'],
     vars: make({
@@ -189,6 +161,17 @@ export const SKINS: Skin[] = [
     })
   },
   {
+    id: 'everforest-dark', name: 'Everforest Dark', by: 'Everforest by sainnhe',
+    swatch: ['#2d353b', '#343f44', '#a7c080', '#7fbbb3'],
+    vars: make({
+      bg: '#2d353b', bgDeep: '#232a2e', window: 'linear-gradient(135deg, #232a2e, #2d353b 50%, #343f44)',
+      solid: '#272e33', solid2: '#343f44', accent: '#a7c080', accent2: '#bcd39a', second: '#7fbbb3', second2: '#83c092',
+      text: '#d3c6aa', muted: '#9da9a0', onAccent: '#232a2e', warn: '#e69875', good: '#a7c080', bad: '#e67e80',
+      line: 'rgba(211, 198, 170, 0.14)',
+      win: ['#dbbc7f', '#a7c080', '#e67e80', '#232a2e']
+    })
+  },
+  {
     id: 'catppuccin-latte', name: 'Catppuccin Latte', by: 'catppuccin.com', light: true,
     swatch: ['#eff1f5', '#ccd0da', '#8839ef', '#1e66f5'],
     vars: {
@@ -237,6 +220,23 @@ export const SKINS: Skin[] = [
     }
   },
   {
+    id: 'nord-light', name: 'Nord Light', by: 'Nord by Arctic Ice Studio', light: true,
+    swatch: ['#eceff4', '#d8dee9', '#5e81ac', '#88c0d0'],
+    vars: {
+      ...make({
+        // Snow Storm window, Polar Night text; the frost and aurora colours darkened a little so they read on white
+        bg: '#eceff4', bgDeep: '#e5e9f0', window: 'linear-gradient(135deg, #e5e9f0, #eceff4 50%, #e8edf3 80%, #dfe8ef)',
+        solid: '#f6f8fb', solid2: '#e5e9f0', accent: '#5e81ac', accent2: '#81a1c1', second: '#4e8f9d', second2: '#88c0d0',
+        text: '#2e3440', muted: '#4c566a', onAccent: '#ffffff', warn: '#c5714a', good: '#6a9a52', bad: '#bf616a',
+        line: 'rgba(46, 52, 64, 0.16)',
+        hype: 'linear-gradient(90deg, rgba(129, 161, 193, 0.85), rgba(136, 192, 208, 0.8))',
+        win: ['#ebcb8b', '#a3be8c', '#bf616a', '#ffffff']
+      }),
+      '--surface': 'rgba(255, 255, 255, 0.5)',
+      '--surface-2': 'rgba(255, 255, 255, 0.75)'
+    }
+  },
+  {
     id: 'frosty-christmas', name: 'Frosty Christmas', by: 'Snow, lights and a Santa hat', light: true, effects: 'xmas',
     swatch: ['#d5e5f1', '#ffffff', '#c8102e', '#1b7f4b'],
     vars: {
@@ -254,6 +254,20 @@ export const SKINS: Skin[] = [
       '--surface': 'rgba(255, 255, 255, 0.6)',
       '--surface-2': 'rgba(255, 255, 255, 0.8)'
     }
+  },
+  {
+    // the same skin after dark: a midnight sky, the same red and green glows, brighter so they show on navy
+    id: 'frosty-christmas-night', name: 'Frosty Christmas Night', by: 'Snow, lights and a Santa hat, after dark', effects: 'xmas',
+    swatch: ['#0d1726', '#172538', '#e63946', '#2bb673'],
+    vars: make({
+      bg: '#0d1726', bgDeep: '#08111d',
+      window: 'radial-gradient(ellipse at 100% 0%, rgba(230, 57, 70, 0.16), transparent 45%), radial-gradient(ellipse at 0% 100%, rgba(43, 182, 115, 0.2), transparent 55%), linear-gradient(180deg, #0a1424, #0f1d33 45%, #0c2220)',
+      solid: '#0f1a2a', solid2: '#172538', accent: '#e63946', accent2: '#ff5c6c', second: '#2bb673', second2: '#4cd38a',
+      text: '#e8f1f8', muted: '#9fb3c5', onAccent: '#ffffff', warn: '#f4a14a', good: '#3ccf7f', bad: '#ff5c6c',
+      line: 'rgba(200, 225, 255, 0.14)',
+      hype: 'linear-gradient(90deg, rgba(230, 57, 70, 0.7), rgba(43, 182, 115, 0.55))',
+      win: ['#f4c95d', '#2bb673', '#e63946', '#08111d']
+    })
   },
   {
     id: 'oled', name: 'OLED Black', by: 'Pure black, made for this app',

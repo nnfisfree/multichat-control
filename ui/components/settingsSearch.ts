@@ -17,7 +17,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Streaming App', desc: 'Stream stats from OBS Studio, Streamlabs Desktop or Meld Studio', cat: 'connections', target: 'obs-settings', words: 'obs slobs meld websocket port password bitrate dropped frames fps cpu stream stats' },
   { title: 'Streamer.bot', desc: 'Run your Streamer.bot actions from the message box', cat: 'connections', target: 'streamerbot-settings', words: 'sb actions commands websocket' },
 
-  { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow' },
+  { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow night everforest nord' },
   { title: 'Animate Skin', desc: 'Snow and twinkling lights for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects' },
   { title: 'Window Opacity', desc: 'See through the whole window', cat: 'appearance', target: 'window-settings', words: 'transparent transparency' },
   { title: 'Wobbly Window', desc: 'The window bends like jelly while you drag it', cat: 'appearance', target: 'window-settings', words: 'wobble intensity jelly' },

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.6
+
+**New**
+
+- **Frosty Christmas Night skin.** The black version of Frosty Christmas: the same falling snowflakes, twinkling lights, animated Santa hat, frost, snowdrifts, sleigh and sub/gift sparkles, on a midnight-blue window with red and pine-green glows. The frost in the corners is softer so it never covers the title bar or the message box.
+- **Everforest Dark skin.** Soft forest greens and cream text on a warm dark window, after Everforest by sainnhe; the dark partner of Everforest Light.
+- **Nord Light skin.** Nord's snow-white window, dark Polar Night text and frost-blue accents, after Nord by Arctic Ice Studio.
+
+**Fixed**
+
+- **The user-data folder no longer grows to hundreds of MB.** The browser parts the app uses for website logins kept a page cache and a script cache that could reach 600 MB or more, and a `session` folder left by the old Electron version stayed behind (over 100 MB). The app now clears these at every start, before any window opens, and keeps the page cache under 50 MB while it runs. Cookies, site storage, logins, settings, events and chat history are never touched. If a file is still in use (right after an update, while the old copy closes) it waits a moment, skips what's locked and finishes on the next start.
+
+**Changed**
+
+- The Myst Bourne and Butterfly skins were removed. If you used one of them, the app switches to Catppuccin Mocha.
+
 ## 0.5.5
 
 **New**

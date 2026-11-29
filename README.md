@@ -44,8 +44,8 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.5.5
-> **A new Settings:** the pages are tabs along the top, a **search box** finds any setting and takes you straight to it, and sections sit **side by side** on a wide window, so there's far less scrolling. Pop-ups and celebrations have their own **Events & Alerts** page. **Frosty Christmas**, a new skin for the season: snowflakes falling behind your chat, **twinkling Christmas lights**, a Santa hat on the app icon, frost in the corners and now and then **Santa's sleigh** flying across the top. **Fixed:** the LIVE time no longer runs too fast with Twitch Enhanced Broadcasting. [See the new Settings](#-screenshots)
+> ### 🎉 New in 0.5.6
+> **Frosty Christmas Night**, the black version of the Christmas skin: snow, **twinkling lights**, the Santa hat and the sleigh on a midnight-blue window. Two new skins inspired by Linux desktop favourites: **Everforest Dark** and **Nord Light**. **Fixed:** the user-data folder no longer grows to **hundreds of MB**: the app clears its browser cache at every start and keeps your logins. [See the skins](#-screenshots)
 
 ## 🚀 Features
 
@@ -123,8 +123,8 @@ One small file, nothing else to install. It updates itself.
 <td valign="top">
 
 ### 🎨 Look and feel
-- **16 skins**, dark and light, with a big live preview: Catppuccin Mocha (the default), Sweet, POS Club, Myst Bourne, Dracula, Tokyo Night, Kanagawa, Rosé Pine, Solarized Dark, Carbonfox, OLED Black, Butterfly, Catppuccin Latte, Everforest Light, Tokyo Night Day
-- **Frosty Christmas**, an animated skin: falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then. One switch keeps it still
+- **17 skins**, dark and light, with a big live preview: Catppuccin Mocha (the default), Sweet, POS Club, Dracula, Tokyo Night, Kanagawa, Rosé Pine, Solarized Dark, Carbonfox, Everforest Dark, OLED Black, Catppuccin Latte, Everforest Light, Tokyo Night Day, Nord Light
+- **Frosty Christmas** and **Frosty Christmas Night**, animated skins (light and dark): falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then. One switch keeps it still
 - **A glowing frame** around the open tab, its colours circling round, gliding over when you switch
 - **A comet line** under the tabs in your platforms' colours, that turns red if one drops
 - **Wobbly window**, inspired by KDE Plasma: it bends like jelly while you drag it
@@ -165,7 +165,7 @@ One small file, nothing else to install. It updates itself.
 <td align="center"><img src="docs/media/stats.webp" alt="The full stream stats: streaming app and version (OBS Studio 33.0.3), encoder, resolutions, CPU, memory, FPS, render and encoding lag, stream and recording status, with a live bitrate graph" /><br /><b>Stream stats with a live graph</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Catppuccin Mocha skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the skin preview, sixteen skin chips split into Dark and Light, and the Window settings below" /><br /><b>Settings with tabs and search, sixteen skins one click each</b></td>
+<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Catppuccin Mocha skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the skin preview, seventeen skin chips split into Dark and Light, and the Window settings below" /><br /><b>Settings with tabs and search, seventeen skins one click each</b></td>
 </tr>
 </table>
 

@@ -21,20 +21,20 @@ interface NewThing {
 const NEW_THINGS: NewThing[] = [
   {
     icon: <Icon.star />,
-    title: 'Frosty Christmas skin',
-    text: 'A new light skin for the season: snowflakes falling behind your chat, a string of twinkling Christmas lights along the top, a Santa hat on the app icon, frost in the corners and snow piling up above the message box. Now and then Santa\'s sleigh flies across the top. Turn the animation off any time with Animate Skin.',
+    title: 'Frosty Christmas Night',
+    text: 'The Christmas skin now comes in black too: the same falling snow, twinkling lights, Santa hat, frost and sleigh, on a midnight-blue window with warm red and pine-green glows.',
     show: { cat: 'appearance', target: 'skins-settings' }
   },
   {
-    icon: <Icon.gear />,
-    title: 'A new Settings',
-    text: 'The pages are tabs along the top, with a search box that finds any setting and takes you straight to it. Sections sit side by side when the window is wide, so there is far less scrolling. Pop-ups and celebrations now have their own Events & Alerts page, and each tab shows how many of its settings you changed.',
-    show: { cat: 'events' }
+    icon: <Icon.palette />,
+    title: 'Everforest Dark and Nord Light',
+    text: 'Two new skins inspired by favourite Linux desktop themes: Everforest Dark, soft forest greens on a warm dark window, and Nord Light, snow-white with cool frost-blue accents. Myst Bourne and Butterfly have retired; if you used one, the app switched you to Catppuccin Mocha.',
+    show: { cat: 'appearance', target: 'skins-settings' }
   },
   {
-    icon: <Icon.timer />,
-    title: 'Live time with Enhanced Broadcasting',
-    text: 'With Twitch Enhanced Broadcasting (several qualities sent at once) the LIVE time under the message box ran several times too fast. It now counts the real time you have been live.',
+    icon: <Icon.trash />,
+    title: 'A much smaller data folder',
+    text: 'The browser parts the app uses for logins kept a cache that could grow to hundreds of MB, plus a leftover folder from the old version. The app now clears them every time it starts, so the user-data folder stays tiny. Your logins, settings and chat history are untouched.',
     fixed: true
   }
 ]

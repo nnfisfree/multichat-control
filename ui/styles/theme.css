@@ -1536,7 +1536,7 @@ button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgb
 }
 @keyframes evpop-fade { from { opacity: 0; } }
 
-/* Light skins (Butterfly): the app was designed for dark windows, so the dark translucent fills, white
+/* Light skins (Catppuccin Latte, Nord Light...): the app was designed for dark windows, so the dark translucent fills, white
    hairlines and white slider get swapped for ones that work on a pale window. */
 :root[data-tone='light'] { color-scheme: light; }
 [data-tone='light'] select, [data-tone='light'] input[type='text'], [data-tone='light'] input[type='number'], [data-tone='light'] input[type='password'],
@@ -1722,6 +1722,17 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
   filter: drop-shadow(0 1px 0 rgba(120, 160, 200, 0.7)) drop-shadow(0 2px 3px rgba(70, 110, 150, 0.35));
 }
 [data-fx='xmas'] .composer-wrap::before { left: 16px; right: 16px; top: 0; }
+/* Frosty Christmas Night: the same decorations on a midnight window. The frost haze is made for a pale
+   window and would glow like a lamp here, the light wire would vanish and the brown reindeer need a
+   little moonlight. */
+[data-fx='xmas'][data-tone='dark'] .fx-frost {
+  opacity: 0.38;
+  background: radial-gradient(circle at 0 0, rgba(200, 228, 255, 0.3), rgba(150, 200, 245, 0.1) 30%, transparent 60%);
+  filter: drop-shadow(0 0 3px rgba(150, 205, 255, 0.6));
+}
+[data-fx='xmas'][data-tone='dark'] .fx-wire path { stroke: #7f9d8a; }
+[data-fx='xmas'][data-tone='dark'] .fx-sleigh-art { filter: drop-shadow(0 0 3px rgba(220, 235, 255, 0.45)); }
+[data-fx='xmas'][data-tone='dark'] .fx-hat { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 /* red and gold stars bursting from a new sub or gift pop-up */
 .fx-sparkle { display: none; }
 [data-fx='xmas'][data-fx-anim='on'] .fx-sparkle { display: block; position: absolute; left: 34px; top: 26px; width: 0; height: 0; z-index: 3; pointer-events: none; }
