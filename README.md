@@ -468,7 +468,16 @@ Twitch, StreamElements and Streamlabs work as they are (StreamElements and Strea
 
 **Kick:** at [kick.com/settings/developer](https://kick.com/settings/developer), enable developer mode, create an app, set the redirect URL to exactly `http://localhost:53682/callback`, and enable all scopes.
 
-**Including them in your build:** copy `.env.example` to `.env.local`, fill it in, and run `npm run build`. Never commit `.env.local`. Anything built into an exe can be extracted from it, so only use apps made for this purpose.
+**Including them in your build:** create a file named `.env.local` in the project folder with these lines, fill them in, and run `npm run build` (`core/build.rs` reads them at build time):
+
+```ini
+YOUTUBE_CLIENT_ID=
+YOUTUBE_CLIENT_SECRET=
+KICK_CLIENT_ID=
+KICK_CLIENT_SECRET=
+```
+
+Never commit `.env.local` (it's git-ignored). Anything built into an exe can be extracted from it, so only use apps made for this purpose.
 
 **Publishing your own builds?** Register your own Twitch app as a **Public** client and set its Client ID as `TWITCH_CLIENT_ID` in `core/src/auth.rs` (a Confidential app's logins drop after about 4 hours). Then set `UPDATE_REPO` in `core/src/updater.rs` to your repository, so your users get your updates.
 

@@ -10,7 +10,6 @@ user-data/
 
 # Private keys and local settings
 .env*
-!.env.example
 *.log
 
 # Editor and tool folders
