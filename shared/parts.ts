@@ -104,6 +104,11 @@ export function parseText(text: string, emotes: EmoteLookup = new Map()): Messag
   return linkify(text).flatMap((p) => (p.type === 'text' ? emoteWords(p.text, emotes) : [p]))
 }
 
+/** A message as it should be read aloud (Speaker.bot): emote names, GIFs and link addresses left out. */
+export function speakable(parts: MessagePart[]): string {
+  return parts.map((p) => (p.type === 'text' ? p.text : p.type === 'link' ? ' link ' : ' ')).join('').replace(/\s+/g, ' ').trim()
+}
+
 export function plainText(parts: MessagePart[]): string {
   return parts.map((p) => (p.type === 'emote' ? p.name : p.type === 'gif' ? `[${p.alt}]` : p.text)).join('')
 }

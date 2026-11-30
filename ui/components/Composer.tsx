@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from 'react'
 import { PLATFORMS, PLATFORM_LABEL, READ_ONLY, type ChatMessage, type Platform, type SendResult, type UserEntry } from '../../shared/types'
 import { composerPlaceholder, plainText } from '../../shared/parts'
-import { allCommands, COMMAND_GROUPS, findCommand, findSbAction, isSbCommand, isTwitchCommand, matchCommands, SB_PREFIX, type CommandGroup, type CommandInfo } from '../lib/commands'
+import { allCommands, COMMAND_GROUPS, findCommand, findSbAction, isSbCommand, isSpCommand, isTwitchCommand, matchCommands, parseSp, SB_PREFIX, type CommandGroup, type CommandInfo } from '../lib/commands'
 import { ObsStrip } from './ObsStrip'
 import { Clock } from './Clock'
 import { SupportIcons } from './SupportPill'
-import { AppLogo, Icon, PlatformIcon, StreamerbotLogo } from './Icons'
+import { AppLogo, Icon, PlatformIcon, SpeakerbotLogo, StreamerbotLogo } from './Icons'
 import { connected, updateSettings, useStore } from '../lib/store'
 import type { Tab } from './Tabs'
 
 const GROUP_HEAD: Record<CommandGroup, { label: string; icon: ReactNode }> = {
   twitch: { label: 'Twitch', icon: <PlatformIcon platform="twitch" size={16} /> },
   app: { label: 'Multichat Control', icon: <AppLogo size={16} /> },
-  streamerbot: { label: 'Streamer.bot', icon: <StreamerbotLogo size={16} /> }
+  streamerbot: { label: 'Streamer.bot', icon: <StreamerbotLogo size={16} /> },
+  speakerbot: { label: 'Speaker.bot', icon: <SpeakerbotLogo size={16} /> }
 }
 
 // What was typed, for Up / Down recall. Lives in memory only, so it's gone on the next launch,
@@ -58,6 +59,8 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
   const targets = useStore((s) => s.settings!.sendTargets)
   const sb = useStore((s) => s.streamerbot)
   const sbEnabled = useStore((s) => s.settings!.sbEnabled)
+  const sp = useStore((s) => s.speakerbot)
+  const spEnabled = useStore((s) => s.settings!.spEnabled)
   const showClock = useStore((s) => s.settings!.showClock)
   const obsOn = useStore((s) => (s.settings!.obsEnabled || !!s.boot?.demo) && s.obs.status !== 'off')
   // Row under the message box: support pill on the left, OBS stats in the middle, clock on the right.
@@ -134,6 +137,29 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
       browse.current = null
       setBusy(true)
       const r = await window.nnf.streamerbot.run(found.action.id, found.input).catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
+      setBusy(false)
+      setPop(null)
+      setNote({ ok: r.ok, text: r.message ?? (r.ok ? 'Done.' : 'Failed.') })
+      if (r.ok) setText('')
+      input.current?.focus()
+      return
+    }
+    // /tts reads text aloud in Speaker.bot (or controls it) no matter which tab is open
+    if (isSpCommand(body)) {
+      const asked = parseSp(body)
+      if (sp.status !== 'connected') {
+        setNote({ ok: false, text: spEnabled ? (sp.detail ?? 'Speaker.bot is not connected yet.') : 'Speaker.bot is off. Turn it on in Settings → Connections.' })
+        return
+      }
+      if ('say' in asked && !asked.say) {
+        setNote({ ok: false, text: 'Type what Speaker.bot should say after /tts.' })
+        return
+      }
+      remember(body)
+      browse.current = null
+      setBusy(true)
+      const r = await ('control' in asked ? window.nnf.speakerbot.control(asked.control) : window.nnf.speakerbot.speak(asked.say))
+        .catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
       setBusy(false)
       setPop(null)
       setNote({ ok: r.ok, text: r.message ?? (r.ok ? 'Done.' : 'Failed.') })
@@ -221,16 +247,22 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
   // every word in the search has to show up in the name, usage or description
   const words = full ? query.toLowerCase().split(/\s+/).filter(Boolean) : []
   const commandList = full
-    ? allCommands(sb).filter((c) => { const hay = `${c.usage} ${c.description}`.toLowerCase(); return words.every((w) => hay.includes(w)) })
-    : matchCommands(text, sb)
+    ? allCommands(sb, spEnabled).filter((c) => { const hay = `${c.usage} ${c.description}`.toLowerCase(); return words.every((w) => hay.includes(w)) })
+    : matchCommands(text, sb, spEnabled)
   // in the full list the SB group shows even when empty, to explain why
   const sbNote = !full || words.length || commandList.some((c) => c.group === 'streamerbot') ? null
     : !sbEnabled ? 'Connect Streamer.bot in Settings → Connections to run its actions from here.'
     : sb.status === 'connected' ? 'No actions or chat commands are turned on in Streamer.bot yet.'
     : sb.status === 'error' ? (sb.detail ?? 'Streamer.bot needs attention. See Settings → Connections.')
     : 'Waiting for Streamer.bot…'
+  // same for Speaker.bot: off, or not connected yet (its commands still show, so they can be learned)
+  const spNote = !full || words.length ? null
+    : !spEnabled ? 'Connect Speaker.bot in Settings → Connections to read text aloud from here.'
+    : sp.status === 'connected' ? null
+    : sp.status === 'error' ? (sp.detail ?? 'Speaker.bot needs attention. See Settings → Connections.')
+    : 'Waiting for Speaker.bot…'
   const groups = COMMAND_GROUPS.map((g) => ({ g, items: commandList.filter((c) => c.group === g) }))
-    .filter(({ g, items }) => items.length > 0 || (g === 'streamerbot' && sbNote))
+    .filter(({ g, items }) => items.length > 0 || (g === 'streamerbot' && sbNote) || (g === 'speakerbot' && spNote))
   const onSearchKey = (e: KeyboardEvent): void => {
     if (e.key === 'Escape') {
       e.preventDefault()
@@ -292,7 +324,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
       {(full || groups.length > 0) && (
         <div className="popover commands" role="menu" aria-label="Commands">
           <h3>Commands</h3>
-          {full && <p className="commands-hint">Type them in the message box, or click one. Twitch and app commands are never posted as chat text, /sb runs a Streamer.bot action, and ! commands are sent to chat for Streamer.bot to pick up.</p>}
+          {full && <p className="commands-hint">Type them in the message box, or click one. Twitch and app commands are never posted as chat text, /sb runs a Streamer.bot action, /tts reads text aloud in Speaker.bot, and ! commands are sent to chat for Streamer.bot to pick up.</p>}
           {full && (
             <label className="users-filter cmd-search">
               <Icon.search />
@@ -313,6 +345,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
                   </button>
                 ))}
                 {g === 'streamerbot' && sbNote && <p className="cmd-group-note">{sbNote}</p>}
+                {g === 'speakerbot' && spNote && <p className="cmd-group-note">{spNote}</p>}
               </section>
             ))}
           </div>

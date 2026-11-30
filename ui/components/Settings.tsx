@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX, type MouseEvent, type ReactNode } from 'react'
 import { ALERT_SOURCE_LABEL, BMC_TOKEN_URL, EULER_KEY_URL, PLATFORM_LABEL, type CloseAction, type IntegrationState, type Platform, STREAM_APPS, type StreamApp } from '../../shared/types'
-import { BmcLogo, Icon, PlatformIcon, StreamAppLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
+import { BmcLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
 import { setSecrets, updateSettings, useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 import { About } from './About'
@@ -525,6 +525,114 @@ function StreamerbotSettings(): JSX.Element {
   )
 }
 
+/** Speaker.bot WebSocket connection, to read text aloud and control its queue. */
+function SpeakerbotSettings(): JSX.Element {
+  const s = useStore((x) => x.settings!)
+  const saved = useStore((x) => x.secrets.spPassword)
+  const sp = useStore((x) => x.speakerbot)
+  const [password, setPassword] = useState('')
+  const [show, setShow] = useState(false)
+  const [voice, setVoice] = useState(s.spVoice)
+  // set right after a change, so the result of that attempt shows under the field
+  const [checking, setChecking] = useState<number | null>(null)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  useEffect(() => { setVoice(s.spVoice) }, [s.spVoice])
+  useEffect(() => {
+    if (checking === null) return
+    if (sp.status === 'connected') { setResult({ ok: true, text: 'Connected to Speaker.bot. Click Test voice to hear it.' }); setChecking(null) }
+    else if (sp.status === 'error') { setResult({ ok: false, text: sp.detail ?? 'Speaker.bot refused the connection.' }); setChecking(null) }
+  }, [sp.status, sp.detail, checking])
+  // usually closed, or its WebSocket server is stopped
+  useEffect(() => {
+    if (checking === null) return
+    const t = setTimeout(() => {
+      setResult({ ok: false, text: "Speaker.bot didn't answer. Is it open, with its WebSocket Server started?" })
+      setChecking(null)
+    }, 8000)
+    return () => clearTimeout(t)
+  }, [checking])
+
+  const save = async (value: string): Promise<void> => {
+    setResult(null)
+    setSecrets(await window.nnf.speakerbot.setPassword(value))
+    setPassword('')
+    setShow(false)
+    setChecking(Date.now())
+  }
+  const saveVoice = (): void => { if (voice.trim() !== s.spVoice) void updateSettings({ spVoice: voice.trim() }) }
+  const test = async (): Promise<void> => {
+    saveVoice()
+    const r = await window.nnf.speakerbot.speak('Speaker.bot is connected to Multichat Control.', voice.trim()).catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
+    setResult({ ok: r.ok, text: r.ok ? 'Sent. You should hear it in a moment.' : (r.message ?? "Speaker.bot didn't read it.") })
+  }
+  const state = !s.spEnabled ? 'Off' : sp.status === 'connected' ? 'Connected' : sp.status === 'error' ? 'Needs attention' : 'Waiting for Speaker.bot…'
+  return (
+    <div id="speakerbot-settings">
+      <Row title="Use Speaker.bot" icon={<SpeakerbotLogo size={16} />} desc="Hear chat and events read aloud by Speaker.bot. Type /tts and a message to say it, or use Read aloud on any chat message.">
+        <Toggle label="Use Speaker.bot" on={s.spEnabled} onChange={(v) => { void updateSettings({ spEnabled: v }); if (v) setChecking(Date.now()) }} />
+      </Row>
+      {s.spEnabled && (
+        <article className="account obs-setup">
+          <header>
+            <SpeakerbotLogo size={20} />
+            <h3>Speaker.bot</h3>
+            <span className="state">{state}</span>
+            <div className="row-btns">
+              {sp.status === 'connected' && <button className="btn ghost sm" onClick={() => void test()}>Test voice</button>}
+              {sp.status !== 'off' && <button className="btn ghost sm" onClick={() => { setResult(null); setChecking(Date.now()); void window.nnf.speakerbot.reconnect() }}>Test connection</button>}
+            </div>
+          </header>
+          {result
+            ? <div className={result.ok ? 'notice good' : 'notice bad'} role="status">{result.ok ? '✓ ' : '✗ '}{result.text}</div>
+            : checking !== null
+              ? <div className="notice" role="status">Connecting to Speaker.bot…</div>
+              : sp.detail && sp.status !== 'connected' && <div className={sp.status === 'error' ? 'notice bad' : 'notice'}>{sp.detail}</div>}
+          <Row title="Read chat aloud" desc="Every new message as it arrives. Not past streams, held messages or ! commands. Leave it off if Speaker.bot already reads your chat itself, or you'll hear everything twice.">
+            <Toggle label="Read chat aloud" on={s.spReadChat} onChange={(v) => void updateSettings({ spReadChat: v })} />
+          </Row>
+          <Row title="Read events aloud" desc="Follows, subs, gifts, Bits, tips, raids and redemptions, with the supporter's message. Leave it off if Speaker.bot already reads your events itself.">
+            <Toggle label="Read events aloud" on={s.spReadEvents} onChange={(v) => void updateSettings({ spReadEvents: v })} />
+          </Row>
+          <Row title="Bad word filter" desc="Pass everything we send through Speaker.bot's own bad word filter.">
+            <Toggle label="Bad word filter" on={s.spBadWords} onChange={(v) => void updateSettings({ spBadWords: v })} />
+          </Row>
+          <div className="obs-fields">
+            <label>Voice <em>(a voice alias from Speaker.bot, empty for its default)</em>
+              <input type="text" autoComplete="off" spellCheck={false} value={voice} placeholder="e.g. EventVoice" maxLength={80}
+                onChange={(e) => setVoice(e.target.value)} onBlur={saveVoice} onKeyDown={(e) => { if (e.key === 'Enter') saveVoice() }} />
+            </label>
+          </div>
+          <details className="advanced" open={sp.status !== 'connected'}>
+            <summary>How to connect</summary>
+            <ol>
+              <li>In Speaker.bot, open <b>Settings → WebSocket Server</b>.</li>
+              <li>Tick <b>Auto Start</b> and click <b>Start Server</b>. Leave the address at 127.0.0.1 and the endpoint at <b>/</b>. The app finds Speaker.bot on its usual port by itself; set the port below only if you changed it there.</li>
+              <li>If it asks for a password, paste it below. If it doesn't, no password is needed.</li>
+              <li>For <b>Voice</b>, type the name of a voice alias you set up in Speaker.bot.</li>
+            </ol>
+            <div className="obs-fields">
+              <label>Port
+                <input key={s.spPort} type="number" min={1} max={65535} defaultValue={s.spPort} onBlur={(e) => { const v = Number(e.target.value); if (v && v !== s.spPort) { void updateSettings({ spPort: v }); setResult(null); setChecking(Date.now()) } }} />
+              </label>
+              <label>Password {saved ? <em>(saved, encrypted on this PC)</em> : <em>(none saved)</em>}
+                <div className="row-btns">
+                  <input type={show ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && password.trim()) void save(password.trim()) }}
+                    placeholder={saved ? 'Paste a new one to replace it' : 'Only if Speaker.bot asks for one'} />
+                  <button className="btn ghost sm" type="button" aria-pressed={show} title={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+                  <button className="btn" disabled={!password.trim()} onClick={() => void save(password.trim())}>Save</button>
+                  {saved && <button className="btn ghost" title="For Speaker.bot without a password" onClick={() => void save('')}>Remove</button>}
+                </div>
+              </label>
+            </div>
+          </details>
+        </article>
+      )}
+    </div>
+  )
+}
+
 function UpdatesRow(): JSX.Element {
   const u = useStore((s) => s.update)
   const boot = useStore((s) => s.boot!)
@@ -637,7 +745,7 @@ export type { Category }
 /** Which page to open Settings on, and optionally a section id (or About chapter) to go to. */
 export interface SettingsFocus { cat: Category; target?: string }
 const CATEGORIES: { id: Category; label: string; desc: string; icon: () => JSX.Element }[] = [
-  { id: 'connections', label: 'Connections', desc: 'Your platforms, alerts, OBS and Streamer.bot', icon: Icon.plug },
+  { id: 'connections', label: 'Connections', desc: 'Your platforms, alerts, OBS, Streamer.bot and Speaker.bot', icon: Icon.plug },
   { id: 'appearance', label: 'Appearance', desc: 'Skins, fonts and how the window looks', icon: Icon.palette },
   { id: 'chat', label: 'Chat', desc: 'What chat shows: messages, platforms, people and emotes', icon: Icon.all },
   { id: 'events', label: 'Events & Alerts', desc: 'Pop-ups, celebrations over chat, and cards for tips and TikTok', icon: Icon.events },
@@ -882,6 +990,9 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                   </Section>
                   <Section title="Streamer.bot" desc="Run your Streamer.bot actions from the message box">
                     <StreamerbotSettings />
+                  </Section>
+                  <Section title="Speaker.bot" desc="Hear chat and events read aloud, and control Speaker.bot from the message box">
+                    <SpeakerbotSettings />
                   </Section>
                 </>}
 

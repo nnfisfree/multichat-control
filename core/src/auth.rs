@@ -600,7 +600,7 @@ pub async fn socket_token(app: AppHandle, service: String) -> Result<String, Str
 }
 
 /// Answer to a WebSocket password challenge, computed here so the password never leaves Rust.
-/// OBS and Streamer.bot use the same scheme: base64(sha256(base64(sha256(password + salt)) + challenge)).
+/// OBS, Streamer.bot and Speaker.bot use the same scheme: base64(sha256(base64(sha256(password + salt)) + challenge)).
 fn challenge_answer(secret_name: &str, salt: &str, challenge: &str) -> String {
     let password = secrets::get(secret_name).unwrap_or_default();
     let b64 = base64::engine::general_purpose::STANDARD;
@@ -616,6 +616,12 @@ pub fn obs_auth(salt: String, challenge: String) -> String {
 #[tauri::command]
 pub fn sb_auth(salt: String, challenge: String) -> String {
     challenge_answer("streamerbot.password", &salt, &challenge)
+}
+
+/// Speaker.bot is by the same developer and its WebSocket server follows Streamer.bot's protocol.
+#[tauri::command]
+pub fn sp_auth(salt: String, challenge: String) -> String {
+    challenge_answer("speakerbot.password", &salt, &challenge)
 }
 
 /// Streamlabs Desktop has no challenge: its Remote Control API wants the token itself. Rust builds

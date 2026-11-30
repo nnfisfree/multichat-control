@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import { ALERT_SOURCE_LABEL, PLATFORMS, type AlertSource, PLATFORM_LABEL, type ConnectionState, type IntegrationState, STREAM_APPS } from '../../shared/types'
-import { BmcLogo, Icon, PlatformIcon, StreamAppLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
+import { BmcLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
 import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 
@@ -93,6 +93,8 @@ function useServices(): Service[] {
   const streamApp = useStore((s) => s.settings?.streamApp ?? 'obs')
   const sb = useStore((s) => s.streamerbot)
   const sbEnabled = useStore((s) => s.settings?.sbEnabled ?? false)
+  const sp = useStore((s) => s.speakerbot)
+  const spEnabled = useStore((s) => s.settings?.spEnabled ?? false)
   const list = PLATFORMS.map((p) => platformService(p, statuses[p]))
   // The rewards panel only matters once Twitch is logged in. Not everyone uses it, so it only
   // counts toward the total once it's signed in.
@@ -129,6 +131,16 @@ function useServices(): Service[] {
       actions: [{ label: 'Reconnect', run: () => window.nnf.streamerbot.reconnect() }]
     })
   }
+  // and Speaker.bot
+  if (spEnabled) {
+    const tone: Tone = sp.status === 'connected' ? 'good' : sp.status === 'error' ? 'bad' : 'warn'
+    const text = sp.status === 'connected' ? 'Connected' : sp.status === 'error' ? 'Needs attention' : 'Waiting…'
+    list.push({
+      key: 'speakerbot', label: 'Speaker.bot', icon: <SpeakerbotLogo />, tone, text, tracked: true, pending: false,
+      hint: sp.status === 'connected' ? `${sp.version ? `Speaker.bot ${sp.version}. ` : ''}Type /tts and a message to hear it, or use Read aloud on a chat message.` : sp.detail,
+      actions: [{ label: 'Reconnect', run: () => window.nnf.speakerbot.reconnect() }]
+    })
+  }
   return list
 }
 
@@ -141,7 +153,7 @@ const counts = (list: Service[]): { tracked: number; up: number; pending: number
 /** Colour of each service's segment in the glow line: the platform's or service's own colour. */
 const LINE_COLOR: Record<string, string> = {
   twitch: 'var(--twitch)', panel: 'var(--twitch)', youtube: 'var(--youtube)', kick: 'var(--kick)', tiktok: 'var(--tiktok)',
-  buymeacoffee: '#ffdd00', streamlabs: '#80f5d2', streamelements: '#3b82f6', obs: 'var(--blue)', streamerbot: 'var(--purple)'
+  buymeacoffee: '#ffdd00', streamlabs: '#80f5d2', streamelements: '#3b82f6', obs: 'var(--blue)', streamerbot: 'var(--purple)', speakerbot: '#00dcff'
 }
 
 /**

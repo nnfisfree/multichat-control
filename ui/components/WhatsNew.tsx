@@ -20,21 +20,26 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
+    icon: <Icon.speak />,
+    title: 'Speaker.bot',
+    text: 'Hear chat and events read aloud by Speaker.bot. Type /tts and a message to say it, use Read aloud on any chat message, and stop, pause or clear it from the message box. The app finds Speaker.bot on its own.',
+    show: { cat: 'connections', target: 'speakerbot-settings' }
+  },
+  {
+    icon: <Icon.events />,
+    title: 'New event pop-ups',
+    text: 'Pop-ups are now a card that slides down from the top of the chat and back up when it leaves, with a line of light running around its edge as it lands.',
+    show: { cat: 'events', target: 'popup-settings' }
+  },
+  {
     icon: <Icon.star />,
-    title: 'Frosty Christmas Night',
-    text: 'The Christmas skin now comes in black too: the same falling snow, twinkling lights, Santa hat, frost and sleigh, on a midnight-blue window with warm red and pine-green glows.',
-    show: { cat: 'appearance', target: 'skins-settings' }
+    title: 'A new icon and a live clock',
+    text: 'The app has a new icon, The Nameless. The clock under the message box is now a small watch face with real hands and a ring that fills up every minute.'
   },
   {
-    icon: <Icon.palette />,
-    title: 'Everforest Dark and Nord Light',
-    text: 'Two new skins inspired by favourite Linux desktop themes: Everforest Dark, soft forest greens on a warm dark window, and Nord Light, snow-white with cool frost-blue accents. Myst Bourne and Butterfly have retired; if you used one, the app switched you to Catppuccin Mocha.',
-    show: { cat: 'appearance', target: 'skins-settings' }
-  },
-  {
-    icon: <Icon.trash />,
-    title: 'A much smaller data folder',
-    text: 'The browser parts the app uses for logins kept a cache that could grow to hundreds of MB, plus a leftover folder from the old version. The app now clears them every time it starts, so the user-data folder stays tiny. Your logins, settings and chat history are untouched.',
+    icon: <Icon.check />,
+    title: 'Christmas skins, calmer',
+    text: 'The snow pile no longer covers the last chat message, the lights along the top are smaller and softer, and the Santa hat sits properly on the new icon.',
     fixed: true
   }
 ]

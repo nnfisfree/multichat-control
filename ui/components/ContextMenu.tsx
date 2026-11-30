@@ -1,6 +1,6 @@
 import { useEffect, type JSX } from 'react'
 import type { ActionResult, ChatMessage, ModerationRequest } from '../../shared/types'
-import { plainText } from '../../shared/parts'
+import { plainText, speakable } from '../../shared/parts'
 import { useStore } from '../lib/store'
 import { toggleUserMark, userKey } from '../lib/userMarks'
 
@@ -32,6 +32,8 @@ export function ContextMenu({ x, y, m, onClose, onReply, onResult, userOnly, onC
   }
   const user = { userId: m.author.id, userName: m.author.name }
   const self = m.author.isBroadcaster
+  // Speaker.bot connected: messages can be read aloud
+  const speaker = useStore((s) => !!s.settings?.spEnabled && s.speakerbot.status === 'connected')
   const ignored = useStore((s) => userKey(m.platform, m.author.id) in (s.settings?.ignoredUsers ?? {}))
   const highlighted = useStore((s) => userKey(m.platform, m.author.id) in (s.settings?.highlightedUsers ?? {}))
   const mark = (list: 'ignoredUsers' | 'highlightedUsers', on: string, off: string) => (): void => {
@@ -46,6 +48,9 @@ export function ContextMenu({ x, y, m, onClose, onReply, onResult, userOnly, onC
       {!userOnly && !m.held && <>
         <button role="menuitem" onClick={() => onReply(m)}>Reply</button>
         <button role="menuitem" onClick={() => void navigator.clipboard.writeText(plainText(m.parts))}>Copy text</button>
+        {speaker && speakable(m.parts) && (
+          <button role="menuitem" onClick={() => void window.nnf.speakerbot.speak(`${m.author.name}: ${speakable(m.parts)}`).then(onResult, (e) => onResult({ ok: false, message: String(e) }))}>Read aloud</button>
+        )}
         <button role="menuitem" disabled={m.deleted} onClick={mod({ kind: 'delete', messageId: m.id })}>Delete message</button>
         {m.platform === 'twitch' && !m.history && !m.deleted && (
           <button role="menuitem" onClick={() => void window.nnf.twitchCommand(`/pinmessage ${m.id}`).then((r) => onResult({ ok: r.ok, message: r.message }), (e) => onResult({ ok: false, message: String(e) }))}>Pin message</button>

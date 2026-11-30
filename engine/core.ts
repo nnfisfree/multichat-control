@@ -47,9 +47,10 @@ export const core = {
   /** Version of the running Streamlabs Desktop or Meld Studio, read from its .exe. */
   streamAppVersion: (app: 'streamlabs' | 'meld') => invoke<string | null>('stream_app_version', { app }),
   sbAuth: (salt: string, challenge: string) => invoke<string>('sb_auth', { salt, challenge }),
+  spAuth: (salt: string, challenge: string) => invoke<string>('sp_auth', { salt, challenge }),
 
   secretState: () => invoke<SecretState>('secret_state'),
-  saveSecret: (key: 'youtubeSecret' | 'kickSecret' | 'obsPassword' | 'sbPassword' | 'slToken', value: string | null) => invoke<SecretState>('secret_save', { key, value }),
+  saveSecret: (key: 'youtubeSecret' | 'kickSecret' | 'obsPassword' | 'sbPassword' | 'spPassword' | 'slToken', value: string | null) => invoke<SecretState>('secret_save', { key, value }),
 
   readFile: (name: string) => invoke<string | null>('file_read', { name }),
   writeFile: (name: string, text: string) => invoke<void>('file_write', { name, text }),

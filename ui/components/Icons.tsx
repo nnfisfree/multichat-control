@@ -2,7 +2,8 @@ import type { JSX, ReactNode } from 'react'
 import type { Platform } from '../../shared/types'
 import obsLogo from '../../assets/obs.webp'
 import sbLogo from '../../assets/streamerbot.webp'
-import appLogo from '../../assets/icon.png'
+import spLogo from '../../assets/speakerbot.webp'
+import appLogo from '../../assets/icon.svg'
 import bmcLogo from '../../assets/buymeacoffee.png'
 import seLogo from '../../assets/streamelements.png'
 import slLogo from '../../assets/streamlabs.png'
@@ -32,6 +33,11 @@ export const StreamAppLogo = ({ app, size = 18 }: { app: StreamApp; size?: numbe
 
 export const StreamerbotLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
   <img className="logo-img" src={sbLogo} width={size} height={size} alt="" draggable={false} />
+)
+
+/** Official Speaker.bot icon, from speaker.bot. */
+export const SpeakerbotLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
+  <img className="logo-img" src={spLogo} width={size} height={size} alt="" draggable={false} />
 )
 
 /** Official BMC logo from their brand kit, on its own yellow. */
@@ -82,6 +88,7 @@ export const Icon = {
   shield: path('M12 2 4 5v6c0 5 3.400 9.700 8 11 4.600-1.300 8-6 8-11V5l-8-3zm-1 13-3.500-3.500 1.400-1.400 2.100 2.100 4.600-4.600 1.400 1.400L11 15z'),
   warn: path('M12 2 1 21h22L12 2zm-1 7h2v6h-2V9zm0 8h2v2h-2v-2z'),
   reply: path('M10 8V4l-7 7 7 7v-4c5 0 8 1.500 11 5-1-6-5-11-11-11z'),
+  speak: path('M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'),
   copy: path('M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z'),
   more: path('M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'),
   person: path('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.700 0-8 1.300-8 4v2h16v-2c0-2.700-5.300-4-8-4z'),

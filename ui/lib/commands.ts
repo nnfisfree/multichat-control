@@ -1,5 +1,5 @@
 import { TWITCH_COMMANDS, TWITCH_COMMAND_NAMES } from '../../shared/twitch-commands'
-import type { SbAction, StreamerbotState } from '../../shared/types'
+import type { SbAction, SpeakerbotControl, StreamerbotState } from '../../shared/types'
 import { clearHistory } from './store'
 
 /** App-side commands typed in the message box. Never sent to a platform. */
@@ -27,8 +27,8 @@ export function findCommand(text: string): Command | undefined {
 }
 
 // command list groups, in display order
-export type CommandGroup = 'twitch' | 'app' | 'streamerbot'
-export const COMMAND_GROUPS: CommandGroup[] = ['twitch', 'app', 'streamerbot']
+export type CommandGroup = 'twitch' | 'app' | 'streamerbot' | 'speakerbot'
+export const COMMAND_GROUPS: CommandGroup[] = ['twitch', 'app', 'streamerbot', 'speakerbot']
 
 export interface CommandInfo {
   /** What has to be typed to match. */
@@ -62,12 +62,53 @@ export function streamerbotCommands(sb: StreamerbotState): CommandInfo[] {
   return [...actions, ...chat]
 }
 
-export const allCommands = (sb: StreamerbotState): CommandInfo[] => [...FIXED, ...streamerbotCommands(sb)]
+/** `/tts text` reads the text aloud in Speaker.bot; `/tts stop`, `/tts pause`... control it. */
+export const SP_PREFIX = '/tts'
+
+/** The words after /tts that control Speaker.bot instead of being read aloud. */
+export const SP_CONTROLS: { words: string; control: SpeakerbotControl; description: string }[] = [
+  { words: 'stop', control: 'stop', description: 'Stops what Speaker.bot is saying right now' },
+  { words: 'pause', control: 'pause', description: 'Pauses the Speaker.bot queue' },
+  { words: 'resume', control: 'resume', description: 'Resumes the Speaker.bot queue' },
+  { words: 'clear', control: 'clear', description: "Clears everything waiting in Speaker.bot's queue" },
+  { words: 'on', control: 'enable', description: "Turns Speaker.bot's text-to-speech on" },
+  { words: 'off', control: 'disable', description: "Turns Speaker.bot's text-to-speech off" },
+  { words: 'events on', control: 'events-on', description: 'Speaker.bot reads events again' },
+  { words: 'events off', control: 'events-off', description: 'Speaker.bot stops reading events' },
+  { words: 'mode all', control: 'mode-all', description: 'Speaker.bot reads every chat message' },
+  { words: 'mode command', control: 'mode-command', description: 'Speaker.bot reads only messages that use its TTS commands' }
+]
+
+/** Speaker.bot's entries, listed whenever it's turned on in Settings. */
+export function speakerbotCommands(on: boolean): CommandInfo[] {
+  if (!on) return []
+  return [
+    { name: SP_PREFIX, usage: `${SP_PREFIX} text`, group: 'speakerbot', description: 'Reads the text aloud in Speaker.bot, with the voice from Settings' },
+    ...SP_CONTROLS.map((c): CommandInfo => ({ name: `${SP_PREFIX} ${c.words}`, usage: `${SP_PREFIX} ${c.words}`, group: 'speakerbot', description: c.description }))
+  ]
+}
+
+export const isSpCommand = (text: string): boolean => text.trim().split(/\s+/)[0]?.toLowerCase() === SP_PREFIX
+
+/** What a `/tts ...` line asks for: a control word, or text to read. */
+export function parseSp(text: string): { control: SpeakerbotControl } | { say: string } {
+  const rest = text.trim().slice(SP_PREFIX.length).trim()
+  const words = rest.toLowerCase().split(/\s+/).join(' ')
+  const c = SP_CONTROLS.find((x) => x.words === words)
+  return c ? { control: c.control } : { say: rest }
+}
+
+export const allCommands = (sb: StreamerbotState, sp = false): CommandInfo[] => [...FIXED, ...streamerbotCommands(sb), ...speakerbotCommands(sp)]
 
 /** Autocomplete suggestions for what's been typed so far. */
-export function matchCommands(text: string, sb: StreamerbotState): CommandInfo[] {
+export function matchCommands(text: string, sb: StreamerbotState, sp = false): CommandInfo[] {
   const t = text.trimStart().toLowerCase()
   const sbList = streamerbotCommands(sb)
+  const spList = speakerbotCommands(sp)
+  // "/tts " followed by the start of a control word
+  if (t.startsWith(`${SP_PREFIX} `)) {
+    return spList.filter((c) => c.name !== SP_PREFIX && c.name.startsWith(t) && c.name !== t.trimEnd()).slice(0, 8)
+  }
   // "/sb " followed by part of an action name
   if (t.startsWith(`${SB_PREFIX} `)) {
     return sbList.filter((c) => c.name.startsWith(SB_PREFIX) && c.name.toLowerCase().startsWith(t) && c.name.toLowerCase() !== t.trimEnd()).slice(0, 8)
@@ -76,7 +117,7 @@ export function matchCommands(text: string, sb: StreamerbotState): CommandInfo[]
   if (/\s/.test(t)) return []
   if (t.startsWith('!')) return sbList.filter((c) => !c.name.startsWith('/') && c.usage.toLowerCase().split(/\s+/).some((w) => w.startsWith(t))).slice(0, 8)
   if (!t.startsWith('/')) return []
-  return [...FIXED, ...sbList].filter((c) => c.name.toLowerCase().startsWith(t)).slice(0, 8)
+  return [...FIXED, ...sbList, ...spList].filter((c) => c.name.toLowerCase().startsWith(t)).slice(0, 8)
 }
 
 export const isTwitchCommand = (text: string): boolean => TWITCH_COMMAND_NAMES.has(text.trim().split(/\s+/)[0]?.toLowerCase() ?? '')

@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import {
-  ALERT_SOURCES, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState,
+  ALERT_SOURCES, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState, type SpeakerbotState, type EventType,
   type PanelBounds, type Platform, type Settings, type UpdateState
 } from '../shared/types'
 import { ChatLog } from './chat-log'
@@ -25,6 +25,11 @@ import { TwitchConnector } from './platforms/twitch/connector'
 import { YouTubeConnector } from './platforms/youtube/connector'
 import { loadStore, store } from './store'
 import { StreamerbotLink } from './streamerbot'
+import { SpeakerbotLink } from './speakerbot'
+import { speakable } from '../shared/parts'
+
+/** Events Speaker.bot reads aloud when "Read events aloud" is on. */
+const SPOKEN_EVENTS: EventType[] = ['follow', 'sub', 'gift', 'cheer', 'bits', 'redemption', 'powerup', 'raid', 'paid', 'donation']
 
 /** Passed in from Rust on startup. */
 interface AppInfo { demo: boolean; version: string; dataDir: string }
@@ -46,6 +51,7 @@ export async function startEngine(): Promise<void> {
   const settingsListeners = new Set<(s: Settings) => void>()
   const obsListeners = new Set<(s: ObsState) => void>()
   const sbListeners = new Set<(s: StreamerbotState) => void>()
+  const spListeners = new Set<(s: SpeakerbotState) => void>()
   const updateListeners = new Set<(s: UpdateState) => void>()
   const panelListeners = new Set<(v: boolean) => void>()
   const on = <T>(set: Set<(v: T) => void>) => (cb: (v: T) => void) => { set.add(cb); return () => { set.delete(cb) } }
@@ -130,6 +136,40 @@ export async function startEngine(): Promise<void> {
     sendSb(store.settings.sbEnabled ? DEMO_STREAMERBOT : { status: 'off', actions: [], commands: [] })
   }
 
+  // Speaker.bot text-to-speech: /tts, "Read aloud" on a message, and (if turned on) new chat and events
+  let spState: SpeakerbotState = { status: 'off' }
+  const sendSp = (s: SpeakerbotState): void => { spState = s; tell(spListeners, s) }
+  // found on another port than the one in Settings: save it, without restarting the connection
+  const sp = new SpeakerbotLink(sendSp, (port) => { saveSettings({ spPort: port }); log('speakerbot', `port set to ${port}`) })
+  // the real Speaker.bot even in demo mode: it's on this PC and only says what it's sent, so the
+  // demo chat can be used to try the voices
+  const startSp = (): void => sp.start()
+  // only what just happened: never past streams, restored events or anything older than a minute
+  const fresh = (x: { ts: number; history?: boolean }): boolean => !x.history && Date.now() - x.ts < 60000
+  batchListeners.add((batch) => {
+    const st = store.settings
+    if (!st.spEnabled || spState.status !== 'connected' || (!st.spReadChat && !st.spReadEvents)) return
+    if (st.spReadChat) {
+      for (const m of batch.messages) {
+        // not your own messages: you know what you wrote
+        if (m.event || m.divider || m.held || m.deleted || m.flag || m.author.isBroadcaster || !fresh(m)) continue
+        if (!['chat', 'action', 'announcement', 'highlight'].includes(m.kind)) continue
+        const said = speakable(m.parts)
+        // commands for bots aren't worth hearing
+        if (!said || said.startsWith('!')) continue
+        void sp.speak(`${m.author.name}: ${said}`)
+      }
+    }
+    if (st.spReadEvents) {
+      for (const e of batch.events) {
+        // supporter moments only: no ads, polls, moderation or "went live"
+        if (!fresh(e) || !SPOKEN_EVENTS.includes(e.type)) continue
+        const line = [e.actor, e.text, e.subject].filter(Boolean).join(' ') + (e.amount ? `, ${e.amount}` : '')
+        void sp.speak(e.message ? `${line}. ${e.message}` : line)
+      }
+    }
+  })
+
   // Updater, Twitch panel sign-in and window state all live on the Rust side.
   let update: UpdateState = await invoke<UpdateState>('update_state').catch(() => ({ status: 'idle' } as UpdateState))
   let panelSignedIn = await invoke<boolean | null>('panel_signed_in').catch(() => null)
@@ -160,6 +200,7 @@ export async function startEngine(): Promise<void> {
     step('buymeacoffee', () => bmc.stop())
     step('obs', () => obs.stop())
     step('streamerbot', () => sb.stop())
+    step('speakerbot', () => sp.stop())
     await Promise.race([hub.stopAll().catch(() => {}), new Promise((r) => setTimeout(r, 1500))])
     await invoke('app_exit')
   })())
@@ -200,12 +241,14 @@ export async function startEngine(): Promise<void> {
       update,
       obs: obsState,
       streamerbot: sbState,
+      speakerbot: spState,
       panelSignedIn
     }),
     onBatch: on(batchListeners),
     onSettings: on(settingsListeners),
     onObs: on(obsListeners),
     onStreamerbot: on(sbListeners),
+    onSpeakerbot: on(spListeners),
     onUpdate: on(updateListeners),
     onPanelSignedIn: on(panelListeners),
     send: (targets, text, replyTo) => hub.send(targets, text, replyTo),
@@ -227,6 +270,7 @@ export async function startEngine(): Promise<void> {
       if (patch.keepChatHistory === false && !demo) chatLog.clear()
       if (!demo && (before.obsEnabled !== next.obsEnabled || before.obsPort !== next.obsPort || before.streamApp !== next.streamApp || before.slPort !== next.slPort || before.meldPort !== next.meldPort)) obs.start()
       if (before.sbEnabled !== next.sbEnabled || before.sbPort !== next.sbPort) startSb()
+      if (before.spEnabled !== next.spEnabled || before.spPort !== next.spPort) startSp()
       if (!demo && before.twitchClientId !== next.twitchClientId) await restart('twitch')
       if (!demo && before.youtubeClientId !== next.youtubeClientId) await restart('youtube')
       if (!demo && before.kickClientId !== next.kickClientId) await restart('kick')
@@ -321,6 +365,16 @@ export async function startEngine(): Promise<void> {
         return action ? { ok: true, message: `Ran "${action.name}" in Streamer.bot.` } : { ok: false, message: 'That action is no longer in Streamer.bot.' }
       }
     },
+    speakerbot: {
+      setPassword: async (password) => {
+        const state = await core.saveSecret('spPassword', typeof password === 'string' && password ? password : null)
+        startSp()
+        return state
+      },
+      reconnect: async () => startSp(),
+      speak: async (text, voice) => sp.speak(String(text ?? ''), typeof voice === 'string' ? voice : undefined),
+      control: async (what) => sp.control(what)
+    },
     updates: {
       check: () => invoke<UpdateState>('update_check', { manual: true }),
       download: () => invoke('update_download'),
@@ -346,6 +400,7 @@ export async function startEngine(): Promise<void> {
   if (demo) startDemoObs(sendObs)
   else obs.start()
   startSb()
+  startSp()
   // demo builds never self-update
   if (!demo) void invoke('update_start').catch(() => {})
   log('app', `started ${info.version}${demo ? ' in demo mode' : ''}`)

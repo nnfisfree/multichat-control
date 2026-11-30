@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type JSX } from 'react'
 
 const two = (n: number): string => String(n).padStart(2, '0')
 
@@ -26,15 +26,48 @@ function useNow(): Date {
   return now
 }
 
+/**
+ * A tiny smartwatch-style clock: a gradient ring in the skin's colours fills up smoothly over each
+ * minute with a glowing dot at its head, and two slim hands show the real hour and minute. The ring is
+ * one CSS animation kept in step with the PC clock through its (negative) delay, so it sweeps smoothly
+ * instead of jumping once a second. The hand angles count up from local seconds since 1970 instead of
+ * wrapping at 360, so they never spin backwards at the top. The icon sits in a fixed box and only
+ * things inside the SVG move, so the time next to it never shifts.
+ */
+const RING = 2 * Math.PI * 9.5
+
+function ClockFace({ now }: { now: Date }): JSX.Element {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const sec = Math.floor(now.getTime() / 1000) - now.getTimezoneOffset() * 60
+  const turn = (deg: number): CSSProperties => ({ transform: `rotate(${deg}deg)` })
+  const sweep = { animationDelay: `${-(now.getSeconds() + now.getMilliseconds() / 1000)}s` } as CSSProperties
+  return (
+    <span className="clock-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24">
+        <defs>
+          <linearGradient id={`${id}ring`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: 'var(--blue-2)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--purple-2)' }} />
+          </linearGradient>
+        </defs>
+        <circle className="clock-track" cx="12" cy="12" r="9.5" />
+        <circle className="clock-ring" cx="12" cy="12" r="9.5" stroke={`url(#${id}ring)`}
+          strokeDasharray={RING} style={{ ...sweep, ['--ring' as string]: RING } as CSSProperties} />
+        <g className="clock-head" style={sweep}><circle cx="12" cy="2.5" r="1.9" /></g>
+        <line className="clock-hand hour" x1="12" y1="12" x2="12" y2="8" style={turn(sec / 120)} />
+        <line className="clock-hand min" x1="12" y1="12" x2="12" y2="5.6" style={turn(sec / 10)} />
+        <circle className="clock-pin" cx="12" cy="12" r="1.6" />
+      </svg>
+    </span>
+  )
+}
+
 /** Local time under the chat box, date on hover. Colours come from the skin. */
 export function Clock(): JSX.Element {
   const now = useNow()
   return (
     <div className="clock" tabIndex={0} aria-label={`${time(now)} ${half(now)}, ${date(now)}`}>
-      <svg className="clock-icon" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" strokeWidth="2.2" />
-        <path d="M12 7v5.2l3.4 2.1" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <ClockFace now={now} />
       <span className="clock-time">{time(now)}</span>
       <span className="clock-half">{half(now)}</span>
       <span className="clock-date" role="tooltip">{date(now)}</span>

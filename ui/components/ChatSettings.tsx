@@ -308,7 +308,7 @@ export function EventsSettings({ target }: { target?: string }): JSX.Element {
   const fold = useFolds(target)
   return (
     <>
-      <Fold id="popup-settings" title="Event Pop-ups" desc="New events rise above the message box, then slide away" {...fold('popups')}>
+      <Fold id="popup-settings" title="Event Pop-ups" desc="New events slide down at the top of the chat, then slide back up" {...fold('popups')}>
         <Row title="Show Pop-ups" desc="Hover a pop-up to keep it open, click it to close it now. Events switched off for the Events tab never pop up.">
           <Toggle label="Event pop-ups" on={s.eventPopups ?? true} onChange={(v) => void updateSettings({ eventPopups: v })} />
         </Row>

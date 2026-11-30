@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0
+
+**New**
+
+- **Speaker.bot.** Turn it on in Settings → Connections → Speaker.bot to hear chat and events read aloud by Speaker.bot, with the voice alias you pick and its bad word filter. **Read chat aloud** reads every new message (not past streams, held or flagged messages, your own messages or `!` commands) and **Read events aloud** reads follows, subs, gifts, Bits, tips, raids, redemptions and Power-ups with the supporter's message; both are off by default, so nothing is read twice if Speaker.bot already reads your chat itself. Type `/tts` and a message to say it, or `/tts stop`, `pause`, `resume`, `clear`, `on`, `off`, `events on/off` and `mode all/command` to control it. Chat messages get a **Read aloud** button and menu item. The app finds Speaker.bot by itself on its usual port (7580, or 7680 as its docs say) and remembers it; it shows in the Connections bar with its status and a Reconnect button. Its password, if you set one, is stored encrypted like the others. New to Speaker.bot? Nutty's video guide shows how to set it up: https://www.youtube.com/watch?v=REUywl6zsv8
+- **New event pop-ups.** A rounded card the width of the chat slides down from the top edge and back up when it goes, and a line of light in the platform's colour runs once around its border as it lands (twice for big moments).
+- **A new app icon, The Nameless.** A hood that is also a speech bubble, with two eyes glowing out of the dark. Round, with no background tile, and drawn at every size Windows uses so it stays sharp even in the tray.
+- **A live clock icon.** The clock under the message box shows a small watch face with the real hour and minute, and a gradient ring in the skin's colours that fills up over each minute. It never moves the time beside it.
+
+**Fixed**
+
+- **Christmas skins: the snow pile no longer covers the last chat message.** The drift along the bottom of the chat is gone in Frosty Christmas and Frosty Christmas Night.
+- **Christmas skins: calmer lights.** Fewer, smaller bulbs on a thinner wire, each twinkling softly on its own instead of a bright chasing wave. They twinkle even with Animate Skin off, and pause only while the app is minimized.
+- **Christmas skins: the Santa hat** is tilted and moved so it sits properly on the new icon.
+- **New Speaker.bot or icon changes reach a dev build** without a `cargo clean`: the build now watches the icon files.
+
+**Changed**
+
+- The pop-up settings and search now say where pop-ups really appear (the top of the chat).
+- The privacy policy lists Streamer.bot and Speaker.bot, which only talk to apps on your own computer.
+
 ## 0.5.6
 
 **New**

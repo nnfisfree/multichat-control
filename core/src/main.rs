@@ -118,6 +118,7 @@ fn main() {
             auth::socket_token,
             auth::obs_auth,
             auth::sb_auth,
+            auth::sp_auth,
             auth::slobs_auth,
             appversion::stream_app_version,
             sitelogin::site_login,

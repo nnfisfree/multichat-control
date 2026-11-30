@@ -5,6 +5,9 @@
 fn main() {
     let env_file = std::path::Path::new("../.env.local");
     println!("cargo:rerun-if-changed=../.env.local");
+    // the exe and the window embed the icons at build time; without this a new icon needs a cargo clean
+    println!("cargo:rerun-if-changed=icons");
+    println!("cargo:rerun-if-changed=tauri.conf.json");
     if let Ok(text) = std::fs::read_to_string(env_file) {
         for line in text.lines() {
             let line = line.trim();

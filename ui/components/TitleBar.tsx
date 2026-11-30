@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import icon from '../../assets/icon.png'
+import icon from '../../assets/icon.svg'
 import { APP_NAME } from '../../shared/app-config'
 import { useStore } from '../lib/store'
 import { ChannelStatsBar } from './ChannelStats'

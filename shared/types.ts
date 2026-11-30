@@ -416,6 +416,17 @@ export interface Settings {
   /** Streamer.bot actions via its WebSocket server. */
   sbEnabled: boolean
   sbPort: number
+  /** Speaker.bot text-to-speech via its WebSocket server. */
+  spEnabled: boolean
+  spPort: number
+  /** Voice alias set up in Speaker.bot. Empty = Speaker.bot's own default voice. */
+  spVoice: string
+  /** Pass what we send through Speaker.bot's bad word filter. */
+  spBadWords: boolean
+  /** Read new chat messages aloud (not past streams, held messages or ! commands). */
+  spReadChat: boolean
+  /** Read new events aloud (subs, gifts, tips...), with the supporter's message. */
+  spReadEvents: boolean
   /** Skin id, see ui/styles/skins.ts. */
   theme: string
   /** Ticked "Don't show this again" on the note about Google's "unverified app" warning. */
@@ -494,6 +505,12 @@ export const DEFAULT_SETTINGS: Settings = {
   meldPort: 13376,
   sbEnabled: false,
   sbPort: 8080,
+  spEnabled: false,
+  spPort: 7580,
+  spVoice: '',
+  spBadWords: true,
+  spReadChat: false,
+  spReadEvents: false,
   // new installs start on Sweet; engine/store.ts keeps POS Club for anyone upgrading
   theme: 'catppuccin',
   youtubeNoticeSeen: false,
@@ -505,7 +522,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 /** Secrets are write-only from the UI, it only ever learns whether one is stored. */
-export interface SecretState { youtubeSecret: boolean; kickSecret: boolean; obsPassword: boolean; sbPassword: boolean; slToken: boolean; tiktokKey: boolean }
+export interface SecretState { youtubeSecret: boolean; kickSecret: boolean; obsPassword: boolean; sbPassword: boolean; spPassword: boolean; slToken: boolean; tiktokKey: boolean }
 
 /** Streaming apps we can read stats from. */
 export type StreamApp = 'obs' | 'streamlabs' | 'meld'
@@ -564,6 +581,15 @@ export interface StreamerbotState {
   commands: SbCommand[]
 }
 
+export interface SpeakerbotState {
+  status: 'off' | 'connecting' | 'connected' | 'error'
+  detail?: string
+  version?: string
+}
+
+/** Speaker.bot's WebSocket requests that take no text (see speaker.bot/api/websocket/requests). */
+export type SpeakerbotControl = 'stop' | 'pause' | 'resume' | 'clear' | 'enable' | 'disable' | 'events-on' | 'events-off' | 'mode-all' | 'mode-command'
+
 export interface Bootstrap {
   settings: Settings
   secrets: SecretState
@@ -579,6 +605,7 @@ export interface Bootstrap {
   panelSignedIn: boolean | null
   obs: ObsState
   streamerbot: StreamerbotState
+  speakerbot: SpeakerbotState
   demo: boolean
   builtInTwitchId: boolean
   builtInYoutube: boolean
@@ -628,6 +655,14 @@ export interface NnfApi {
     reconnect(): Promise<void>
     /** `input` arrives as rawInput, input0, input1... */
     run(actionId: string, input?: string): Promise<ActionResult>
+  }
+  onSpeakerbot(cb: (state: SpeakerbotState) => void): () => void
+  speakerbot: {
+    setPassword(password: string): Promise<SecretState>
+    reconnect(): Promise<void>
+    /** Reads `text` aloud with the voice from Settings, or `voice` if given. */
+    speak(text: string, voice?: string): Promise<ActionResult>
+    control(what: SpeakerbotControl): Promise<ActionResult>
   }
   updates: { check(): Promise<UpdateState>; download(): Promise<void>; install(): Promise<void>; openPage(): Promise<void> }
   send(targets: Platform[], text: string, replyTo?: { platform: Platform; messageId: string }): Promise<SendResult[]>

@@ -35,12 +35,11 @@ const FLAKES = (() => {
 
 // classic C9 colours: red, gold, green, blue, orange
 const BULB_COLORS = ['#ff3b3b', '#ffcc33', '#2ee06f', '#3fa8ff', '#ff8a1f']
-const BULBS = Array.from({ length: 34 }, (_, i) => ({
+// a light, minimal string: fewer, smaller bulbs that each twinkle softly on their own slow beat
+const BULBS = Array.from({ length: 18 }, (_, i) => ({
   '--bc': BULB_COLORS[i % BULB_COLORS.length],
-  // the glow runs along the string like a wave; each bulb also sways a little on the wire
-  '--chase': `${(i * 0.14).toFixed(2)}s`,
-  '--sway': `${(2.6 + (i % 5) * 0.35).toFixed(2)}s`,
-  '--sway-delay': `-${((i * 0.53) % 3).toFixed(2)}s`
+  '--tw': `${(3.2 + ((i * 7) % 5) * 0.45).toFixed(2)}s`,
+  '--tw-delay': `-${((i * 1.37) % 4).toFixed(2)}s`
 }) as CSSProperties)
 // the wire dips once per bulb; stretched to the window width
 const WIRE = (() => {

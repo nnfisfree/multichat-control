@@ -601,7 +601,21 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .stat-icon.heart { color: #ff4d6d; }
 .clock { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: var(--text); background: rgba(var(--purple-rgb), 0.12); cursor: default; outline: none; transition: background 0.2s; }
 .clock:hover, .clock:focus-visible { background: rgba(var(--purple-rgb), 0.22); }
-.clock-icon { flex: none; color: var(--blue-2); }
+/* the little smartwatch clock: a gradient ring filling over each minute with a glowing head, two slim
+   hands. Fixed 16px box, contained, so nothing it does can move the time beside it. */
+.clock-icon { flex: none; display: block; width: 16px; height: 16px; contain: size layout; }
+.clock-icon svg { display: block; overflow: visible; }
+.clock-track { fill: rgba(var(--purple-rgb), 0.18); stroke: var(--text); stroke-opacity: 0.14; stroke-width: 2.4; }
+.clock-ring { fill: none; stroke-width: 2.4; stroke-linecap: round; transform-origin: 12px 12px; transform: rotate(-90deg); animation: clock-sweep 60s linear infinite; }
+.clock-head { transform-origin: 12px 12px; animation: clock-orbit 60s linear infinite; }
+.clock-head circle { fill: #fff; filter: drop-shadow(0 0 1.6px var(--blue-2)) drop-shadow(0 0 3px var(--purple-2)); }
+.clock-hand { transform-origin: 12px 12px; stroke: var(--text); stroke-linecap: round; transition: transform 0.6s ease-out; }
+.clock-hand.hour { stroke-width: 2.4; }
+.clock-hand.min { stroke-width: 1.6; opacity: 0.9; }
+.clock-pin { fill: var(--solid); stroke: var(--blue-2); stroke-width: 1.2; }
+@keyframes clock-sweep { from { stroke-dashoffset: var(--ring); } to { stroke-dashoffset: 0; } }
+@keyframes clock-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .clock-ring { animation: none; stroke-dashoffset: 0; } .clock-head { display: none; } .clock-hand { transition: none; } }
 .clock-time { font-weight: 600; color: var(--text); }
 .clock-half { margin-left: -3px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--text); opacity: 0.8; }
 .clock-date { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 31; white-space: nowrap; padding: 6px 10px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--text); background: var(--solid); border: 1px solid var(--purple); border-radius: 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 12px rgba(var(--purple-rgb), 0.25); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
@@ -1455,12 +1469,14 @@ button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgb
 /* OBS logo always leads the row; only the LIVE dot blinks */
 .obs-strip .logo-img { flex: none; display: block; }
 
-/* Event pop-ups, one at a time at the top of chat (below the raid, Hype Train and pinned bars). They open
-   like a beam of light: a glowing line in the platform colour stands up, unfolds into the capsule, and
-   the text slides in. Leaving is the same in reverse: text blurs off, capsule folds to a line, line switches off. */
-.ev-pops { position: absolute; left: 18px; right: 18px; top: 6px; z-index: 19; transition: opacity 0.2s ease, visibility 0.2s; display: flex; flex-direction: column; justify-content: flex-start; pointer-events: none; font: 600 calc(18px * var(--chat-scale))/1.4 var(--chat-font), 'Segoe UI', sans-serif; }
+/* Event pop-ups, one at a time at the top of chat (below the raid, Hype Train and pinned bars). The card
+   slides down from behind the top edge of the chat with an ease-out while the space under it opens, and
+   the text fades in as it lands. Leaving is the same in reverse: text fades, the card slides back up with
+   an ease-in and the space closes behind it. clip-path hides the card above the top edge but leaves room
+   for the glow on the sides and below. */
+.ev-pops { position: absolute; left: 18px; right: 18px; top: 6px; z-index: 19; transition: opacity 0.2s ease, visibility 0.2s; display: flex; flex-direction: column; justify-content: flex-start; pointer-events: none; clip-path: inset(-6px -60px -80px -60px); font: 600 calc(18px * var(--chat-scale))/1.4 var(--chat-font), 'Segoe UI', sans-serif; }
 /* pop-up uses the platform colour (--pc); the event-type colour (--c) stays on the icon and badge inside */
-.ev-pop-slot { --pc: 169, 112, 255; display: grid; grid-template-rows: 1fr; animation: evpop-grow 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ev-pop-slot { --pc: 169, 112, 255; display: grid; grid-template-rows: 1fr; animation: evpop-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .ev-pop-slot.on-youtube { --pc: 255, 77, 77; }
 .ev-pop-slot.on-kick { --pc: 83, 252, 24; }
 .ev-pop-slot.on-tiktok { --pc: 37, 244, 238; }
@@ -1468,71 +1484,69 @@ button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgb
 .ev-pops.covered { opacity: 0; visibility: hidden; }
 .ev-pops.covered .ev-pop { pointer-events: none; }
 /* each slot animates its own height, so the ones below glide instead of jumping */
-.ev-pop-slot.leaving { animation: evpop-shrink 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.6s both; }
+.ev-pop-slot.leaving { animation: evpop-shrink 0.5s cubic-bezier(0.64, 0, 0.78, 0) 0.12s both; }
 .ev-pop-inner { position: relative; min-height: 0; padding-bottom: 8px; }
-/* ring in the platform colour bursts out as the card lands */
-.ev-pop-inner::after { content: ''; position: absolute; inset: 0 0 8px; border-radius: 26px; pointer-events: none; animation: evpop-ring 1.2s ease-out 0.55s both; }
-/* capsule shape, so it's never mistaken for one of the event cards in chat */
+/* edge trace: as the card lands, a bright line in the platform colour runs once around its border and
+   fades out at the end. A conic gradient whose angle turns (@property makes the angle animatable), masked
+   down to a 2px frame, with a glow. Big moments run it twice. */
+@property --trace { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.ev-pop-inner::after {
+  content: ''; position: absolute; inset: 0 0 8px; z-index: 3; border-radius: 10px; padding: 2px; pointer-events: none;
+  background: conic-gradient(from var(--trace), transparent 0 62%, rgba(var(--pc), 0.35) 76%, rgb(var(--pc)) 92%, #fff 99%, transparent 100%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 3px rgb(var(--pc))) drop-shadow(0 0 8px rgba(var(--pc), 0.6));
+  animation: evpop-trace 1.5s cubic-bezier(0.45, 0.05, 0.4, 1) 0.45s both;
+}
+/* rounded card the full width of the chat; the platform glow and time bar set it apart from the event cards in chat */
 .ev-pop {
-  position: relative; overflow: hidden; pointer-events: auto; cursor: pointer; border-radius: 26px;
+  position: relative; overflow: hidden; pointer-events: auto; cursor: pointer; border-radius: 10px;
   background: linear-gradient(90deg, rgba(var(--pc), 0.42), rgba(var(--pc), 0.12)), var(--solid-2);
   transform-origin: 50% 50%;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(var(--pc), 0.45), 0 0 28px rgba(var(--pc), 0.4);
-  animation: evpop-in 0.95s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  animation: evpop-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
-/* SE tips: near-black capsule with a light edge and glow, works on dark and pale skins alike */
+/* SE tips: near-black card with a light edge and glow, works on dark and pale skins alike */
 .ev-pop-slot.from-streamelements .ev-pop { color: var(--text); background: linear-gradient(90deg, rgba(0, 0, 0, 0.94), rgba(26, 26, 32, 0.9)); }
-.ev-pop:hover { transform: translateY(2px); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(var(--pc), 0.7), 0 0 38px rgba(var(--pc), 0.6); }
+/* hover nudge moves the whole card with its edge trace */
+.ev-pop-inner { transition: transform 0.3s ease; }
+.ev-pop-inner:hover { transform: translateY(2px); }
+.ev-pop:hover { box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(var(--pc), 0.7), 0 0 38px rgba(var(--pc), 0.6); }
 /* text sits above the time-left fill; its colour lives on .ev-pop so the fill shows through */
 .ev-pop .ev { position: relative; z-index: 1; border: 0; border-radius: inherit; padding: 8px 22px; background: transparent; box-shadow: none; }
-/* light sweep across the card once it's up */
-.ev-pop::before { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; z-index: 2; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.24), transparent); animation: evpop-sheen 1.6s ease-out 0.7s both; }
-.ev-pop-slot.big .ev-pop::before { animation-iteration-count: 2; }
 /* big moments (gift bombs, raids, Hype Trains, big donations/cheers): taller card, bigger text, stronger glow */
 .ev-pop-slot.big .ev-pop .ev { padding: 13px 26px; font-size: 1.12em; }
 .ev-pop-slot.big .ev-pop { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(var(--pc), 0.65), 0 0 44px rgba(var(--pc), 0.6); }
 .ev-pop-slot.big .ev-pop-inner::after { animation-iteration-count: 2; }
 /* merged waves: the card bumps and the count badge pops every time someone joins */
-/* text comes in once the capsule has opened, and leaves first when it closes */
-.ev-pop-card { position: relative; z-index: 1; animation: evpop-words 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.45s backwards; }
-.ev-pop-slot.leaving .ev-pop-card { animation: evpop-words-out 0.22s ease-in both; }
+/* text fades in as the card lands, and leaves first when it goes */
+.ev-pop-card { position: relative; z-index: 1; animation: evpop-words 0.4s ease-out 0.3s backwards; }
+.ev-pop-slot.leaving .ev-pop-card { animation: evpop-words-out 0.15s ease-in both; }
 .ev-pop-card.bump { animation: evpop-bump 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
 .ev-pop-count { position: absolute; top: -7px; right: 16px; z-index: 4; min-width: 26px; padding: 1px 8px; box-sizing: border-box; text-align: center; font: 800 12.5px/1.5 var(--ui-font), 'Segoe UI', sans-serif; color: #fff; border-radius: 999px; background: rgb(var(--pc)); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 12px rgba(var(--pc), 0.8); pointer-events: none; animation: evpop-count 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .ev-pop-slot.on-kick .ev-pop-count { color: #0b1a05; }
 .ev-pop-slot.on-tiktok .ev-pop-count { color: #03201f; }
 .ev-pop-slot.leaving .ev-pop-count { opacity: 0; transition: opacity 0.3s; }
+.ev-pop-slot.leaving .ev-pop-inner::after { animation: none; opacity: 0; }
 @keyframes evpop-bump { 40% { transform: scale(1.025); } }
 @keyframes evpop-count { from { transform: scale(0.4); opacity: 0; } }
 /* time left: a 30% fill that drains as the seconds run out, paused while hovered */
 .ev-pop-time { position: absolute; inset: 0; z-index: 0; pointer-events: none; transform-origin: left; opacity: 0.3; background: linear-gradient(90deg, rgb(var(--pc)), rgba(255, 255, 255, 0.85)); animation: evpop-time var(--pop-ms, 6s) linear both; }
 .ev-pop-time.held { animation-play-state: paused; }
-.ev-pop-slot.leaving .ev-pop { pointer-events: none; animation: evpop-out 0.75s cubic-bezier(0.5, 0, 0.6, 1) both; }
+.ev-pop-slot.leaving .ev-pop { pointer-events: none; animation: evpop-out 0.5s cubic-bezier(0.64, 0, 0.78, 0) 0.12s both; }
 @keyframes evpop-grow { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
 @keyframes evpop-shrink { from { grid-template-rows: 1fr; } to { grid-template-rows: 0fr; } }
-@keyframes evpop-in {
-  0% { opacity: 0; transform: scaleX(0.015) scaleY(0.15); filter: brightness(3) blur(2px); }
-  20% { opacity: 1; transform: scaleX(0.015) scaleY(1.12); filter: brightness(3) blur(1px); }
-  62% { transform: scaleX(1.035) scaleY(0.97); filter: brightness(1.5) saturate(1.4); }
-  80% { transform: scaleX(0.992) scaleY(1.01); filter: brightness(1.1); }
-  100% { opacity: 1; transform: none; filter: none; }
-}
-@keyframes evpop-out {
-  0% { opacity: 1; transform: none; filter: none; }
-  16% { transform: scaleX(1.025) scaleY(1.02); filter: brightness(1.3); }
-  66% { opacity: 1; transform: scaleX(0.015) scaleY(1.05); filter: brightness(3) blur(1px); }
-  100% { opacity: 0; transform: scaleX(0.015) scaleY(0); filter: brightness(3) blur(2px); }
-}
-@keyframes evpop-words { from { opacity: 0; transform: translateX(-16px); filter: blur(6px); } }
-@keyframes evpop-words-out { to { opacity: 0; transform: translateX(14px); filter: blur(5px); } }
-@keyframes evpop-ring { from { box-shadow: 0 0 0 0 rgba(var(--pc), 0.8); } to { box-shadow: 0 0 0 16px rgba(var(--pc), 0); } }
-@keyframes evpop-sheen { to { left: 130%; } }
+@keyframes evpop-in { from { transform: translateY(calc(-100% - 12px)); } }
+@keyframes evpop-out { to { transform: translateY(calc(-100% - 12px)); } }
+@keyframes evpop-words { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes evpop-words-out { to { opacity: 0; } }
+@keyframes evpop-trace { 0% { --trace: 0deg; opacity: 0; } 10% { opacity: 1; } 82% { opacity: 1; } 100% { --trace: 360deg; opacity: 0; } }
 @keyframes evpop-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
   .ev-pop-slot, .ev-pop-slot.leaving { animation-duration: 0.01s; animation-delay: 0s; }
   .ev-pop { animation: evpop-fade 0.3s backwards; }
   .ev-pop-slot.leaving .ev-pop { animation: evpop-fade 0.3s reverse both; }
-  .ev-pop::before, .ev-pop-inner::after, .ev-pop-card, .ev-pop-card.bump, .ev-pop-slot.leaving .ev-pop-card, .ev-pop-count { animation: none; }
+  .ev-pop-inner::after, .ev-pop-card, .ev-pop-card.bump, .ev-pop-slot.leaving .ev-pop-card, .ev-pop-count { animation: none; }
 }
 @keyframes evpop-fade { from { opacity: 0; } }
 
@@ -1657,30 +1671,28 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .fx-top { position: absolute; left: 0; right: 0; top: 0; height: 26px; z-index: 6; pointer-events: none; }
 /* the string starts right of the hat, so it never hangs a bulb in front of it */
 .fx-wire { position: absolute; left: 44px; top: 0; width: calc(100% - 44px); height: 12px; overflow: visible; }
-.fx-wire path { fill: none; stroke: #2f4a3a; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.fx-wire path { fill: none; stroke: #2f4a3a; stroke-width: 1; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .fx-bulbs { position: absolute; inset: 0 0 0 44px; display: flex; justify-content: space-around; }
-/* each bulb hangs from its socket at the bottom of a dip and sways a little from there */
-.fx-bulb { display: flex; flex-direction: column; align-items: center; margin-top: 6px; transform-origin: 50% 0; animation: fx-sway var(--sway) ease-in-out var(--sway-delay) infinite alternate; }
-.fx-bulb b { width: 5px; height: 4px; border-radius: 1px 1px 2px 2px; background: linear-gradient(90deg, #1f3a2c, #4d6e5a, #1f3a2c); }
-/* the glass: its colour, a white shine on the left, and a halo that comes and goes in a wave along the string */
-.fx-bulb i { width: 9px; height: 13px; margin-top: -1px; border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
-  background: radial-gradient(ellipse at 34% 30%, rgba(255, 255, 255, 0.95) 0 14%, rgba(255, 255, 255, 0) 30%), radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--bc) 70%, #ffffff) 0, var(--bc) 55%, color-mix(in srgb, var(--bc) 70%, #000000) 100%);
-  box-shadow: 0 0 6px 1px var(--bc), 0 0 14px 2px color-mix(in srgb, var(--bc) 55%, transparent);
-  animation: fx-chase 2.4s ease-in-out var(--chase) infinite; }
-@keyframes fx-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
-@keyframes fx-chase { 0%, 100% { filter: brightness(1.15) saturate(1.2); box-shadow: 0 0 7px 2px var(--bc), 0 0 16px 4px color-mix(in srgb, var(--bc) 60%, transparent); }
-  50% { filter: brightness(0.7) saturate(0.85); box-shadow: 0 0 2px 0 color-mix(in srgb, var(--bc) 40%, transparent); } }
+/* minimal: small bulbs hanging still at the bottom of each dip, each one twinkling softly on its own
+   slow beat. Always animated (even with Animate Skin off), only paused while the window is minimized. */
+.fx-bulb { display: flex; flex-direction: column; align-items: center; margin-top: 5px; }
+.fx-bulb b { width: 3px; height: 2px; border-radius: 1px 1px 0 0; background: #4d6e5a; opacity: 0.8; }
+.fx-bulb i { width: 6px; height: 8px; border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse at 34% 30%, rgba(255, 255, 255, 0.85) 0 12%, rgba(255, 255, 255, 0) 28%), var(--bc);
+  box-shadow: 0 0 4px 0 var(--bc);
+  animation: fx-twinkle var(--tw) ease-in-out var(--tw-delay) infinite; }
+@keyframes fx-twinkle { 0%, 100% { opacity: 1; box-shadow: 0 0 5px 1px var(--bc); } 50% { opacity: 0.45; box-shadow: 0 0 1px 0 transparent; } }
 /* the app icon wears it: the brim covers the icon's top edge. The hat rocks gently, the tip flops
    and the pom-pom bobs, each on its own beat. Lined up with .brand-icon (10px in, 27px down with the
    taller title bar of this skin). */
-.fx-hat { position: absolute; left: 7px; top: 10px; width: 32px; height: 28px; overflow: visible; transform-origin: 42% 75%; filter: drop-shadow(0 1px 1px rgba(60, 20, 30, 0.3)); animation: fx-hat-rock 3.4s ease-in-out infinite; }
+.fx-hat { position: absolute; left: 10px; top: 9px; width: 32px; height: 28px; overflow: visible; transform-origin: 42% 75%; transform: rotate(13deg); filter: drop-shadow(0 1px 1px rgba(60, 20, 30, 0.3)); animation: fx-hat-rock 3.4s ease-in-out infinite; }
 .fx-hat-tip { transform-box: fill-box; transform-origin: 20% 90%; animation: fx-hat-flop 2.2s ease-in-out infinite; }
 .fx-pom { transform-box: fill-box; transform-origin: 50% 50%; animation: fx-pom-bob 1.1s ease-in-out infinite; }
-@keyframes fx-hat-rock { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(4deg) translateY(-0.5px); } }
+@keyframes fx-hat-rock { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(16deg) translateY(-0.5px); } }
 @keyframes fx-hat-flop { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg); } }
 @keyframes fx-pom-bob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(1.6px) scale(0.92, 1.08); } }
-[data-fx-anim='off'] .fx-bulb, [data-fx-anim='off'] .fx-bulb i, [data-fx-anim='off'] .fx-hat, [data-fx-anim='off'] .fx-hat-tip, [data-fx-anim='off'] .fx-pom { animation: none; }
-[data-fx-anim='paused'] .fx-snow i, [data-fx-anim='paused'] .fx-bulb, [data-fx-anim='paused'] .fx-bulb i,
+[data-fx-anim='off'] .fx-hat, [data-fx-anim='off'] .fx-hat-tip, [data-fx-anim='off'] .fx-pom { animation: none; }
+[data-fx-anim='paused'] .fx-snow i, [data-fx-anim='paused'] .fx-bulb i,
 [data-fx-anim='paused'] .fx-hat, [data-fx-anim='paused'] .fx-hat-tip, [data-fx-anim='paused'] .fx-pom { animation-play-state: paused; }
 /* frost growing into the corners of the window, like a cold glass pane; behind all the content */
 .fx-frosts { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -1695,12 +1707,6 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .fx-frost.tr { right: 0; top: 0; transform: scaleX(-1); }
 .fx-frost.bl { left: 0; bottom: 0; transform: scaleY(-1); }
 .fx-frost.br { right: 0; bottom: 0; transform: scale(-1, -1); }
-/* snow piled up along the bottom of the chat: the flakes land in it */
-[data-fx='xmas'] .stage::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; z-index: -1; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26 L0 16 C30 8 60 6 95 11 C130 16 150 18 190 12 C230 6 260 4 300 10 C340 16 365 20 405 14 C445 8 470 5 510 9 C545 13 575 12 600 8 L600 26 Z' fill='white'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-  filter: drop-shadow(0 -1px 0 rgba(120, 160, 200, 0.55)) drop-shadow(0 -2px 4px rgba(70, 110, 150, 0.25));
-}
 /* Santa's sleigh: across the top of the window every few minutes, behind the lights */
 .fx-sky { position: absolute; left: 0; right: 0; top: 0; height: 60px; z-index: -1; overflow: hidden; pointer-events: none; }
 .fx-sleigh { position: absolute; left: 0; top: 8px; width: 132px; height: 40px; animation: fx-sleigh-fly 6.5s linear both; }
@@ -1738,4 +1744,4 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 [data-fx='xmas'][data-fx-anim='on'] .fx-sparkle { display: block; position: absolute; left: 34px; top: 26px; width: 0; height: 0; z-index: 3; pointer-events: none; }
 .fx-sparkle i { position: absolute; width: 10px; height: 10px; margin: -5px; background: var(--sc); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: fx-spark 1.1s ease-out var(--sd) both; }
 @keyframes fx-spark { 0% { transform: translate(0, 0) scale(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(var(--sx), var(--sy)) scale(1) rotate(90deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .fx-snow, .fx-sparkle { display: none !important; } .fx-bulb, .fx-bulb i, .fx-hat, .fx-hat-tip, .fx-pom { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fx-snow, .fx-sparkle { display: none !important; } .fx-hat, .fx-hat-tip, .fx-pom { animation: none; } }

@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState, type JSX, type MouseEvent } from 'react'
-import { firstPreviewLink, plainText } from '../../shared/parts'
+import { firstPreviewLink, plainText, speakable } from '../../shared/parts'
 import { isReloginNotice, reloginDone } from '../../shared/relogin'
 import { READ_ONLY, type ChatMessage, type MessagePart } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
@@ -67,7 +67,7 @@ interface Props {
 }
 
 /**
- * Reply / Copy / ⋮ buttons that show while hovering a message. TikTok is read-only, so it gets none,
+ * Reply / Copy / Read aloud (Speaker.bot) / ⋮ buttons that show while hovering a message. TikTok is read-only, so it gets none,
  * and held messages aren't in chat yet (Allow/Deny lives on their mod strip).
  */
 function HoverActions({ m, onReply, onQuick, open }: { m: ChatMessage; onReply(m: ChatMessage): void; onQuick(m: ChatMessage, anchor: DOMRect): void; open: boolean }): JSX.Element {
@@ -78,10 +78,23 @@ function HoverActions({ m, onReply, onQuick, open }: { m: ChatMessage; onReply(m
     return () => clearTimeout(t)
   }, [copied])
   const canReply = !m.held && !m.history && !m.deleted
+  // Speaker.bot connected: a button to hear this message
+  const speaker = useStore((s) => !!s.settings?.spEnabled && s.speakerbot.status === 'connected')
+  const said = speaker && !m.held ? speakable(m.parts) : ''
+  const [spoken, setSpoken] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (spoken === null) return
+    const t = setTimeout(() => setSpoken(null), 1400)
+    return () => clearTimeout(t)
+  }, [spoken])
+  const speak = (): void => {
+    void window.nnf.speakerbot.speak(`${m.author.name}: ${said}`).then((r) => setSpoken(r.ok), () => setSpoken(false))
+  }
   return (
     <div className={`hover-actions${open ? ' open' : ''}`} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
       {canReply && <button className="ha-btn" title="Reply" aria-label={`Reply to ${m.author.name}`} onClick={() => onReply(m)}><Icon.reply /></button>}
       <button className={`ha-btn${copied ? ' done' : ''}`} title={copied ? 'Copied' : 'Copy message'} aria-label="Copy message" onClick={() => void navigator.clipboard.writeText(plainText(m.parts)).then(() => setCopied(true))}>{copied ? <Icon.check /> : <Icon.copy />}</button>
+      {said && <button className={`ha-btn${spoken ? ' done' : ''}`} title={spoken ? 'Sent to Speaker.bot' : spoken === false ? "Speaker.bot didn't take it" : 'Read aloud'} aria-label="Read aloud with Speaker.bot" onClick={speak}>{spoken ? <Icon.check /> : <Icon.speak />}</button>}
       <button className="ha-btn" data-quick-toggle title="More actions" aria-label={`More actions for ${m.author.name}`} aria-haspopup="menu" aria-expanded={open} onClick={(e) => onQuick(m, e.currentTarget.getBoundingClientRect())}><Icon.more /></button>
     </div>
   )

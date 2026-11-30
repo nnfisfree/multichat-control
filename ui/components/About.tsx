@@ -185,7 +185,7 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
           <img src={logo} alt="NoNameFound logo" />
           <div>
             <h3>👋 Who Am I?</h3>
-            <p>Hey there! I'm <b>NoNameFound</b>, just a streamer like you, a humble <b>IT Engineering graduate</b>, a passionate <b>Linux enthusiast</b>, and someone who loves <b>coding, streaming, and gaming</b>.</p>
+            <p>Hey there! I'm <b>NoNameFound</b>, just a streamer like you, a passionate <b>Linux enthusiast</b>, and someone who loves <b>coding, streaming, and gaming</b>.</p>
             <p>I'm not a big company or a team of developers. I'm just one guy who enjoys building things, solving problems, and sharing what he creates with others.</p>
           </div>
         </header>

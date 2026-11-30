@@ -35,7 +35,7 @@ One small file, nothing else to install. It updates itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="Multichat Control in the Catppuccin Mocha skin: Twitch, YouTube, Kick and TikTok chat merged in one window, a Super Chat pop-up at the top, a Kick spam bot flagged with Delete and Ban, a Kick channel point redemption and a Twitch On-Screen Celebration Power-up" />
+<img src="docs/media/chat.webp" width="800" alt="Multichat Control in the Catppuccin Mocha skin: Twitch, YouTube, Kick and TikTok chat merged in one window, a YouTube Super Chat pop-up at the top, a message held by AutoMod with Allow and Deny, a Kick redemption and the stream stats and live clock under the message box" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -44,8 +44,8 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.5.6
-> **Frosty Christmas Night**, the black version of the Christmas skin: snow, **twinkling lights**, the Santa hat and the sleigh on a midnight-blue window. Two new skins inspired by Linux desktop favourites: **Everforest Dark** and **Nord Light**. **Fixed:** the user-data folder no longer grows to **hundreds of MB**: the app clears its browser cache at every start and keeps your logins. [See the skins](#-screenshots)
+> ### 🎉 New in 0.6.0
+> **Speaker.bot**: hear chat and events read aloud, type `/tts` to say anything, or use **Read aloud** on a message. **New event pop-ups** that slide down from the top with a line of light around their edge, a **new app icon** and a **live clock**. **Fixed:** on the Christmas skins the snow pile no longer covers the last message, and the lights are calmer. [See what's new](#-speakerbot)
 
 ## 🚀 Features
 
@@ -61,7 +61,7 @@ One small file, nothing else to install. It updates itself.
 - **Click any name for a user card**: account age, follow and sub, badges and everything they said in your channel
 - **Users in Chat** for every platform, grouped Broadcaster · Moderators · VIPs · Users, with live viewer counts
 - **Previews for videos and clips**: YouTube links and Twitch, Kick or YouTube clips get a card with picture, length, title and channel
-- **Point at a message** for Reply, Copy and a ⋮ menu: pin, user card, Twitch's viewer card, timeout, ban, delete
+- **Point at a message** for Reply, Copy, Read aloud (with Speaker.bot) and a ⋮ menu: pin, user card, Twitch's viewer card, timeout, ban, delete
 - **Press Up** in the message box to bring back what you sent this session, Down to go forward again
 - **Ignore** someone to hide their messages, or **highlight** them in gold, on this PC only
 - **Username colours per platform**: their own, the platform colour, random per person or one colour, plus colours per role
@@ -101,13 +101,18 @@ One small file, nothing else to install. It updates itself.
 - The list **follows Streamer.bot live**, chat commands (like `!lurk`) included
 - **Test triggers** show up in chat and Events, so you can try alerts while offline
 
+### 🔊 Speaker.bot
+- **Read anything aloud:** `/tts your text`, or **Read aloud** on any chat message
+- **Hear chat and events** (subs, gifts, Bits, tips, raids) as they come in, if you want
+- **Control it** from the message box: stop, pause, resume, clear, on/off, events and mode
+
 </td>
 <td valign="top">
 
 ### 🎛️ One-click control
 - Twitch's real **Rewards & Power-ups panel**, custom Power-ups included
 - **Every Twitch chat command** in the message box: raids, polls, predictions, modes, pins and more
-- **The / list**, split into Twitch, app and Streamer.bot commands, with search
+- **The / list**, split into Twitch, app, Streamer.bot and Speaker.bot commands, with search
 - **Raid bar** like OBS's: picture, game, viewers, title, countdown, **Raid Now** and Cancel
 - **Pinned messages** at the top of chat
 - Announcements, shoutouts, ads, clips, shield mode, title and category
@@ -154,11 +159,11 @@ One small file, nothing else to install. It updates itself.
 <td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Celebrations over chat, one after the other: confetti shooting up from both bottom corners of the window for a Twitch follow, purple Bits raining down for a 1,000 Bits cheer, Twitch gift boxes raining for a 100-sub gift bomb, and green banknotes raining for a 50 dollar StreamElements tip" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding in at the top of chat, one at a time, each in the colour of its platform: TikTok gifts in cyan, a Streamlabs tip, a wave of Kick follows grouped into one pop-up and a Twitch raid" /><br /><b>Events pop up at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a line of light running around its edge: Kick resubs and follows, a Twitch gift bomb of 50 subs, TikTok gifts, a YouTube Super Chat and a Twitch raid" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, while chat is paused with 54 new messages waiting" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list: a Twitch cheer with its message, a Twitch gift bomb shown as 50x Tier 1, YouTube memberships, TikTok gifts and a TikTok sub, Kick follows and a Streamlabs tip with its logo, each with its platform and time" /><br /><b>Every platform's events, StreamElements and Streamlabs included</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, next to a Twitch clip preview" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: a Kick redemption, YouTube memberships, a Twitch gifted sub, TikTok subs, Kick gift bombs, a YouTube Super Chat with its message, a Twitch sub and redemption and a Kick follow, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
 <td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod with Allow and Deny, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between a YouTube gift of 2 memberships and a Kick redemption" /><br /><b>Held messages, suspicious users and spam bots</b></td>
@@ -244,7 +249,7 @@ From then on the app checks every minute whether you're live and joins your LIVE
 </details>
 
 <details>
-<summary><b>📈 Stream stats, Streamer.bot and alerts (optional)</b></summary>
+<summary><b>📈 Stream stats, Streamer.bot, Speaker.bot and alerts (optional)</b></summary>
 
 <br />
 
@@ -253,6 +258,7 @@ From then on the app checks every minute whether you're live and joins your LIVE
   - **Streamlabs Desktop:** **Settings → Mobile**, turn on **Allow third party connections** under **Third Party Connections**, and copy the **API Token** into the app. Streamlabs shares CPU, FPS, bitrate and dropped frames, but not encoder or render times.
   - **Meld Studio:** nothing to set up, just keep Meld open. Meld only shares whether you're live or recording.
 - **Streamer.bot:** in Streamer.bot, **Servers/Clients → WebSocket Server**, tick **Auto Start**, click **Start Server** (`127.0.0.1`, port `8080`, endpoint `/`). Then turn on **Settings → Connections → Streamer.bot**, with its password if you set one.
+- **Speaker.bot:** in Speaker.bot, **Settings → WebSocket Server**, tick **Auto Start**, click **Start Server** (`127.0.0.1`, endpoint `/`; the app finds its port by itself). Then turn on **Settings → Connections → Speaker.bot** and type the voice alias to use. Leave **Read chat aloud** off if Speaker.bot already reads your chat itself.
 - **Buy Me a Coffee alerts:** click **Connect**, log in on Buy Me a Coffee's developer page, click **Create new token**, keep it read only, and paste it into the app.
 - **StreamElements or Streamlabs:** pick yours in **Settings → Connections → Alerts & Donations** and click **Log in**. Sign in to your own account in the window that opens. It closes by itself once your last 30 days and live alerts work.
 
@@ -278,6 +284,10 @@ Type them in the message box, or click the **/** button for the full list with s
 | Command | What it does |
 |---|---|
 | `/sb Action name [text]` | Runs that Streamer.bot action. Text after the name reaches it as `rawInput`, `input0`, `input1`… |
+| `/tts text` | Reads the text aloud in Speaker.bot, with the voice from Settings. |
+| `/tts stop` · `pause` · `resume` · `clear` | Stops what Speaker.bot is saying, or pauses, resumes or clears its queue. |
+| `/tts on` · `off` | Turns Speaker.bot's text-to-speech on or off. |
+| `/tts events on` · `off` · `mode all` · `mode command` | Whether Speaker.bot reads events, and whether it reads every message or only its TTS commands. |
 | `/clearhistory` | Clears the chat in the app and deletes the saved chat of past streams. Your viewers' chat isn't affected. |
 
 <details>
@@ -398,7 +408,7 @@ When you log in to YouTube, Google shows **"Google hasn't verified this app"**. 
 |---|---|
 | 📁 **Your data stays with you** | Settings, logins, saved events and chat history live in the `user-data` folder beside the exe. There's no server. **Keep that folder private: it holds your logins.** |
 | 🔑 **Logins are encrypted** | With Windows' own protection for your Windows user. They never reach the app's window: the Rust side adds them to each request and only sends each one to its own service. |
-| 👀 **Read-only where it should be** | OBS, Streamlabs Desktop and Meld are only read, never controlled. Streamer.bot only runs what you send with `/sb`. |
+| 👀 **Read-only where it should be** | OBS, Streamlabs Desktop and Meld are only read, never controlled. Streamer.bot only runs what you send with `/sb`, and Speaker.bot only says what you send it or turn on. |
 | 🧱 **Chat can't run code** | Messages are plain text, links open only in your browser, and Twitch's panel is isolated from the app. |
 | ✅ **Verified updates** | Only a download matching GitHub's checksum is installed, and `user-data` is never touched. |
 | 🌍 **Who the app talks to** | The platforms and services you connect (TikTok through [Euler Stream](https://www.eulerstream.com)), GitHub for updates and the supporters list, and BetterTTV, 7TV, FrankerFaceZ and pronouns.alejo.io for the features you leave on. |
@@ -496,7 +506,7 @@ Never commit `.env.local` (it's git-ignored). Anything built into an exe can be 
 ui/            The interface (React): components, skins and styles
 engine/        The app's logic (TypeScript): the hub that merges chats, one connector per
   platforms/   platform behind a shared interface, alert services, OBS / Streamlabs Desktop /
-               Meld Studio stats, Streamer.bot, demo mode
+               Meld Studio stats, Streamer.bot, Speaker.bot, demo mode
 core/          The Rust side (Tauri): window, logins and tokens, encrypted secrets, files,
   src/         YouTube's live chat, TikTok's LIVE connection, Twitch's rewards panel and
                Raid Now, updater, tray

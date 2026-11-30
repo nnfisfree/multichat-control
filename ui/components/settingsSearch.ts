@@ -16,6 +16,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Buy Me a Coffee', desc: 'Tips, memberships and shop sales, with your token', cat: 'connections', target: 'bmc-settings', words: 'bmc token coffee membership' },
   { title: 'Streaming App', desc: 'Stream stats from OBS Studio, Streamlabs Desktop or Meld Studio', cat: 'connections', target: 'obs-settings', words: 'obs slobs meld websocket port password bitrate dropped frames fps cpu stream stats' },
   { title: 'Streamer.bot', desc: 'Run your Streamer.bot actions from the message box', cat: 'connections', target: 'streamerbot-settings', words: 'sb actions commands websocket' },
+  { title: 'Speaker.bot', desc: 'Hear chat and events read aloud', cat: 'connections', target: 'speakerbot-settings', words: 'tts text to speech voice read aloud speak websocket' },
 
   { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow night everforest nord' },
   { title: 'Animate Skin', desc: 'Snow and twinkling lights for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects' },
@@ -32,7 +33,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Ignored and Highlighted', desc: 'People whose messages are hidden or stand out', cat: 'chat', target: 'people-settings', words: 'ignore highlight block' },
   { title: 'Emotes', desc: 'BetterTTV, 7TV and FrankerFaceZ', cat: 'chat', target: 'emote-settings', words: 'bttv 7tv ffz' },
 
-  { title: 'Event Pop-ups', desc: 'New events rise above the message box', cat: 'events', target: 'popup-settings', words: 'popup duration seconds' },
+  { title: 'Event Pop-ups', desc: 'New events slide down at the top of the chat', cat: 'events', target: 'popup-settings', words: 'popup duration seconds' },
   { title: 'Animations', desc: 'Confetti, Bits, gift boxes and banknotes over chat', cat: 'events', target: 'animation-settings', words: 'confetti follow cheer bits gift bomb tip celebration rain' },
   { title: 'Tips and TikTok', desc: 'Cards in chat for tips and for TikTok LIVE', cat: 'events', target: 'other-events-settings', words: 'donation tiktok gifts follows subs' },
 

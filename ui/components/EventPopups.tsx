@@ -199,7 +199,7 @@ function Popup({ g, ms, paused, leaving, onLeave, onGone }: { g: Group; ms: numb
           <div key={count} className={count > 1 ? 'ev-pop-card bump' : 'ev-pop-card'}><EventCard e={shownEvent} popup /></div>
           <span key={`t${count}`} className={held ? 'ev-pop-time held' : 'ev-pop-time'} aria-hidden="true" />
         </div>
-        {/* outside the capsule so it can sit on the edge like a notification badge */}
+        {/* outside the card so it can sit on the edge like a notification badge */}
         {/* not on follows, every follow is a different person so a count is just confusing */}
         {count > 1 && e.type !== 'follow' && <span key={count} className="ev-pop-count" aria-hidden="true">×{count}</span>}
         {/* only shows with a skin that has effects (Frosty Christmas), see theme.css */}
