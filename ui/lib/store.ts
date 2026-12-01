@@ -66,11 +66,13 @@ function apply(b: HubBatch): void {
     const changed = new Map(b.updated.map((m) => [m.id, m]))
     messages = messages.map((m) => changed.get(m.id) ?? m)
   }
+  let history = state.history
   if (b.deleted.length || b.purged.length) {
     const ids = new Set(b.deleted)
-    messages = messages.map((m) => (
-      ids.has(m.id) || b.purged.some((p) => p.platform === m.platform && (!p.userId || p.userId === m.author.id)) ? { ...m, deleted: true } : m
-    ))
+    const hit = (m: ChatMessage): boolean => !m.deleted && (ids.has(m.id) || b.purged.some((p) => p.platform === m.platform && (!p.userId || p.userId === m.author?.id)))
+    messages = messages.map((m) => (hit(m) ? { ...m, deleted: true } : m))
+    // earlier messages of the same stream, loaded back after a restart, get removed too
+    if (history.some(hit)) history = history.map((m) => (hit(m) ? { ...m, deleted: true } : m))
   }
   const events = incoming.events.length ? state.events.concat(incoming.events).slice(-MAX_EVENTS) : state.events
   const statuses = { ...state.statuses }
@@ -84,7 +86,7 @@ function apply(b: HubBatch): void {
   const pinned = b.pinned === undefined ? state.pinned : b.pinned
   const raid = b.raid === undefined ? state.raid : b.raid
   const integrations = b.integrations?.length ? { ...state.integrations, ...Object.fromEntries(b.integrations.map((i) => [i.source, i])) } : state.integrations
-  set({ messages, events, statuses, pronouns, cosmetics, hype, actionsVersion, integrations, pinned, raid, unreadEvents: eventsOpen ? 0 : state.unreadEvents + incoming.events.filter((e) => !e.history && (!state.settings || inEventsTab(state.settings, e))).length })
+  set({ messages, history, events, statuses, pronouns, cosmetics, hype, actionsVersion, integrations, pinned, raid, unreadEvents: eventsOpen ? 0 : state.unreadEvents + incoming.events.filter((e) => !e.history && (!state.settings || inEventsTab(state.settings, e))).length })
 }
 
 // must match the .relogin-done transition in theme.css

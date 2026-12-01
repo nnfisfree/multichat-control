@@ -6,10 +6,23 @@ import type { Connector, ConnectorContext } from '../connector'
 import { normalize } from './normalize'
 import { GRPC_ENDED, GRPC_UNAUTHENTICATED, openStream } from './stream'
 import { quota } from './quota'
+import { log } from '../../log'
 
 const API = 'https://www.googleapis.com/youtube/v3'
-// Looking for a live broadcast costs quota, so keep offline checks slow.
-const OFFLINE_CHECK_MS = 90000
+// Looking for a live broadcast costs quota, so keep offline checks slow. When the streaming app
+// (OBS, Streamlabs, Meld) says the stream started, a few quick checks find it right away instead.
+const OFFLINE_CHECK_MS = 180000
+const QUICK_CHECK_MS = 20000
+const QUICK_CHECKS = 3
+// YouTube ends every chat stream after ~10 s and each reopen costs 5 quota units. Nothing is lost
+// in between (the page token picks up where the last one stopped), so a quiet chat waits a little
+// longer before reopening, growing up to 5 s. While people are chatting (a message in the last
+// minute) it always reopens after 1 s, so only the first message after a quiet spell can wait.
+const QUIET_WAITS_MS = [2000, 3500, 5000]
+const WARM_MS = 60000
+// YouTube doesn't always send "chat ended" when a stream stops, so while following a chat the app
+// checks now and then that it's still the active broadcast (1 quota unit each).
+const RECHECK_MS = 5 * 60000
 // anything older than this is history being replayed on connect, not new chat
 const REPLAY_GRACE_MS = 30000
 
@@ -21,6 +34,10 @@ export class YouTubeConnector implements Connector {
   private liveChatId = ''
   private run = 0
   private cancelStream: (() => void) | null = null
+  private quickChecks = 0
+  private wake: (() => void) | null = null
+  private endFollow: (() => void) | null = null
+  private leave = false
 
   constructor(private ctx: ConnectorContext) {}
 
@@ -113,6 +130,39 @@ export class YouTubeConnector implements Connector {
     this.cancelStream?.()
     this.cancelStream = null
     this.liveChatId = ''
+    this.quickChecks = 0
+    // end an offline wait at once, so the old loop exits instead of lingering for minutes
+    this.wake?.()
+  }
+
+  /** The streaming app just went live: look for the broadcast now and a few times soon after. */
+  streamingStarted(): void {
+    // already following a chat: it may belong to a stream that ended without telling us
+    if (this.liveChatId) return void this.recheck()
+    this.quickChecks = QUICK_CHECKS
+    this.wake?.()
+  }
+
+  /** Leaves the current chat if it no longer belongs to the active broadcast. */
+  private async recheck(): Promise<void> {
+    const following = this.liveChatId
+    if (!following) return
+    const r = await this.api('GET', '/liveBroadcasts', { part: 'snippet', broadcastStatus: 'active', broadcastType: 'all' }).catch(() => null)
+    if (!r || this.liveChatId !== following) return
+    const active = r.items?.[0]?.snippet?.liveChatId
+    if (active === following) return
+    log('youtube', active ? 'a new broadcast started, switching to its chat' : 'the broadcast ended without "chat ended", leaving its chat')
+    this.leave = true
+    this.endFollow?.()
+  }
+
+  /** An offline wait that streamingStarted() can cut short. */
+  private nap(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const done = (): void => { clearTimeout(t); this.wake = null; resolve() }
+      const t = setTimeout(done, ms)
+      this.wake = done
+    })
   }
 
   /** Waits for a broadcast, follows its chat until it ends, repeat. */
@@ -125,12 +175,19 @@ export class YouTubeConnector implements Connector {
         if (!id) {
           this.liveChatId = ''
           this.ctx.status({ status: 'waiting', account: this.channelName, mentions: this.mentions, detail: 'Waiting for a live broadcast' })
-          await sleep(OFFLINE_CHECK_MS)
+          await this.nap(this.quickChecks > 0 ? (this.quickChecks--, QUICK_CHECK_MS) : OFFLINE_CHECK_MS)
           continue
         }
         this.liveChatId = id
         this.ctx.status({ status: 'connected', account: this.channelName, mentions: this.mentions })
-        await this.follow(id, run)
+        const timer = setInterval(() => void this.recheck(), RECHECK_MS)
+        try {
+          await this.follow(id, run)
+        } finally {
+          clearInterval(timer)
+          this.endFollow = null
+          this.liveChatId = ''
+        }
       } catch (err) {
         if (run !== this.run) return
         const quota = err instanceof HttpError && /quota/i.test(err.message)
@@ -158,13 +215,19 @@ export class YouTubeConnector implements Connector {
     const since = Date.now() - REPLAY_GRACE_MS
     let pageToken: string | undefined
     let failures = 0
-    while (run === this.run) {
+    let quiet = 0
+    let lastMessage = 0
+    this.leave = false
+    while (run === this.run && !this.leave) {
+      let got = 0
       const outcome = await new Promise<'ended' | 'retry' | 'unsupported'>((resolve) => {
+        this.endFollow = () => { this.cancelStream?.(); resolve('ended') }
         quota.streamOpened()
         this.cancelStream = openStream(liveChatId, pageToken, {
           onItems: (items, next) => {
             quota.batch()
             failures = 0
+            got += items.length
             pageToken = next ?? pageToken
             if (this.handle(items, since)) {
               this.cancelStream?.()
@@ -184,15 +247,22 @@ export class YouTubeConnector implements Connector {
         })
       })
       this.cancelStream = null
-      if (outcome === 'ended') return
+      if (outcome === 'ended' || this.leave) return
       if (outcome === 'unsupported') return this.poll(liveChatId, run, pageToken, since)
-      if (run === this.run) await sleep(1000 * (failures + 1))
+      if (run !== this.run) return
+      if (failures) await sleep(1000 * (failures + 1))
+      else if (got || Date.now() - lastMessage < WARM_MS) {
+        if (got) lastMessage = Date.now()
+        quiet = 0
+        await sleep(1000)
+      }
+      else await sleep(QUIET_WAITS_MS[Math.min(quiet++, QUIET_WAITS_MS.length - 1)])
     }
   }
 
   /** REST fallback for networks that block gRPC. Costs more quota, so we respect YouTube's polling interval. */
   private async poll(liveChatId: string, run: number, pageToken: string | undefined, since: number): Promise<void> {
-    while (run === this.run) {
+    while (run === this.run && !this.leave) {
       const r = await this.api('GET', '/liveChat/messages', { liveChatId, part: 'id,snippet,authorDetails', ...(pageToken ? { pageToken } : {}) })
       pageToken = r.nextPageToken
       if (this.handle(r.items ?? [], since) || r.offlineAt) return

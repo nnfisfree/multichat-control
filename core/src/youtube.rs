@@ -258,6 +258,16 @@ fn running() -> &'static Mutex<HashMap<u64, tauri::async_runtime::JoinHandle<()>
     RUNNING.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+/// Logs how a chat stream ended: the first 10 of each run, every one that carried messages or more
+/// than one batch, then one in 100 of the empty ones, so the log stays small.
+fn log_close(text: &str, busy: bool) {
+    static CLOSES: AtomicU64 = AtomicU64::new(0);
+    let n = CLOSES.fetch_add(1, Ordering::Relaxed) + 1;
+    if n <= 10 || busy || n % 100 == 0 {
+        crate::storage::log("youtube", &format!("chat stream #{n} {text}"));
+    }
+}
+
 /// gRPC status codes the engine cares about: 9 = chat ended, 16 = auth refused.
 async fn stream(app: &AppHandle, id: u64, live_chat_id: String, page_token: Option<String>) -> Result<(), (i32, String)> {
     let tls = ClientTlsConfig::new().with_native_roots();
@@ -276,6 +286,8 @@ async fn stream(app: &AppHandle, id: u64, live_chat_id: String, page_token: Opti
         grpc.ready().await.map_err(|e| (14, e.to_string()))?;
         let path = PathAndQuery::from_static("/youtube.api.v3.V3DataLiveChatMessageService/StreamList");
         let codec: tonic::codec::ProstCodec<ListRequest, ListResponse> = tonic::codec::ProstCodec::default();
+        // Every (re)open costs 5 quota units, so how and when YouTube ends a stream matters.
+        let sent = std::time::Instant::now();
         let mut s = match grpc.server_streaming(req, path, codec).await {
             Ok(r) => r.into_inner(),
             // auth refused: refresh once, then give up and report it
@@ -286,14 +298,27 @@ async fn stream(app: &AppHandle, id: u64, live_chat_id: String, page_token: Opti
             }
             Err(st) => return Err((st.code() as i32, st.message().to_string())),
         };
+        let held = sent.elapsed().as_secs_f32();
+        let (mut batches, mut count) = (0u32, 0usize);
         loop {
             match s.message().await {
                 Ok(Some(r)) => {
+                    batches += 1;
+                    count += r.items.len();
                     let items: Vec<Value> = r.items.iter().map(item_json).collect();
                     let _ = app.emit("youtube:items", json!({ "id": id, "items": items, "next": r.next_page_token }));
                 }
-                Ok(None) => return Ok(()),
-                Err(st) => return Err((st.code() as i32, st.message().to_string())),
+                Ok(None) => {
+                    let trailers = s.trailers().await.ok().flatten()
+                        .map(|m| m.keys().map(|k| format!("{k:?}")).collect::<Vec<_>>().join(" "))
+                        .unwrap_or_default();
+                    log_close(&format!("ended by YouTube (ok): answered after {held:.1} s, open {:.1} s more, {batches} batches, {count} items, trailers: {trailers}", (sent.elapsed().as_secs_f32() - held).max(0.0)), count > 0 || batches > 1);
+                    return Ok(());
+                }
+                Err(st) => {
+                    log_close(&format!("ended with error {:?}: answered after {held:.1} s, open {:.1} s more, {batches} batches, {count} items: {}", st.code(), (sent.elapsed().as_secs_f32() - held).max(0.0), st.message()), true);
+                    return Err((st.code() as i32, st.message().to_string()));
+                }
             }
         }
     }

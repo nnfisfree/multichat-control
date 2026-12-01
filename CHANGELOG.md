@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.4
+
+**Changed**
+
+- **Smarter YouTube chat connection.** A live test showed that YouTube ends every live chat connection about 10 seconds after it opens, busy or not, and every new connection costs 5 units of the app's shared daily YouTube quota. Nothing is lost between connections, so the app now reconnects at once while people are chatting (any message keeps it fast for a minute) and, after a quiet minute, pauses a little longer between connections, 2 to 5 seconds. Chat stays instant during conversations, the first message after a quiet spell can take up to 5 seconds, and a quiet stream uses about a third less quota.
+- **The app finds your YouTube stream in seconds.** With OBS, Streamlabs Desktop or Meld connected, the moment they report that you went live, the app looks for your YouTube stream right away (three quick checks 20 seconds apart). Otherwise it checks every 3 minutes instead of every 90 seconds, which halves the quota used while you're offline.
+- **Clearer YouTube diagnostics in app.log**: how each live chat connection ended, how long YouTube held it and how many messages it carried.
+
+**Fixed**
+
+- **Restarting a YouTube stream.** When you stopped a stream and started a new one, YouTube didn't always tell the app that the old chat had ended, and the app kept following the old, finished chat, so new messages never showed. The app now checks that it follows the active broadcast every 5 minutes and as soon as your streaming app goes live, and switches to the new stream.
+- **Moderation reaches the chat history.** Timing out or banning someone now also removes their earlier messages from the chat history the app shows again after a restart, on every platform, not only from the messages received since.
+
 ## 0.6.3
 
 **Fixed**

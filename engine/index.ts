@@ -116,7 +116,12 @@ export async function startEngine(): Promise<void> {
 
   // OBS (fake stats in demo mode)
   let obsState: ObsState = { status: 'off' } as ObsState
-  const sendObs = (s: ObsState): void => { obsState = s; tell(obsListeners, s) }
+  const sendObs = (s: ObsState): void => {
+    // going live in the streaming app: YouTube can look for the new broadcast right away
+    if (s.stats?.stream.active && !obsState.stats?.stream.active) (connectors.get('youtube') as YouTubeConnector | undefined)?.streamingStarted?.()
+    obsState = s
+    tell(obsListeners, s)
+  }
   // one link per streaming app; only the picked one runs
   const links = { obs: new ObsLink(sendObs), streamlabs: new StreamlabsLink(sendObs), meld: new MeldLink(sendObs) }
   const obs = {

@@ -20,20 +20,27 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.ban />,
-    title: 'YouTube moderation shows at once',
-    text: 'Deleting a YouTube message, or timing out or banning a chatter, now clears their messages in the app straight away instead of waiting for YouTube to report it back.',
+    icon: <Icon.bolt />,
+    title: 'Smarter YouTube chat',
+    text: "YouTube chat is instant while people are talking. After a quiet minute, the first new message can take up to 5 seconds. This uses about a third less of YouTube's daily limit, so YouTube chat keeps working for everyone."
+  },
+  {
+    icon: <Icon.timer />,
+    title: 'Finds your stream in seconds',
+    text: 'With OBS, Streamlabs Desktop or Meld connected, the app looks for your YouTube stream the moment you go live. Otherwise it checks every 3 minutes.',
+    show: { cat: 'connections', target: 'obs-settings' }
+  },
+  {
+    icon: <Icon.check />,
+    title: 'Restarting a stream works',
+    text: 'If you stopped a YouTube stream and started a new one, the app could stay on the old, finished chat. It now notices and switches to the new stream.',
     fixed: true
   },
   {
-    icon: <Icon.shield />,
-    title: 'YouTube data kept for 30 days',
-    text: "YouTube's rules allow keeping YouTube chat and events for up to 30 days, so older ones are now deleted from your saved chat history and Events. Twitch and Kick history stays as it was. The YouTube login now also links YouTube's Terms of Service."
-  },
-  {
-    icon: <Icon.info />,
-    title: 'MultichatControl, in one word',
-    text: "The app's name now matches what Google shows when you log in to YouTube. If an OBS Window Capture of the app goes black, pick the MultichatControl window in it again."
+    icon: <Icon.ban />,
+    title: 'Moderation reaches older messages',
+    text: 'Timing out or banning someone now also removes their earlier messages from the chat history shown after a restart, on every platform.',
+    fixed: true
   }
 ]
 
