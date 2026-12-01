@@ -47,8 +47,8 @@ export function SupportPill({ big = false }: { big?: boolean }): JSX.Element {
   return (
     <button
       className={big ? 'support-pill big' : 'support-pill'}
-      title="Sponsor Multichat Control on GitHub ❤"
-      aria-label="Support Multichat Control on GitHub Sponsors"
+      title="Sponsor MultichatControl on GitHub ❤"
+      aria-label="Support MultichatControl on GitHub Sponsors"
       onMouseEnter={confettiOnEnter(big ? 150 : 110)}
       onMouseLeave={markLeave}
       onClick={() => void window.nnf.openExternal(SPONSOR_URL)}
@@ -73,10 +73,10 @@ export function SupportIcons(): JSX.Element {
   const go = (url: string) => (): void => void window.nnf.openExternal(url)
   return (
     <span className="support-icons">
-      <button className="support-ico gh" title="Sponsor Multichat Control on GitHub" aria-label="Sponsor Multichat Control on GitHub" onMouseEnter={celebrate} onMouseLeave={markLeave} onClick={go(SPONSOR_URL)}>
+      <button className="support-ico gh" title="Sponsor MultichatControl on GitHub" aria-label="Sponsor MultichatControl on GitHub" onMouseEnter={celebrate} onMouseLeave={markLeave} onClick={go(SPONSOR_URL)}>
         <GithubMark size={13} />
       </button>
-      <button className="support-ico heart" title="Buy me a coffee ☕" aria-label="Support Multichat Control on Buy Me a Coffee" onMouseEnter={celebrate} onMouseLeave={markLeave} onClick={go(BMC_URL)}>
+      <button className="support-ico heart" title="Buy me a coffee ☕" aria-label="Support MultichatControl on Buy Me a Coffee" onMouseEnter={celebrate} onMouseLeave={markLeave} onClick={go(BMC_URL)}>
         <Heart size={13} />
       </button>
     </span>

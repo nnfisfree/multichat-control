@@ -75,7 +75,7 @@ fn main() {
             updater::remove_old_exe();
             paths::trim_disk();
             let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("Multichat Control")
+                .title("MultichatControl")
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(420.0, 420.0)
                 .decorations(false)

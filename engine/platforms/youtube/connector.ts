@@ -235,6 +235,8 @@ export class YouTubeConnector implements Connector {
   async moderate(req: ModerationRequest): Promise<ActionResult> {
     if (req.kind === 'delete') {
       await this.api('DELETE', '/liveChat/messages', { id: req.messageId })
+      // YouTube doesn't always send a messageDeletedEvent for the broadcaster's own deletes
+      this.ctx.deleted(req.messageId)
       return { ok: true }
     }
     if (req.kind === 'shoutout') return { ok: false, message: 'YouTube has no shoutout feature.' }
@@ -246,6 +248,8 @@ export class YouTubeConnector implements Connector {
         bannedUserDetails: { channelId: req.userId }
       }
     })
+    // same as deletes: the userBannedEvent that clears their messages can arrive late or not at all
+    this.ctx.purged(req.userId)
     return { ok: true }
   }
 

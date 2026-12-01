@@ -50,7 +50,7 @@ mod win {
     }
 }
 
-const TITLE: &str = "Multichat Control";
+const TITLE: &str = "MultichatControl";
 
 /// Dev builds can pretend it's missing, to test the message.
 #[cfg(windows)]

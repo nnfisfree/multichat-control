@@ -1,6 +1,7 @@
 import type { ChatMessage, HistorySession, Platform } from '../shared/types'
 import { core } from './core'
 import { cleanBmc } from './event-log'
+import { youtubeExpired } from '../shared/app-config'
 
 // After a gap this long with no chat, assume it's a new stream.
 const GAP_MS = 2 * 60 * 60 * 1000
@@ -58,6 +59,7 @@ export class ChatLog {
       const id = name.slice('chat-history/'.length, -'.jsonl'.length)
       if (/^stream-\d+$/.test(id)) this.streams.set(id, parse(await core.readFile(name).catch(() => null)))
     }
+    this.expireYoutube()
     const latest = this.ids().at(-1)
     if (!latest) return
     const msgs = this.messages(this.streams.get(latest)!)
@@ -76,6 +78,7 @@ export class ChatLog {
       this.current = { id: `stream-${m.ts}`, count: 0, last: m.ts }
       this.streams.set(this.current.id, [])
       this.prune()
+      this.expireYoutube()
     }
     this.current.count++
     this.current.last = Math.max(this.current.last, m.ts)
@@ -121,6 +124,24 @@ export class ChatLog {
     for (const id of ids.slice(0, Math.max(0, ids.length - KEEP_STREAMS))) {
       this.streams.delete(id)
       void core.removeFile(fileOf(id)).catch(() => {})
+    }
+  }
+
+  /** YouTube chat may be kept for 30 days at most (YouTube API policy). Other platforms are untouched. */
+  private expireYoutube(): void {
+    const now = Date.now()
+    for (const id of this.ids()) {
+      if (id === this.current?.id) continue
+      const lines = this.streams.get(id)!
+      if (!lines.some((l) => 'm' in l && youtubeExpired(l.m, now))) continue
+      const keep = this.messages(lines).filter((m) => !youtubeExpired(m, now))
+      if (!keep.length) {
+        this.streams.delete(id)
+        void core.removeFile(fileOf(id)).catch(() => {})
+        continue
+      }
+      this.streams.set(id, keep.map((m) => ({ m })))
+      void core.writeFile(fileOf(id), keep.map((m) => JSON.stringify({ m: compact(m) })).join('\n') + '\n').catch(() => {})
     }
   }
 

@@ -20,33 +20,20 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.star />,
-    title: '7TV name paints and badges',
-    text: 'Chatters who picked a 7TV paint now show it on their name: gradients, glows and animated pictures, in chat and on their user card, with their 7TV badge next to it.',
-    show: { cat: 'chat', target: 'emote-settings' }
-  },
-  {
-    icon: <Icon.palette />,
-    title: 'New skin: Tokyo Moonlight',
-    text: "Tokyo Night Day's colours after dark: a black sky fading into Twitch purple, with a glowing moon, slow drifting clouds and twinkling stars. Skins are now sorted A to Z.",
-    show: { cat: 'appearance', target: 'skins-settings' }
-  },
-  {
-    icon: <Icon.person />,
-    title: 'Roomier user cards',
-    text: 'A user card always opens with as much room as the window has, wherever you click, and shows 25 messages at a time with Show more at the bottom.'
-  },
-  {
-    icon: <Icon.check />,
-    title: 'Readable names on every skin',
-    text: 'Black names on dark skins and white or yellow names on light skins are now lightened or darkened just enough to read, keeping their colour.',
+    icon: <Icon.ban />,
+    title: 'YouTube moderation shows at once',
+    text: 'Deleting a YouTube message, or timing out or banning a chatter, now clears their messages in the app straight away instead of waiting for YouTube to report it back.',
     fixed: true
   },
   {
-    icon: <Icon.check />,
-    title: 'OBS shows the app live',
-    text: 'An OBS Window Capture on Automatic now records the app live, Settings and pop-ups included. If an older capture shows black, pick the Multichat Control window in it again.',
-    fixed: true
+    icon: <Icon.shield />,
+    title: 'YouTube data kept for 30 days',
+    text: "YouTube's rules allow keeping YouTube chat and events for up to 30 days, so older ones are now deleted from your saved chat history and Events. Twitch and Kick history stays as it was. The YouTube login now also links YouTube's Terms of Service."
+  },
+  {
+    icon: <Icon.info />,
+    title: 'MultichatControl, in one word',
+    text: "The app's name now matches what Google shows when you log in to YouTube. If an OBS Window Capture of the app goes black, pick the MultichatControl window in it again."
   }
 ]
 

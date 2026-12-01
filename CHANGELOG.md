@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.3
+
+**Fixed**
+
+- **YouTube moderation shows in the app at once.** Deleting a YouTube message, or timing out or banning a chatter, only changed the app's chat once YouTube reported it back through the live chat, which could take a while or not happen at all (a deleted message could stay visible). The app now clears the message, or all of that chatter's messages, as soon as YouTube accepts the action.
+
+**Changed**
+
+- **YouTube data is kept for 30 days at most.** YouTube's API rules allow keeping chat and events from YouTube for up to 30 days. Saved chat history and the Events list now delete YouTube messages and events older than that, when the app starts and whenever a new stream begins. Twitch, Kick and TikTok history is unchanged. The privacy policy says so too.
+- **The YouTube login shows YouTube's Terms of Service.** The YouTube row in Settings, the welcome card and the note before Google's login page say that logging in means agreeing to the YouTube Terms of Service, with links to them and to the Google Privacy Policy.
+- **The app is called MultichatControl everywhere**, the same name Google shows when you log in to YouTube: title bar, window title, tray, About and the login page. The program file keeps its name, so updating works as before. An OBS Window Capture of the app may need the MultichatControl window picked again once. The text the app sends to Streamer.bot (`triggeredBy`) is unchanged, so your Streamer.bot actions keep working.
+- **The YouTube quota count in the log is closer to the truth.** The app writes how much of YouTube's daily quota it used to app.log every 30 minutes. It now also counts the live chat connection, which YouTube reopens after every batch of messages and which turned out to cost the most.
+
 ## 0.6.2
 
 **New**

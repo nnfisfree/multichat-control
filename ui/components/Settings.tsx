@@ -4,6 +4,7 @@ import { BmcLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamEleme
 import { setSecrets, updateSettings, useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 import { About } from './About'
+import { YoutubeTerms } from './YoutubeNotice'
 import { ChatSettings, EVENT_TARGETS, EventsSettings } from './ChatSettings'
 import { changedCount, searchSettings, type Category } from './settingsSearch'
 import { Row, Toggle } from './SettingsParts'
@@ -90,6 +91,7 @@ export function Account({ platform }: { platform: LoginPlatform }): JSX.Element 
           <a href={st.device.url} onClick={(e) => { e.preventDefault(); void window.nnf.openExternal(st.device!.url) }}>{st.device.url}</a>
         </div>
       )}
+      {platform === 'youtube' && <YoutubeTerms />}
       {err && <div className="notice bad" role="alert">{err}</div>}
       {hasMore && open && (
         <div className="advanced">
@@ -296,7 +298,7 @@ function BmcRow(): JSX.Element {
         <div className="bmc-connect">
           <ol>
             <li>Log in on the page that just opened with your Buy Me a Coffee account.</li>
-            <li>Click <b>Create new token</b>, name it "Multichat Control" and leave it <b>read only</b>.</li>
+            <li>Click <b>Create new token</b>, name it "MultichatControl" and leave it <b>read only</b>.</li>
             <li>Copy the token and paste it here.</li>
           </ol>
           <div className="row-btns">
@@ -563,7 +565,7 @@ function SpeakerbotSettings(): JSX.Element {
   const saveVoice = (): void => { if (voice.trim() !== s.spVoice) void updateSettings({ spVoice: voice.trim() }) }
   const test = async (): Promise<void> => {
     saveVoice()
-    const r = await window.nnf.speakerbot.speak('Speaker.bot is connected to Multichat Control.', voice.trim()).catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
+    const r = await window.nnf.speakerbot.speak('Speaker.bot is connected to MultichatControl.', voice.trim()).catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
     setResult({ ok: r.ok, text: r.ok ? 'Sent. You should hear it in a moment.' : (r.message ?? "Speaker.bot didn't read it.") })
   }
   const state = !s.spEnabled ? 'Off' : sp.status === 'connected' ? 'Connected' : sp.status === 'error' ? 'Needs attention' : 'Waiting for Speaker.bot…'

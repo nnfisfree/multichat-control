@@ -387,6 +387,8 @@ select option { background: var(--solid); }
 .account.has-more > header { cursor: pointer; }
 .acc-more { width: 26px; height: 26px; color: var(--muted); }
 .acc-more:hover { color: var(--text); }
+.yt-terms { margin: 2px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.yt-terms .linkish { font-size: inherit; }
 .account .advanced { display: flex; flex-direction: column; gap: 6px; }
 .account .advanced h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .account.tiktok .bmc-connect label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }

@@ -387,7 +387,7 @@ fn loopback_of(s: Service) -> Loopback {
 
 fn page(ok: bool) -> String {
     let text = if ok { "Login complete. You can close this tab." } else { "Login failed. Please return to the app and try again." };
-    format!("<!doctype html><meta charset=\"utf-8\"><title>Multichat Control</title><body style=\"background:#150a3c;color:#fff;font:18px sans-serif;display:grid;place-items:center;height:90vh\"><div>{text}</div>")
+    format!("<!doctype html><meta charset=\"utf-8\"><title>MultichatControl</title><body style=\"background:#150a3c;color:#fff;font:18px sans-serif;display:grid;place-items:center;height:90vh\"><div>{text}</div>")
 }
 
 /// Opens the browser and waits for the OAuth redirect on a local port. PKCE plus the state value

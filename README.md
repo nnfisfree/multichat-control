@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/banner.jpg" width="100%" alt="Multichat Control: one window, every stream chat. Free and open source, for Twitch, YouTube, Kick and TikTok." />
+<img src="docs/media/banner.jpg" width="100%" alt="MultichatControl: one window, every stream chat. Free and open source, for Twitch, YouTube, Kick and TikTok." />
 
 <br />
 
@@ -35,7 +35,7 @@ One small file, nothing else to install. It updates itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="Multichat Control in the Catppuccin Mocha skin: Twitch, YouTube, Kick and TikTok chat merged in one window, a YouTube Super Chat pop-up at the top, a message held by AutoMod with Allow and Deny, a Kick redemption and the stream stats and live clock under the message box" />
+<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the Catppuccin Mocha skin: Twitch, YouTube, Kick and TikTok chat merged in one window, a YouTube Super Chat pop-up at the top, a message held by AutoMod with Allow and Deny, a Kick redemption and the stream stats and live clock under the message box" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -390,7 +390,7 @@ These limits come from the platforms, not the app.
 - Platforms only list viewers who are logged in. **Twitch** shares who is in chat; **YouTube**, **Kick** and **TikTok** don't, so their lists show who has chatted this stream, next to the viewer count.
 - The user card's history covers your channel only: this stream plus the saved chat of your last 5 streams.
 - Kick and YouTube don't flag spam to apps, so **spam warnings there come from the app's own check**. It only marks messages that offer followers or viewers and point somewhere, and never deletes anything by itself.
-- **Showing the app on stream:** add it in OBS or Streamlabs Desktop as a **Window Capture**. The default **Automatic** capture method shows it live, Settings and pop-ups included. If an older capture source shows black after updating, open it and pick the Multichat Control window again.
+- **Showing the app on stream:** add it in OBS or Streamlabs Desktop as a **Window Capture**. The default **Automatic** capture method shows it live, Settings and pop-ups included. If an older capture source shows black after updating, open it and pick the MultichatControl window again.
 - Streamer.bot's chat commands (like `!lurk`) run when Streamer.bot sees them in chat, so they're sent as normal messages. If a StreamElements test alert shows without the **TEST** tag, please [report](../../issues) it.
 
 </details>
@@ -420,7 +420,7 @@ The full **[privacy policy](https://multichat.nonamefound.lol/privacy/)** has ev
 
 ## 💜 Support the project
 
-Multichat Control is free and open source, and it always will be. It's built in my spare time, so if it makes your streams easier, you can help keep it going:
+MultichatControl is free and open source, and it always will be. It's built in my spare time, so if it makes your streams easier, you can help keep it going:
 
 <div align="center">
 
@@ -533,6 +533,6 @@ Contributions are welcome. Please run `npm run typecheck` before opening a pull 
 
 Made with 💜 by **[NoNameFound](https://github.com/nnfisfree)** · [Website](https://multichat.nonamefound.lol) · [Report a bug](../../issues)
 
-<sub>NoName's Multichat Control is an independent project, and isn't affiliated with or endorsed by Twitch, YouTube, Kick, TikTok, Streamlabs, StreamElements, Euler Stream, BetterTTV, 7TV or FrankerFaceZ. All trademarks belong to their owners.</sub>
+<sub>NoName's MultichatControl is an independent project, and isn't affiliated with or endorsed by Twitch, YouTube, Kick, TikTok, Streamlabs, StreamElements, Euler Stream, BetterTTV, 7TV or FrankerFaceZ. All trademarks belong to their owners.</sub>
 
 </div>

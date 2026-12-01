@@ -12,6 +12,7 @@ import { log } from './log'
 import { SevenTvCosmetics } from './emotes/seventv-cosmetics'
 import { message } from './net'
 import { store } from './store'
+import { youtubeExpired } from '../shared/app-config'
 
 const MAX_MESSAGES = 3000
 const MAX_EVENTS = 1500
@@ -79,7 +80,7 @@ export class Hub {
   /** Loaded before the window opens, so the first snapshot already has them. */
   restoreEvents(events: StreamEvent[], persist: (events: StreamEvent[]) => void): void {
     this.persist = persist
-    this.events = [...events].sort((a, b) => a.ts - b.ts).slice(-MAX_EVENTS)
+    this.events = [...events].filter((e) => !youtubeExpired(e)).sort((a, b) => a.ts - b.ts).slice(-MAX_EVENTS)
     this.eventIds = new Set(this.events.map((e) => e.id))
   }
 
@@ -109,7 +110,8 @@ export class Hub {
     if (!this.persist) return
     this.persistTimer ??= setTimeout(() => {
       this.persistTimer = null
-      this.persist?.(this.events)
+      // the app can stay open for days: YouTube events still age out on the way to disk
+      this.persist?.(this.events.filter((e) => !youtubeExpired(e)))
     }, 3000)
   }
 
@@ -274,7 +276,7 @@ export class Hub {
 
   private addEvent(e: StreamEvent): void {
     // history can overlap with what's already loaded
-    if (this.eventIds.has(e.id) || this.removed.has(e.id) || this.twin(e) || this.seenBefore(e) || this.inGiftBomb(e)) return
+    if (this.eventIds.has(e.id) || this.removed.has(e.id) || youtubeExpired(e) || this.twin(e) || this.seenBefore(e) || this.inGiftBomb(e)) return
     this.eventIds.add(e.id)
     // new stream, start the chatter list over
     if (e.type === 'stream' && !e.history && /went live/i.test(e.text)) this.seen.delete(e.platform)

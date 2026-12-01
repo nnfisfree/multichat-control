@@ -3,7 +3,8 @@ import { log } from '../../log'
 /**
  * Counts what the app asks YouTube for, so app.log shows where the daily quota (10,000 units by
  * default) goes. Costs are Google's published ones for the Data API. The live chat gRPC stream has
- * no published cost, so it's counted separately (opens and batches) to compare against.
+ * no published cost, but the project's usage graph shows each opened stream costs about as much
+ * as a liveChatMessages.list call (5 units), and YouTube closes it after every batch.
  */
 const COST: Record<string, number> = {
   'GET /channels': 1,
@@ -14,6 +15,9 @@ const COST: Record<string, number> = {
   'DELETE /liveChat/messages': 50,
   'POST /liveChat/bans': 50
 }
+
+// measured against the Cloud console on 2026-11-30: 1,545 opens + 213 counted units ≈ 7,900 used
+const STREAM_OPEN_COST = 5
 
 const REPORT_EVERY_MS = 30 * 60_000
 
@@ -26,7 +30,7 @@ const quotaDay = (): string => new Date().toLocaleDateString('en-CA', { timeZone
 function units(c: Counts): number {
   let n = 0
   for (const [k, v] of c.calls) n += (COST[k] ?? 1) * v
-  return n
+  return n + c.opens * STREAM_OPEN_COST
 }
 
 function describe(c: Counts): string {
@@ -34,7 +38,7 @@ function describe(c: Counts): string {
     .map(([k, v]) => `${k} ×${v} (${(COST[k] ?? 1) * v})`)
   return [
     calls.length ? calls.join(', ') : 'no API calls',
-    `chat stream: ${c.opens} opened, ${c.batches} batches`,
+    `chat stream: ${c.opens} opened (${c.opens * STREAM_OPEN_COST}), ${c.batches} batches`,
     c.failed ? `${c.failed} failed` : ''
   ].filter(Boolean).join(' · ')
 }

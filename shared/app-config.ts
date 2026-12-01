@@ -1,4 +1,12 @@
-export const APP_NAME = 'Multichat Control'
+export const APP_NAME = 'MultichatControl'
+
+/**
+ * YouTube's API policies allow keeping data from the API for at most 30 days. Saved YouTube chat
+ * and events older than this are deleted (the app's own past-broadcast list is fetched fresh).
+ */
+export const YOUTUBE_KEEP_MS = 30 * 24 * 60 * 60 * 1000
+export const youtubeExpired = (item: { platform: string; ts: number }, now = Date.now()): boolean =>
+  item.platform === 'youtube' && item.ts < now - YOUTUBE_KEEP_MS
 
 /*
  * Building your own copy? The other values are on the Rust side:

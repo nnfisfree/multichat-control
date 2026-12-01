@@ -11,7 +11,7 @@ import type { Tab } from './Tabs'
 
 const GROUP_HEAD: Record<CommandGroup, { label: string; icon: ReactNode }> = {
   twitch: { label: 'Twitch', icon: <PlatformIcon platform="twitch" size={16} /> },
-  app: { label: 'Multichat Control', icon: <AppLogo size={16} /> },
+  app: { label: 'MultichatControl', icon: <AppLogo size={16} /> },
   streamerbot: { label: 'Streamer.bot', icon: <StreamerbotLogo size={16} /> },
   speakerbot: { label: 'Speaker.bot', icon: <SpeakerbotLogo size={16} /> }
 }

@@ -106,7 +106,7 @@ if (dry) {
 // 4. Publish. The updaters only install assets that have GitHub's SHA-256 checksum.
 step(`Publishing ${tag}${pre ? ' as a test version' : ''}`)
 const made = await api('POST', '/releases', {
-  tag_name: tag, target_commitish: git('rev-parse', 'HEAD'), name: `Multichat Control ${version}`,
+  tag_name: tag, target_commitish: git('rev-parse', 'HEAD'), name: `MultichatControl ${version}`,
   body: readFileSync(notesFile, 'utf8'), prerelease: pre, draft: false
 })
 if (made.status !== 201) stop(`GitHub refused the release: ${made.json?.message}`)

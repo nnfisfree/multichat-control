@@ -189,11 +189,11 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
             <p>I'm not a big company or a team of developers. I'm just one guy who enjoys building things, solving problems, and sharing what he creates with others.</p>
           </div>
         </header>
-        <h3>💡 Why I Created Multichat Control</h3>
-        <p>The idea behind <b>Multichat Control</b> came from a simple frustration: I tried different tools and applications to manage my streaming experience, but none of them perfectly fit my needs.</p>
+        <h3>💡 Why I Created MultichatControl</h3>
+        <p>The idea behind <b>MultichatControl</b> came from a simple frustration: I tried different tools and applications to manage my streaming experience, but none of them perfectly fit my needs.</p>
         <p>There was always something missing, something I wished worked differently, or a feature I really wanted.</p>
         <p>So, one day, I thought: <b>"Why not just build my own?"</b></p>
-        <p>And that's how Multichat Control was born.</p>
+        <p>And that's how MultichatControl was born.</p>
         <p>What started as a personal project became something I wanted to share with the entire streaming community. Because if I needed a tool like this, chances are someone else does too!</p>
       </>
     )
@@ -205,7 +205,7 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
       <>
         <h3>❤️ Free, Open Source, and Privacy First</h3>
         <p>I strongly believe that useful software should be accessible to everyone.</p>
-        <p>That's why <b>Multichat Control is completely FREE and OPEN SOURCE</b>, and it always will be.</p>
+        <p>That's why <b>MultichatControl is completely FREE and OPEN SOURCE</b>, and it always will be.</p>
         <div className="about-cards">
           {FEATURES.map(([icon, title, text]) => (
             <div key={title} className="about-card"><span className="about-card-icon">{icon}</span><b>{title}</b><span>{text}</span></div>
@@ -221,16 +221,16 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
     label: 'Support',
     body: () => (
       <>
-        <h3>☕ Support Multichat Control</h3>
+        <h3>☕ Support MultichatControl</h3>
         <SupporterWall />
         <div className="support-letter">
-        <p>Multichat Control is a passion project, developed and maintained independently in my spare time.</p>
+        <p>MultichatControl is a passion project, developed and maintained independently in my spare time.</p>
         <p>Behind every feature, bug fix, and improvement are countless hours of coding, testing, debugging, and probably way too much coffee! ☕</p>
-        <p>If Multichat Control makes your streaming life a little easier, and you'd like to support its development, <b>please consider making a small donation</b>.</p>
+        <p>If MultichatControl makes your streaming life a little easier, and you'd like to support its development, <b>please consider making a small donation</b>.</p>
         <p>Even the price of a coffee can make a difference!</p>
         <p>Your support helps me dedicate more time to improving the app, creating new features, fixing bugs, and keeping the project <b>free and open source for everyone</b>.</p>
         <p>Donations are completely optional. You'll always have access to the same features whether you donate or not.</p>
-        <p>And if you can't donate, that's perfectly fine! Sharing Multichat Control with your friends, reporting bugs, suggesting features, or contributing to the code is just as appreciated.</p>
+        <p>And if you can't donate, that's perfectly fine! Sharing MultichatControl with your friends, reporting bugs, suggesting features, or contributing to the code is just as appreciated.</p>
         <p><b>Every little bit of support means the world to me. ❤️</b></p>
         <p>Thank you for being part of this journey!</p>
         <p className="about-sign">— <b>NoNameFound</b> 🎮🐧</p>

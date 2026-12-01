@@ -4,6 +4,20 @@ import { YOUTUBE_NOTICE_EVENT, type YoutubeNoticeDetail } from '../lib/login'
 import { Icon, PlatformIcon } from './Icons'
 
 const REPO = 'https://github.com/nnfisfree/multichat-control'
+const YOUTUBE_TERMS = 'https://www.youtube.com/t/terms'
+const GOOGLE_PRIVACY = 'https://policies.google.com/privacy'
+
+/** YouTube's API policies require users to agree to the YouTube Terms of Service before they log in. */
+export function YoutubeTerms(): JSX.Element {
+  const open = (url: string) => (e: { stopPropagation(): void }): void => { e.stopPropagation(); void window.nnf.openExternal(url) }
+  return (
+    <p className="yt-terms">
+      Uses YouTube API Services. By logging in you agree to the{' '}
+      <button className="linkish" onClick={open(YOUTUBE_TERMS)}>YouTube Terms of Service</button>. See also the{' '}
+      <button className="linkish" onClick={open(GOOGLE_PRIVACY)}>Google Privacy Policy</button>.
+    </p>
+  )
+}
 
 /**
  * Shown before the YouTube login (see lib/login.ts). The app hasn't been through Google's review,
@@ -56,7 +70,7 @@ export function YoutubeNotice(): JSX.Element | null {
         <ul className="yt-why">
           <li>
             <span className="wn-icon" aria-hidden="true"><Icon.info /></span>
-            <p><b>Why the warning?</b> Google shows it for any app that can use YouTube chat until the app has been through Google's review. Multichat Control is a free, open-source project made by one person, and that review isn't finished yet.</p>
+            <p><b>Why the warning?</b> Google shows it for any app that can use YouTube chat until the app has been through Google's review. MultichatControl is a free, open-source project made by one person, and that review isn't finished yet.</p>
           </li>
           <li>
             <span className="wn-icon" aria-hidden="true"><Icon.shield /></span>
@@ -77,6 +91,8 @@ export function YoutubeNotice(): JSX.Element | null {
         <p className="yt-foot">
           Google lets an unverified app sign in only 100 people. If Google says <b>"Access blocked"</b>, that limit has been reached: use your own free Google app instead, in <b>Settings → Connections → YouTube → Advanced</b>.
         </p>
+
+        <YoutubeTerms />
 
         <div className="wn-foot yt-buttons">
           <label className="close-remember">
