@@ -15,6 +15,20 @@ export type MessagePart =
 
 export interface Badge { id: string; title: string; url?: string }
 
+/** A chatter's 7TV cosmetics: the name paint (CSS ready to use) and the 7TV badge. */
+export interface SevenTvLook {
+  paint?: {
+    name: string
+    /** background-image layers, clipped to the name's text. */
+    image?: string
+    /** background-size per layer. */
+    size?: string
+    /** filter: drop-shadow(...) chain. */
+    shadow?: string
+  }
+  badge?: Badge
+}
+
 /** Card under a YouTube video link or a Twitch/Kick/YouTube clip link. */
 export interface LinkPreview {
   url: string
@@ -597,6 +611,8 @@ export interface Bootstrap {
   messages: ChatMessage[]
   events: StreamEvent[]
   pronouns: Record<string, string>
+  /** "platform:userId" -> 7TV paint and badge. */
+  cosmetics: Record<string, SevenTvLook>
   hype: HypeTrain | null
   integrations: IntegrationState[]
   pinned: PinnedMessage | null
@@ -625,6 +641,8 @@ export interface HubBatch {
   statuses: ConnectionState[]
   /** Twitch login -> display label, sent as lookups finish. */
   pronouns: Record<string, string>
+  /** "platform:userId" -> 7TV paint and badge, sent as lookups finish. */
+  cosmetics?: Record<string, SevenTvLook>
   /** null ends the train, undefined = no change. */
   hype?: HypeTrain | null
   /** Platforms whose quick actions changed, e.g. a reward got enabled. */

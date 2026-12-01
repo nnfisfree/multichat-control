@@ -79,6 +79,12 @@ fn main() {
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(420.0, 420.0)
                 .decorations(false)
+                // OBS's Window Capture on "Automatic" only uses Windows Graphics Capture for window
+                // classes it knows (any class containing "Chrome" or "Mozilla", among others) and
+                // falls back to BitBlt for the rest. WebView2 never draws into what BitBlt reads,
+                // so on stream the window froze on an old frame (Settings never showed up, for
+                // one). Same browser engine as Chrome, so name the class like one.
+                .window_classname("MultichatControl_Chrome_Window")
                 // stays hidden until it's been moved back to its saved spot, so it never jumps
                 .visible(false)
                 .data_directory(paths::webview_dir())

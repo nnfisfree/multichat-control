@@ -3,6 +3,8 @@ import { plainText } from '../../shared/parts'
 import { PLATFORM_LABEL, type ActionResult, type ChatMessage, type ModerationRequest, type Platform, type UserCard, type UserEntry } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
 import { Pieces } from './ChatRow'
+import { readable, useLightSkin } from '../lib/nameColor'
+import { useStore } from '../lib/store'
 
 const DAY = 86400000
 const date = (ts: number): string => new Date(ts).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })
@@ -31,20 +33,38 @@ interface Props {
 const WIDTH = 420
 const MIN_HEIGHT = 380
 const GAP = 12
+/** Messages per page in the card's history. */
+const PAGE = 25
 
 /** Viewer card: who they are, plus everything they've said in this channel. */
 export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult }: Props): JSX.Element {
+  const light = useLightSkin()
+  // 7TV name paint, same as in chat
+  const paint = useStore((s) => (s.settings?.emoteProviders?.seventv ? s.cosmetics[`${platform}:${user.id}`]?.paint : undefined))
   const box = useRef<HTMLElement>(null)
   const [place, setPlace] = useState<{ left: number; top: number; maxHeight: number }>({ left: x + GAP, top: y, maxHeight: 600 })
-  // next to the pointer, flipping left/up when there's no room, never outside the window
+  // Next to the pointer, flipping left when there's no room. The card may always use the whole
+  // window height, wherever it was opened: instead of shrinking near the bottom it slides up, and
+  // it re-checks while the details and messages load in (it starts as a small "loading" box).
   useLayoutEffect(() => {
-    const vw = window.innerWidth
-    const vh = window.innerHeight
-    const width = Math.min(WIDTH, vw - 2 * GAP)
-    const left = x + GAP + width <= vw - GAP ? x + GAP : Math.max(GAP, x - GAP - width)
-    const height = Math.min(box.current?.scrollHeight ?? MIN_HEIGHT, vh - 2 * GAP)
-    const top = Math.max(GAP, Math.min(y - 24, vh - GAP - Math.max(height, Math.min(MIN_HEIGHT, vh - 2 * GAP))))
-    setPlace({ left, top, maxHeight: vh - top - GAP })
+    const fit = (): void => {
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      const width = Math.min(WIDTH, vw - 2 * GAP)
+      const left = x + GAP + width <= vw - GAP ? x + GAP : Math.max(GAP, x - GAP - width)
+      const maxHeight = vh - 2 * GAP
+      const height = Math.max(box.current?.offsetHeight ?? 0, Math.min(MIN_HEIGHT, maxHeight))
+      const top = Math.max(GAP, Math.min(y - 24, vh - GAP - height))
+      setPlace((p) => (p.left === left && p.top === top && p.maxHeight === maxHeight ? p : { left, top, maxHeight }))
+    }
+    fit()
+    const watch = new ResizeObserver(fit)
+    if (box.current) watch.observe(box.current)
+    window.addEventListener('resize', fit)
+    return () => {
+      watch.disconnect()
+      window.removeEventListener('resize', fit)
+    }
   }, [x, y])
   const [card, setCard] = useState<UserCard | null>(null)
   const [failed, setFailed] = useState('')
@@ -62,10 +82,15 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
     return () => window.removeEventListener('keydown', esc, true)
   }, [onClose])
 
-  const shown = useMemo(() => {
+  // Busy chatters can have hundreds of messages: show a page at a time, "Show more" at the bottom.
+  const [limit, setLimit] = useState(PAGE)
+  useEffect(() => setLimit(PAGE), [platform, user.id, q])
+  const matches = useMemo(() => {
     const t = q.trim().toLowerCase()
-    return (card?.messages ?? []).filter((m) => !t || plainText(m.parts).toLowerCase().includes(t)).slice(0, 300)
+    return (card?.messages ?? []).filter((m) => !t || plainText(m.parts).toLowerCase().includes(t))
   }, [card, q])
+  const shown = matches.slice(0, limit)
+  const left = matches.length - shown.length
 
   const mod = (req: ModerationRequest) => (): void => {
     window.nnf.moderate(platform, req).then(onResult, (e) => onResult({ ok: false, message: String(e) }))
@@ -88,7 +113,7 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
       <header className="uc-head">
         {card?.avatar ? <img className="uc-avatar" src={card.avatar} alt="" /> : <span className="uc-avatar uc-initial">{user.name.slice(0, 1).toUpperCase()}</span>}
         <div className="uc-who">
-          <h2 style={{ color: card?.color ?? user.color }}>{card?.name ?? user.name}</h2>
+          <h2 className={paint ? 'painted' : undefined} title={paint ? `7TV paint: ${paint.name}` : undefined} style={{ color: readable(card?.color ?? user.color ?? '', light) || undefined, ...(paint && { backgroundImage: paint.image, backgroundSize: paint.size, filter: paint.shadow }) }}>{card?.name ?? user.name}</h2>
           <span className="uc-platform"><PlatformIcon platform={platform} size={14} /> {PLATFORM_LABEL[platform]}{card?.login && card.login.toLowerCase() !== (card.name ?? '').toLowerCase() ? ` · ${card.login}` : ''}</span>
           {(badges.length > 0 || roles.length > 0) && (
             <div className="uc-roles">
@@ -155,8 +180,14 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
                   {m.deleted ? <span className="deleted">[message deleted]</span> : <span className="uc-text"><Pieces parts={m.parts} /></span>}
                 </li>
               ))}
+              {left > 0 && (
+                <li className="uc-show-more">
+                  <button className="btn ghost sm" onClick={() => setLimit((n) => n + PAGE)}>Show {Math.min(PAGE, left)} more</button>
+                  <button className="btn ghost sm" onClick={() => setLimit(matches.length)}>Show all ({matches.length.toLocaleString()})</button>
+                </li>
+              )}
             </ul>
-            {card.messages.length > shown.length && !q && <p className="uc-more">Showing the latest {shown.length} of {card.total.toLocaleString()}. Search to find older ones.</p>}
+            {left === 0 && !q && card.total > card.messages.length && <p className="uc-more">These are the latest {card.messages.length.toLocaleString()} of {card.total.toLocaleString()}. Search to find older ones.</p>}
           </div>
         </>
       )}

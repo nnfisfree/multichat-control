@@ -19,7 +19,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Speaker.bot', desc: 'Hear chat and events read aloud', cat: 'connections', target: 'speakerbot-settings', words: 'tts text to speech voice read aloud speak websocket' },
 
   { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow night everforest nord' },
-  { title: 'Animate Skin', desc: 'Snow and twinkling lights for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects' },
+  { title: 'Animate Skin', desc: 'Snow, twinkling lights and drifting clouds for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects moon clouds night' },
   { title: 'Window Opacity', desc: 'See through the whole window', cat: 'appearance', target: 'window-settings', words: 'transparent transparency' },
   { title: 'Wobbly Window', desc: 'The window bends like jelly while you drag it', cat: 'appearance', target: 'window-settings', words: 'wobble intensity jelly' },
   { title: 'Animated Connection Line', desc: 'The glowing line under the tabs', cat: 'appearance', target: 'window-settings', words: 'glow comet' },
@@ -31,7 +31,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Spam Warnings', desc: 'Marks messages selling followers or viewers', cat: 'chat', target: 'messages-settings', words: 'bot ban delete' },
   { title: 'Platforms', desc: 'Username colours, pronouns, GIFs and which events show where', cat: 'chat', target: 'platform-settings', words: 'colour color name role mod vip pronouns gif events subs follows' },
   { title: 'Ignored and Highlighted', desc: 'People whose messages are hidden or stand out', cat: 'chat', target: 'people-settings', words: 'ignore highlight block' },
-  { title: 'Emotes', desc: 'BetterTTV, 7TV and FrankerFaceZ', cat: 'chat', target: 'emote-settings', words: 'bttv 7tv ffz' },
+  { title: 'Emotes', desc: 'BetterTTV, 7TV and FrankerFaceZ', cat: 'chat', target: 'emote-settings', words: 'bttv 7tv ffz paint paints badge' },
 
   { title: 'Event Pop-ups', desc: 'New events slide down at the top of the chat', cat: 'events', target: 'popup-settings', words: 'popup duration seconds' },
   { title: 'Animations', desc: 'Confetti, Bits, gift boxes and banknotes over chat', cat: 'events', target: 'animation-settings', words: 'confetti follow cheer bits gift bomb tip celebration rain' },

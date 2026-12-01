@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.2
+
+**New**
+
+- **7TV name paints and badges.** Chatters who picked a 7TV paint show it on their name: gradients, glows and animated pictures, in chat and on their user card (hover the name to see the paint's name). Their 7TV badge (subscriber months, event badges and so on) sits next to their Twitch or Kick badges. Works for Twitch and Kick, and follows the 7TV switch in Settings → Chat → Emotes. The app asks 7TV about each chatter once per session, many at a time, and loads the list of paints and badges once.
+- **Tokyo Moonlight skin.** Tokyo Night Day's purple and blue after dark, on a sky that fades from black into Twitch purple, with a glowing moon, slow drifting clouds (some pass in front of the moon) and twinkling stars. Animate Skin keeps it still, and it pauses while the app is minimized.
+- **User cards show 25 messages at a time**, with **Show more** and **Show all** at the bottom. Searching starts again from the first 25 matches.
+- **Skins are sorted A to Z** in Settings, dark and light.
+
+**Fixed**
+
+- **Names are readable on every skin.** A name too dark for a dark skin (black, dark blue, dark red) or too pale for a light one (white, yellow, light green) is lightened or darkened just enough, keeping its colour. This covers chat, user cards, Users in Chat and the name preview in Settings, and your own custom and role colours. Light skins no longer darken every name on top of that.
+- **User cards always open with room to read.** Opened near the bottom of the chat, a card used to squeeze into the space left below the click. It now slides up instead, can use the whole window height, adjusts while its details load, and follows the window when you resize it.
+- **OBS Window Capture shows the app live.** On the default Automatic capture method, OBS only used its modern capture for apps it recognises and fell back to an old method that froze on an earlier picture of this app, so Settings and other changes never showed on stream. The window now identifies itself the way OBS expects, so Automatic picks the modern capture. An existing capture source may need the Multichat Control window picked again once.
+
+**Changed**
+
+- The privacy policy now says that, while 7TV is on, the public Twitch or Kick user ID of each chatter is sent to 7TV to show their paint and badge.
+- Small code cleanup: unused styles removed.
+
 ## 0.6.0
 
 **New**

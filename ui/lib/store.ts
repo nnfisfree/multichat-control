@@ -3,7 +3,7 @@ import { standaloneSource } from '../../shared/events'
 import { eventShown, inEventsTab } from '../../shared/event-prefs'
 import { PLATFORMS } from '../../shared/types'
 import { isReloginNotice, reloginDone } from '../../shared/relogin'
-import type { AlertSource, HistorySession, ObsState, StreamerbotState, SpeakerbotState, PinnedMessage, PlatformUsers, RaidInfo, Bootstrap, ChatMessage, ConnectionState, HubBatch, HypeTrain, IntegrationState, Platform, Settings, StreamEvent, SecretState, UpdateState } from '../../shared/types'
+import type { AlertSource, HistorySession, ObsState, StreamerbotState, SpeakerbotState, PinnedMessage, PlatformUsers, RaidInfo, Bootstrap, ChatMessage, ConnectionState, HubBatch, HypeTrain, IntegrationState, Platform, Settings, StreamEvent, SecretState, SevenTvLook, UpdateState } from '../../shared/types'
 
 const MAX_MESSAGES = 3000
 const MAX_EVENTS = 1500
@@ -20,6 +20,7 @@ export interface State {
   statuses: Partial<Record<Platform, ConnectionState>>
   unreadEvents: number
   pronouns: Record<string, string>
+  cosmetics: Record<string, SevenTvLook>
   hype: HypeTrain | null
   actionsVersion: Partial<Record<Platform, number>>
   update: UpdateState | null
@@ -39,7 +40,7 @@ export interface State {
   raid: RaidInfo | null
 }
 
-let state: State = { ready: false, boot: null, settings: null, secrets: { youtubeSecret: false, kickSecret: false, obsPassword: false, sbPassword: false, spPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, hype: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, speakerbot: { status: 'off' }, pinned: null, raid: null }
+let state: State = { ready: false, boot: null, settings: null, secrets: { youtubeSecret: false, kickSecret: false, obsPassword: false, sbPassword: false, spPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, speakerbot: { status: 'off' }, pinned: null, raid: null }
 const listeners = new Set<() => void>()
 let eventsOpen = false
 // while the user is scrolled up reading, keep old rows so their scroll position doesn't jump
@@ -76,13 +77,14 @@ function apply(b: HubBatch): void {
   for (const s of b.statuses) statuses[s.platform] = s
   retireRelogin(b.statuses.map((s) => s.platform))
   const pronouns = Object.keys(b.pronouns).length ? { ...state.pronouns, ...b.pronouns } : state.pronouns
+  const cosmetics = b.cosmetics ? { ...state.cosmetics, ...b.cosmetics } : state.cosmetics
   const hype = b.hype === undefined ? state.hype : b.hype
   let actionsVersion = state.actionsVersion
   for (const p of b.actionsChanged ?? []) actionsVersion = { ...actionsVersion, [p]: (actionsVersion[p] ?? 0) + 1 }
   const pinned = b.pinned === undefined ? state.pinned : b.pinned
   const raid = b.raid === undefined ? state.raid : b.raid
   const integrations = b.integrations?.length ? { ...state.integrations, ...Object.fromEntries(b.integrations.map((i) => [i.source, i])) } : state.integrations
-  set({ messages, events, statuses, pronouns, hype, actionsVersion, integrations, pinned, raid, unreadEvents: eventsOpen ? 0 : state.unreadEvents + incoming.events.filter((e) => !e.history && (!state.settings || inEventsTab(state.settings, e))).length })
+  set({ messages, events, statuses, pronouns, cosmetics, hype, actionsVersion, integrations, pinned, raid, unreadEvents: eventsOpen ? 0 : state.unreadEvents + incoming.events.filter((e) => !e.history && (!state.settings || inEventsTab(state.settings, e))).length })
 }
 
 // must match the .relogin-done transition in theme.css
@@ -114,7 +116,7 @@ async function init(): Promise<void> {
   const boot = await window.nnf.bootstrap()
   snapshotIds = new Set([...boot.messages, ...boot.events].map((x) => x.id))
   set({
-    ready: true, boot, settings: boot.settings, secrets: boot.secrets, messages: boot.messages, events: boot.events, pronouns: boot.pronouns, hype: boot.hype, update: boot.update,
+    ready: true, boot, settings: boot.settings, secrets: boot.secrets, messages: boot.messages, events: boot.events, pronouns: boot.pronouns, cosmetics: boot.cosmetics ?? {}, hype: boot.hype, update: boot.update,
     statuses: Object.fromEntries(boot.statuses.map((s) => [s.platform, s])),
     integrations: Object.fromEntries(boot.integrations.map((i) => [i.source, i])),
     panelSignedIn: boot.panelSignedIn,

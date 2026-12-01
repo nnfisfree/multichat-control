@@ -701,7 +701,9 @@ function SkinPicker(): JSX.Element {
   const current = skinById(useStore((s) => s.settings!.theme))
   const [hover, setHover] = useState<string | null>(null)
   const shown = hover ? skinById(hover) : current
-  const groups: [string, typeof SKINS][] = [['Dark', SKINS.filter((k) => !k.light)], ['Light', SKINS.filter((k) => k.light)]]
+  // A to Z inside each group (SKINS itself keeps the default skin first)
+  const byName = (list: typeof SKINS): typeof SKINS => [...list].sort((a, b) => a.name.localeCompare(b.name))
+  const groups: [string, typeof SKINS][] = [['Dark', byName(SKINS.filter((k) => !k.light))], ['Light', byName(SKINS.filter((k) => k.light))]]
   return (
     <div className="skin-picker">
       <div className="skin-hero" aria-live="polite">
@@ -1000,7 +1002,7 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                   <Section id="skins-settings" title="Skins" desc="Change the colours of the whole app. The glowing window edge stays the same in every skin.">
                     <SkinPicker />
                     {skinById(s.theme).effects && (
-                      <Row title="Animate Skin" desc="Snow falls and the lights twinkle. They pause while the app is minimized or not in focus. Off keeps the decorations still.">
+                      <Row title="Animate Skin" desc="Snow falls and the lights twinkle, or the clouds drift past the moon. They pause while the app is minimized or not in focus. Off keeps the decorations still.">
                         <Toggle label="Animate skin" on={s.skinEffects ?? true} onChange={(v) => void updateSettings({ skinEffects: v })} />
                       </Row>
                     )}

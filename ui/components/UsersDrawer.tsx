@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type JSX, type MouseEvent } from 'react'
 import { PLATFORMS, PLATFORM_LABEL, type Platform, type PlatformUsers, type UserEntry, type UserGroups } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
 import { connected, refreshUsers, useStore } from '../lib/store'
+import { readable, useLightSkin } from '../lib/nameColor'
 
 const GROUPS: { key: keyof UserGroups; label: string }[] = [
   { key: 'broadcaster', label: 'Broadcaster' },
@@ -24,6 +25,7 @@ interface Props {
 }
 
 function Section({ data, filter, onUser, onCard }: { data: PlatformUsers; filter: string; onUser: Props['onUser']; onCard: Props['onCard'] }): JSX.Element {
+  const light = useLightSkin()
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const p = data.platform
   const match = (u: UserEntry): boolean => !filter || u.name.toLowerCase().includes(filter) || !!u.login?.toLowerCase().includes(filter)
@@ -67,7 +69,7 @@ function Section({ data, filter, onUser, onCard }: { data: PlatformUsers; filter
               <ul>
                 {g.list.map((u) => (
                   <li key={u.id}>
-                    <button style={u.color ? { color: u.color } : undefined} title="Click for user card, right-click for moderation" onClick={(e) => onCard(p, u, e.clientX, e.clientY)} onContextMenu={(e) => onUser(e, p, u, g.key === 'broadcaster')}>{u.name}</button>
+                    <button style={u.color ? { color: readable(u.color, light) } : undefined} title="Click for user card, right-click for moderation" onClick={(e) => onCard(p, u, e.clientX, e.clientY)} onContextMenu={(e) => onUser(e, p, u, g.key === 'broadcaster')}>{u.name}</button>
                   </li>
                 ))}
               </ul>

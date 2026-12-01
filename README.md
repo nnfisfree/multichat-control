@@ -44,8 +44,8 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.6.0
-> **Speaker.bot**: hear chat and events read aloud, type `/tts` to say anything, or use **Read aloud** on a message. **New event pop-ups** that slide down from the top with a line of light around their edge, a **new app icon** and a **live clock**. **Fixed:** on the Christmas skins the snow pile no longer covers the last message, and the lights are calmer. [See what's new](#-speakerbot)
+> ### 🎉 New in 0.6.2
+> **7TV name paints and badges** in chat and on user cards, a new animated skin, **Tokyo Moonlight** (a moon and drifting clouds on a black-to-purple sky), **user cards that always open with room to read** and load messages 25 at a time, and skins sorted A to Z. **Fixed:** names that were too dark or too pale for the skin are now readable, and **OBS Window Capture on Automatic** now shows the app live (Settings included). [See what's new](#-look-and-feel)
 
 ## 🚀 Features
 
@@ -58,7 +58,7 @@ One small file, nothing else to install. It updates itself.
 - On All, choose exactly where a message goes
 - **Chat from your last 5 streams**, so you can read what you missed
 - **Messages that tag you stand out** in the colour of their platform: purple Twitch, red YouTube, green Kick, cyan TikTok
-- **Click any name for a user card**: account age, follow and sub, badges and everything they said in your channel
+- **Click any name for a user card**: account age, follow and sub, badges and everything they said in your channel, 25 messages at a time with **Show more**. It always opens with as much room as the window has
 - **Users in Chat** for every platform, grouped Broadcaster · Moderators · VIPs · Users, with live viewer counts
 - **Previews for videos and clips**: YouTube links and Twitch, Kick or YouTube clips get a card with picture, length, title and channel
 - **Point at a message** for Reply, Copy, Read aloud (with Speaker.bot) and a ⋮ menu: pin, user card, Twitch's viewer card, timeout, ban, delete
@@ -128,14 +128,16 @@ One small file, nothing else to install. It updates itself.
 <td valign="top">
 
 ### 🎨 Look and feel
-- **17 skins**, dark and light, with a big live preview: Catppuccin Mocha (the default), Sweet, POS Club, Dracula, Tokyo Night, Kanagawa, Rosé Pine, Solarized Dark, Carbonfox, Everforest Dark, OLED Black, Catppuccin Latte, Everforest Light, Tokyo Night Day, Nord Light
-- **Frosty Christmas** and **Frosty Christmas Night**, animated skins (light and dark): falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then. One switch keeps it still
+- **18 skins**, dark and light, A to Z with a big live preview: Catppuccin Mocha (the default), Carbonfox, Dracula, Everforest Dark, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Nord Light, Tokyo Night Day
+- **Animated skins**: **Frosty Christmas** and **Frosty Christmas Night** (falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then) and **Tokyo Moonlight** (Tokyo Night Day's colours on a black-to-Twitch-purple sky, with a glowing moon, drifting clouds and twinkling stars). One switch keeps them still
+- **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour
 - **A glowing frame** around the open tab, its colours circling round, gliding over when you switch
 - **A comet line** under the tabs in your platforms' colours, that turns red if one drops
 - **Wobbly window**, inspired by KDE Plasma: it bends like jelly while you drag it
 - **Remembers its size and place**, monitor included, and its edges are easy to grab to resize it
 - **Settings opens over your chat** as a card you can resize, with **tabs along the top**, a **search box** for every setting, and sections side by side on a wide window
 - Twitch, BetterTTV, 7TV, FrankerFaceZ and Kick emotes, overlay emotes, cheermotes and GIFs
+- **7TV name paints and badges**: the gradients, glows and animated paints 7TV subscribers pick, on their name in chat and on their user card, with their 7TV badge
 - Pronouns beside Twitch chatters
 
 </td>
@@ -388,6 +390,7 @@ These limits come from the platforms, not the app.
 - Platforms only list viewers who are logged in. **Twitch** shares who is in chat; **YouTube**, **Kick** and **TikTok** don't, so their lists show who has chatted this stream, next to the viewer count.
 - The user card's history covers your channel only: this stream plus the saved chat of your last 5 streams.
 - Kick and YouTube don't flag spam to apps, so **spam warnings there come from the app's own check**. It only marks messages that offer followers or viewers and point somewhere, and never deletes anything by itself.
+- **Showing the app on stream:** add it in OBS or Streamlabs Desktop as a **Window Capture**. The default **Automatic** capture method shows it live, Settings and pop-ups included. If an older capture source shows black after updating, open it and pick the Multichat Control window again.
 - Streamer.bot's chat commands (like `!lurk`) run when Streamer.bot sees them in chat, so they're sent as normal messages. If a StreamElements test alert shows without the **TEST** tag, please [report](../../issues) it.
 
 </details>
@@ -411,7 +414,7 @@ When you log in to YouTube, Google shows **"Google hasn't verified this app"**. 
 | 👀 **Read-only where it should be** | OBS, Streamlabs Desktop and Meld are only read, never controlled. Streamer.bot only runs what you send with `/sb`, and Speaker.bot only says what you send it or turn on. |
 | 🧱 **Chat can't run code** | Messages are plain text, links open only in your browser, and Twitch's panel is isolated from the app. |
 | ✅ **Verified updates** | Only a download matching GitHub's checksum is installed, and `user-data` is never touched. |
-| 🌍 **Who the app talks to** | The platforms and services you connect (TikTok through [Euler Stream](https://www.eulerstream.com)), GitHub for updates and the supporters list, and BetterTTV, 7TV, FrankerFaceZ and pronouns.alejo.io for the features you leave on. |
+| 🌍 **Who the app talks to** | The platforms and services you connect (TikTok through [Euler Stream](https://www.eulerstream.com)), GitHub for updates and the supporters list, and BetterTTV, 7TV (emotes, name paints and badges), FrankerFaceZ and pronouns.alejo.io for the features you leave on. |
 
 The full **[privacy policy](https://multichat.nonamefound.lol/privacy/)** has every detail.
 

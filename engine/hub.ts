@@ -4,11 +4,12 @@ import { eventToMessage } from '../shared/events'
 import { plainText, serializeFor } from '../shared/parts'
 import { spamReasons } from '../shared/spam'
 import type {
-  ActionResult, AlertSource, ChannelStats, ChatMessage, CommandOutcome, PinnedMessage, PlatformUsers, RaidInfo, UserCard, UserEntry, UserGroups, UserProfile, UsersInfo, ConnectionState, Emote, HubBatch, HypeTrain, IntegrationState, ModerationRequest, Platform, SendResult, StreamEvent
+  ActionResult, AlertSource, ChannelStats, ChatMessage, CommandOutcome, PinnedMessage, PlatformUsers, RaidInfo, UserCard, UserEntry, UserGroups, UserProfile, UsersInfo, ConnectionState, Emote, HubBatch, HypeTrain, IntegrationState, ModerationRequest, Platform, SendResult, SevenTvLook, StreamEvent
 } from '../shared/types'
 import { PLATFORMS } from '../shared/types'
 import { isReloginNotice, reloginDone } from '../shared/relogin'
 import { log } from './log'
+import { SevenTvCosmetics } from './emotes/seventv-cosmetics'
 import { message } from './net'
 import { store } from './store'
 
@@ -46,6 +47,12 @@ export class Hub {
   private messages: ChatMessage[] = []
   private events: StreamEvent[] = []
   private pronouns: Record<string, string> = {}
+  private cosmetics: Record<string, SevenTvLook> = {}
+  private seventv = new SevenTvCosmetics((key, look) => {
+    this.cosmetics[key] = look
+    this.pending.cosmetics = { ...this.pending.cosmetics, [key]: look }
+    this.schedule()
+  })
   private hype: HypeTrain | null = null
   private pinned: PinnedMessage | null = null
   private raid: RaidInfo | null = null
@@ -186,6 +193,8 @@ export class Hub {
       this.noteChatter(m)
       this.recorder?.add(m)
     }
+    // 7TV name paint and badge, same switch as the 7TV emotes
+    if ((m.kind === 'chat' || m.kind === 'action' || m.kind === 'highlight' || m.kind === 'paid' || m.kind === 'cheer') && store.settings.emoteProviders.seventv) this.seventv.request(m.platform, m.author.id)
     this.messages.push(m)
     if (this.messages.length > MAX_MESSAGES) this.messages.splice(0, this.messages.length - MAX_MESSAGES)
     this.pending.messages.push(m)
@@ -377,6 +386,7 @@ export class Hub {
       messages: [...this.messages],
       events: [...this.events],
       pronouns: { ...this.pronouns },
+      cosmetics: { ...this.cosmetics },
       hype: this.hype,
       integrations: [...this.integrations.values()],
       pinned: this.pinned,

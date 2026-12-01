@@ -20,26 +20,32 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.speak />,
-    title: 'Speaker.bot',
-    text: 'Hear chat and events read aloud by Speaker.bot. Type /tts and a message to say it, use Read aloud on any chat message, and stop, pause or clear it from the message box. The app finds Speaker.bot on its own.',
-    show: { cat: 'connections', target: 'speakerbot-settings' }
-  },
-  {
-    icon: <Icon.events />,
-    title: 'New event pop-ups',
-    text: 'Pop-ups are now a card that slides down from the top of the chat and back up when it leaves, with a line of light running around its edge as it lands.',
-    show: { cat: 'events', target: 'popup-settings' }
-  },
-  {
     icon: <Icon.star />,
-    title: 'A new icon and a live clock',
-    text: 'The app has a new icon, The Nameless. The clock under the message box is now a small watch face with real hands and a ring that fills up every minute.'
+    title: '7TV name paints and badges',
+    text: 'Chatters who picked a 7TV paint now show it on their name: gradients, glows and animated pictures, in chat and on their user card, with their 7TV badge next to it.',
+    show: { cat: 'chat', target: 'emote-settings' }
+  },
+  {
+    icon: <Icon.palette />,
+    title: 'New skin: Tokyo Moonlight',
+    text: "Tokyo Night Day's colours after dark: a black sky fading into Twitch purple, with a glowing moon, slow drifting clouds and twinkling stars. Skins are now sorted A to Z.",
+    show: { cat: 'appearance', target: 'skins-settings' }
+  },
+  {
+    icon: <Icon.person />,
+    title: 'Roomier user cards',
+    text: 'A user card always opens with as much room as the window has, wherever you click, and shows 25 messages at a time with Show more at the bottom.'
   },
   {
     icon: <Icon.check />,
-    title: 'Christmas skins, calmer',
-    text: 'The snow pile no longer covers the last chat message, the lights along the top are smaller and softer, and the Santa hat sits properly on the new icon.',
+    title: 'Readable names on every skin',
+    text: 'Black names on dark skins and white or yellow names on light skins are now lightened or darkened just enough to read, keeping their colour.',
+    fixed: true
+  },
+  {
+    icon: <Icon.check />,
+    title: 'OBS shows the app live',
+    text: 'An OBS Window Capture on Automatic now records the app live, Settings and pop-ups included. If an older capture shows black, pick the Multichat Control window in it again.',
     fixed: true
   }
 ]

@@ -6,7 +6,7 @@ import { Icon, PlatformIcon } from './Icons'
 import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 import { mentionsStreamer } from '../lib/mentions'
-import { nameColor } from '../lib/nameColor'
+import { nameColor, useLightSkin } from '../lib/nameColor'
 import { EventCard } from './EventCard'
 import { LinkPreviewFor } from './LinkPreview'
 import { ModBar } from './ModBar'
@@ -111,6 +111,10 @@ export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu
   // A "log in again" notice fades out once the new login has the scopes it asked for.
   const reloginFixed = useStore((s) => isReloginNotice(m) && reloginDone(s.statuses[m.platform]))
   const prefs = useStore((s) => s.settings?.platformPrefs?.[m.platform])
+  const lightSkin = useLightSkin()
+  // 7TV name paint and badge, under the same switch as the 7TV emotes
+  const look = useStore((s) => (s.settings?.emoteProviders?.seventv ? s.cosmetics[`${m.platform}:${m.author.id}`] : undefined))
+  const paint = look?.paint
   // Settings > Chat > Twitch > Show GIFs off: just the GIF's name in brackets
   const parts = useMemo(() => (prefs?.showGifs === false && m.parts.some((p) => p.type === 'gif')
     ? m.parts.map((p): MessagePart => (p.type === 'gif' ? { type: 'text', text: `[GIF: ${p.alt}]` } : p))
@@ -142,8 +146,12 @@ export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu
         {(m.author.badges ?? []).map((b, i) => (b.url
           ? <img key={i} className="badge" src={b.url} alt={b.title} title={b.title} />
           : <span key={i} className="badge-text" title={b.title}>{b.title.slice(0, 1)}</span>))}
+        {look?.badge?.url && <img className="badge" src={look.badge.url} alt={look.badge.title} title={look.badge.title} />}
         {pronoun && <span className="pronoun" title="Pronouns">{pronoun}</span>}
-        <button className="name" style={{ color: nameColor(m, prefs) }} title="Click for user card, right-click for moderation" onClick={(e) => onMenu(e, m)}>{m.author.name}</button>
+        <button
+          className={paint ? 'name painted' : 'name'}
+          style={{ color: nameColor(m, prefs, lightSkin), ...(paint && { backgroundImage: paint.image, backgroundSize: paint.size, filter: paint.shadow }) }}
+          title={paint ? `7TV paint: ${paint.name}. Click for user card, right-click for moderation` : 'Click for user card, right-click for moderation'} onClick={(e) => onMenu(e, m)}>{m.author.name}</button>
         <span className="colon">: </span>
         {m.deleted
           ? <span className="deleted" title={plainText(m.parts)}>[message deleted]</span>

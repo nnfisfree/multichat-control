@@ -268,7 +268,7 @@ fn sample(s: &Snapshot, u: f32, v: f32) -> u32 {
     let (a, b, c, d) = (at(x, y), at(x2, y), at(x, y2), at(x2, y2));
     let mix = |p: u32, q: u32, f: u32| {
         let rb = (((p & 0x00ff00ff) * (256 - f) + (q & 0x00ff00ff) * f) >> 8) & 0x00ff00ff;
-        let ag = ((((p >> 8) & 0x00ff00ff) * (256 - f) + ((q >> 8) & 0x00ff00ff) * f)) & 0xff00ff00;
+        let ag = (((p >> 8) & 0x00ff00ff) * (256 - f) + ((q >> 8) & 0x00ff00ff) * f) & 0xff00ff00;
         rb | ag
     };
     mix(mix(a, b, fx), mix(c, d, fx), fy)

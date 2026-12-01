@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type JSX, type ReactNode } from 'react'
 import { PLATFORM_EVENTS, PREF_PLATFORMS, defaultShow, eventShow, type PrefPlatform } from '../../shared/event-prefs'
 import { ANIMATION_KINDS, PLATFORM_LABEL, animationPref, type AnimationKind, type ChatEventGroup, type EventShow, type EventType, type NameColorMode, type NameRole, type PlatformPrefs, type Settings } from '../../shared/types'
 import { updateSettings, useStore } from '../lib/store'
-import { NAME_ROLES, nameColor } from '../lib/nameColor'
+import { NAME_ROLES, nameColor, useLightSkin } from '../lib/nameColor'
 import { Icon, PlatformIcon } from './Icons'
 import { MarkedUsers, Row, Toggle } from './SettingsParts'
 
@@ -79,10 +79,11 @@ const SAMPLE: { name: string; color: string; role?: NameRole }[] = [
 ]
 
 function NamePreview({ platform, prefs }: { platform: PrefPlatform; prefs: PlatformPrefs | undefined }): JSX.Element {
+  const light = useLightSkin()
   return (
     <div className="name-preview" aria-label="Preview">
       {SAMPLE.map((u) => (
-        <b key={u.name} style={{ color: nameColor({ platform, author: { id: u.name, name: u.name, color: u.color, badges: [], isBroadcaster: u.role === 'broadcaster', isMod: u.role === 'mod', isVip: u.role === 'vip', isMember: u.role === 'member' } }, prefs) }}>{u.name}</b>
+        <b key={u.name} style={{ color: nameColor({ platform, author: { id: u.name, name: u.name, color: u.color, badges: [], isBroadcaster: u.role === 'broadcaster', isMod: u.role === 'mod', isVip: u.role === 'vip', isMember: u.role === 'member' } }, prefs, light) }}>{u.name}</b>
       ))}
     </div>
   )
@@ -291,7 +292,7 @@ export function ChatSettings({ target }: { target?: string }): JSX.Element {
         <Row title="BetterTTV" desc="Twitch channel and global emotes">
           <Toggle label="BetterTTV" on={providers.bttv} onChange={(v) => setProvider('bttv', v)} />
         </Row>
-        <Row title="7TV" desc="Twitch and Kick channel and global emotes">
+        <Row title="7TV" desc="Twitch and Kick channel and global emotes, plus the name paints and badges 7TV subscribers pick">
           <Toggle label="7TV" on={providers.seventv} onChange={(v) => setProvider('seventv', v)} />
         </Row>
         <Row title="FrankerFaceZ" desc="Twitch channel and global emotes">

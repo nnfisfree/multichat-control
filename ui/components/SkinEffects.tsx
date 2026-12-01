@@ -196,6 +196,7 @@ export function SkinEffects(): JSX.Element | null {
     }
   }, [fx, state])
 
+  if (fx === 'night') return <NightSky moving={moving} />
   if (fx !== 'xmas') return null
   return (
     <>
@@ -226,6 +227,76 @@ export function SkinEffects(): JSX.Element | null {
         </svg>
       </div>
     </>
+  )
+}
+
+/*
+ * Tokyo Moonlight: a moon in the top-right corner, a few faint stars, and soft clouds drifting slowly
+ * across the window (some pass in front of the moon). All behind the chat, faint enough not to fight
+ * the text, fixed random layout like the snow.
+ */
+const CLOUD = 'M30 70 C10 70 4 52 18 45 C14 27 36 18 51 28 C57 10 87 5 99 22 C111 8 141 12 143 32 C161 25 185 38 178 54 C193 57 191 70 176 70 Z'
+const CLOUDS = (() => {
+  let seed = 23
+  const rnd = (): number => (seed = (seed * 9301 + 49297) % 233280) / 233280
+  return Array.from({ length: 9 }, (_, i) => {
+    // the first two drift at the moon's height so they cross it now and then
+    const near = i < 2
+    const w = near ? 150 + rnd() * 60 : 140 + rnd() * 220
+    return {
+      top: near ? `${70 + i * 45}px` : `${(15 + rnd() * 75).toFixed(1)}%`,
+      width: `${w.toFixed(0)}px`,
+      opacity: +((near ? 0.55 : 0.22) + rnd() * 0.25).toFixed(2),
+      // bigger clouds look closer, so they move a bit faster
+      '--dur': `${(260 - w * 0.35 + rnd() * 60).toFixed(0)}s`,
+      '--delay': `-${(rnd() * 260).toFixed(0)}s`,
+      zIndex: near ? 2 : 0
+    } as CSSProperties
+  })
+})()
+const STARS = (() => {
+  let seed = 5
+  const rnd = (): number => (seed = (seed * 9301 + 49297) % 233280) / 233280
+  return Array.from({ length: 34 }, () => ({
+    left: `${(rnd() * 100).toFixed(2)}%`,
+    // mostly near the top, where the sky is darkest
+    top: `${(rnd() ** 1.6 * 70).toFixed(2)}%`,
+    '--s': `${(1 + rnd() * 1.6).toFixed(1)}px`,
+    '--tw': `${(2.5 + rnd() * 4).toFixed(1)}s`,
+    '--tw-delay': `-${(rnd() * 6).toFixed(1)}s`
+  }) as CSSProperties)
+})()
+
+function NightSky({ moving }: { moving: boolean }): JSX.Element {
+  return (
+    <div className="fx-night" aria-hidden="true">
+      <div className="fx-stars">{STARS.map((style, i) => <i key={i} style={style} />)}</div>
+      <div className="fx-moon">
+        <svg viewBox="0 0 100 100">
+          <defs>
+            <radialGradient id="fx-moon-face" cx="38%" cy="35%" r="70%">
+              <stop offset="0" stopColor="#fbf9ff" />
+              <stop offset="0.6" stopColor="#e4dcfa" />
+              <stop offset="1" stopColor="#b9a8e6" />
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="40" fill="url(#fx-moon-face)" />
+          {/* craters */}
+          <g fill="#a593d6" opacity="0.35">
+            <circle cx="36" cy="40" r="7" />
+            <circle cx="60" cy="30" r="4" />
+            <circle cx="62" cy="58" r="9" />
+            <circle cx="40" cy="66" r="4.5" />
+            <circle cx="72" cy="44" r="2.8" />
+          </g>
+        </svg>
+      </div>
+      <div className={moving ? 'fx-clouds' : 'fx-clouds still'}>
+        {CLOUDS.map((style, i) => (
+          <svg key={i} className="fx-cloud" style={style} viewBox="0 0 200 80"><path d={CLOUD} /></svg>
+        ))}
+      </div>
+    </div>
   )
 }
 
