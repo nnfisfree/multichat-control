@@ -23,7 +23,7 @@
   <main>
     <div class="hero">
       <h1>Privacy Policy</h1>
-      <p class="also">NoName's MultichatControl · Effective date: December 1, 2026</p>
+      <p class="also">NoName's MultichatControl · Effective date: December 3, 2026</p>
     </div>
 
     <p>NoName's MultichatControl ("the app") is a free, open-source Windows app made by NoNameFound. This policy explains what the app accesses, what it keeps, and how you stay in control.</p>
@@ -79,8 +79,25 @@
       <p>None of this is sent to us or to anyone else.</p>
     </section>
 
+    <section id="data-protection">
+      <h2>4. How your data is protected</h2>
+      <p>The app protects your Google and YouTube data, and all other sensitive data, with these measures:</p>
+      <ul>
+        <li><strong>No server, no copies.</strong> The app has no server of its own. Your data goes only between your computer and the service it came from (for example YouTube), so the developer never receives, stores or can access it.</li>
+        <li><strong>Encrypted connections.</strong> Every connection to Google, YouTube and every other online service uses HTTPS or secure WebSockets (TLS encryption). The app never sends data over an unencrypted connection to the internet. The only unencrypted connections go to programs on your own computer (<code>127.0.0.1</code>), such as OBS, and never leave it.</li>
+        <li><strong>Secure login.</strong> You log in to Google on Google's own page in your browser, so the app never sees your Google password. The login uses OAuth 2.0 with PKCE and a random <code>state</code> check, and Google returns the login only to a temporary address on your own computer (<code>127.0.0.1</code>) that the app closes right after.</li>
+        <li><strong>Encrypted storage of logins.</strong> Access and refresh tokens and keys are encrypted with the Windows Data Protection API (DPAPI) before they are saved. Only your Windows account on your computer can decrypt them; a copy of the file is useless on another computer or account.</li>
+        <li><strong>Tokens stay in the app's core.</strong> Tokens are used only inside the app's core program, never passed to its interface, never written to the technical log, and never shown on screen. The log also hides any long code automatically, in case one ever ends up in an error message.</li>
+        <li><strong>Least privilege.</strong> The app asks Google for one permission only, and uses it only for the features listed in section 1. It never acts on your account unless you click a button for it.</li>
+        <li><strong>Short retention.</strong> YouTube chat and events are deleted automatically after 30 days at the latest, and saved chat is limited to your last 5 streams (see section 3).</li>
+        <li><strong>Local files.</strong> Saved chat, events and settings stay in the <code>user-data</code> folder and are protected by your Windows account's file permissions. Keep the app in a folder only you use (for example in your own Documents or Desktop).</li>
+        <li><strong>Removing access.</strong> Logging out deletes the tokens from your computer and revokes them at Google straight away (see section 6).</li>
+        <li><strong>Open source.</strong> The full source code is public on <a href="https://github.com/nnfisfree/multichat-control">GitHub</a>, so anyone can check how data is handled. Security problems can be reported to the contact in section 9 and are fixed in the next update.</li>
+      </ul>
+    </section>
+
     <section>
-      <h2>4. Who the app talks to</h2>
+      <h2>5. Who the app talks to</h2>
       <ul>
         <li><strong>Google and YouTube</strong> (<code>youtube.googleapis.com</code>, <code>www.googleapis.com</code>, <code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>): for your YouTube login and live chat</li>
         <li><strong>Twitch, Kick, Streamlabs and StreamElements</strong>: only if you log in to them yourself</li>
@@ -99,7 +116,7 @@
     </section>
 
     <section>
-      <h2>5. Deleting your data and removing access</h2>
+      <h2>6. Deleting your data and removing access</h2>
       <ul>
         <li><strong>Log out</strong> in Settings → Connections. This deletes your login from your computer and tells Google to revoke it.</li>
         <li><strong>Delete saved chat</strong> by typing <code>/clearhistory</code> in the app's message box.</li>
@@ -109,17 +126,17 @@
     </section>
 
     <section>
-      <h2>6. Children</h2>
+      <h2>7. Children</h2>
       <p>The app is a tool for streamers and is not directed at children under 13.</p>
     </section>
 
     <section>
-      <h2>7. Changes</h2>
+      <h2>8. Changes</h2>
       <p>If this policy changes, the new version is published on this page with a new effective date.</p>
     </section>
 
     <section>
-      <h2>8. Contact</h2>
+      <h2>9. Contact</h2>
       <p>NoNameFound · <a href="mailto:nnfisfree@gmail.com">nnfisfree@gmail.com</a> · <a href="https://github.com/nnfisfree/multichat-control">github.com/nnfisfree/multichat-control</a></p>
     </section>
   </main>
