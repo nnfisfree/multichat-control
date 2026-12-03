@@ -1085,7 +1085,7 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                   </Section>
                   <Section id="updates-settings" title="Updates" desc="New versions come from the project's GitHub page">
                     <UpdatesRow />
-                    <Row title="Check Automatically" desc="Look for a new version at start and every few hours. Only GitHub is contacted.">
+                    <Row title="Check Automatically" desc="Look for a new version at start and every 5 minutes, so a new release shows up right away. Only GitHub is contacted.">
                       <Toggle label="Check for updates automatically" on={s.autoUpdate} onChange={(v) => void updateSettings({ autoUpdate: v })} />
                     </Row>
                     <Row title="Include Test Versions" desc="Also offer pre-releases, which may be less stable">

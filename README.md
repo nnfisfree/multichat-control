@@ -56,6 +56,7 @@ One small file, nothing else to install. It updates itself.
 ### 💬 Unified chat
 - **All, Twitch, YouTube, Kick and TikTok** tabs, each shown only while that platform is connected
 - On All, choose exactly where a message goes
+- **Tag anyone with @**: type @ to pick from everyone in your Twitch, YouTube and Kick chats, each with their platform icon, and the message goes only to that person's platform so they see it highlighted
 - **Chat from your last 5 streams**, so you can read what you missed
 - **Messages that tag you stand out** in the colour of their platform: purple Twitch, red YouTube, green Kick, cyan TikTok
 - **Click any name for a user card**: account age, follow and sub, badges and everything they said in your channel, 25 messages at a time with **Show more**. It always opens with as much room as the window has
@@ -148,7 +149,7 @@ One small file, nothing else to install. It updates itself.
 - **Point at them for a 60-second live graph**, like a system monitor
 - Click for everything: encoder, resolutions, render and encoding lag
 - **Followers and subscribers** of every platform in the title bar
-- A clock, a status menu for every connection, and **one-click updates** checked against GitHub's checksum
+- A clock, a status menu for every connection, and **one-click updates** checked against GitHub's checksum, found within 5 minutes of a release
 
 </td>
 </tr>

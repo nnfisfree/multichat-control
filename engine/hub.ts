@@ -320,14 +320,14 @@ export class Hub {
       event: (e) => this.addEvent(e),
       deleted: (id) => {
         this.recorder?.deleted(id)
-        const m = this.messages.find((x) => x.id === id)
-        if (m) m.deleted = true
+        // replace, never mutate: the UI holds these same objects and redraws a row only for a new one
+        this.messages = this.messages.map((m) => (m.id === id && !m.deleted ? { ...m, deleted: true } : m))
         this.pending.deleted.push(id)
         this.schedule()
       },
       purged: (userId) => {
         this.recorder?.purged(platform, userId)
-        for (const m of this.messages) if (m.platform === platform && (!userId || m.author.id === userId)) m.deleted = true
+        this.messages = this.messages.map((m) => (m.platform === platform && (!userId || m.author.id === userId) && !m.deleted ? { ...m, deleted: true } : m))
         this.pending.purged.push({ platform, userId })
         this.schedule()
       },

@@ -35,6 +35,8 @@ export function App(): JSX.Element {
   return (
     <>
       {ready ? <Main /> : <div className="app"><TitleBar demo={false} /></div>}
+      {/* a light that circles the 1px window edge (theme.css .edge-comet) */}
+      <div className="edge-comet" aria-hidden="true"><i /></div>
       <ResizeEdges />
     </>
   )

@@ -20,26 +20,25 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.bolt />,
-    title: 'Smarter YouTube chat',
-    text: "YouTube chat is instant while people are talking. After a quiet minute, the first new message can take up to 5 seconds. This uses about a third less of YouTube's daily limit, so YouTube chat keeps working for everyone."
+    icon: <Icon.person />,
+    title: 'Tag someone with @',
+    text: "Type @ in the message box to pick anyone from your Twitch, YouTube and Kick chats, each with their platform icon. The message goes only to that person's platform, so they see it highlighted."
+  },
+  {
+    icon: <Icon.star />,
+    title: 'A light around the window',
+    text: 'A small light now circles the edge of the window. It stays still if Windows is set to reduce animations.'
   },
   {
     icon: <Icon.timer />,
-    title: 'Finds your stream in seconds',
-    text: 'With OBS, Streamlabs Desktop or Meld connected, the app looks for your YouTube stream the moment you go live. Otherwise it checks every 3 minutes.',
-    show: { cat: 'connections', target: 'obs-settings' }
-  },
-  {
-    icon: <Icon.check />,
-    title: 'Restarting a stream works',
-    text: 'If you stopped a YouTube stream and started a new one, the app could stay on the old, finished chat. It now notices and switches to the new stream.',
-    fixed: true
+    title: 'Updates show up within minutes',
+    text: 'The app now looks for a new version every 5 minutes instead of every 6 hours.',
+    show: { cat: 'app' }
   },
   {
     icon: <Icon.ban />,
-    title: 'Moderation reaches older messages',
-    text: 'Timing out or banning someone now also removes their earlier messages from the chat history shown after a restart, on every platform.',
+    title: 'Deleted messages disappear right away',
+    text: 'Deleting a message, or timing out or banning someone, now shows [message deleted] in the app at once, on every platform.',
     fixed: true
   }
 ]

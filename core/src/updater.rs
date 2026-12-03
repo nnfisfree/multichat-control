@@ -17,7 +17,10 @@ use tauri_plugin_opener::OpenerExt;
 
 const UPDATE_REPO: &str = "nnfisfree/multichat-control";
 const FIRST_CHECK: Duration = Duration::from_secs(20);
-const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// Often enough that a new release shows up within minutes. That's 12 requests an hour, well under
+/// the 60 GitHub allows per IP without a login. Checks send GitHub's ETag back, so an unchanged list
+/// comes back as an empty "304 Not Modified" (it still counts toward the 60, but downloads nothing).
+const CHECK_EVERY: Duration = Duration::from_secs(5 * 60);
 const EXE: &str = "Multichat-Control.exe";
 
 struct Found { url: String, sha256: String }
@@ -77,6 +80,35 @@ fn newer(a: &str, b: &str) -> bool {
     }
 }
 
+/// The last release list GitHub sent, with its ETag, so an unchanged list doesn't have to be sent again.
+fn cached() -> &'static Mutex<Option<(String, Vec<Value>)>> {
+    static C: std::sync::OnceLock<Mutex<Option<(String, Vec<Value>)>>> = std::sync::OnceLock::new();
+    C.get_or_init(|| Mutex::new(None))
+}
+
+/// The project's releases, newest first. Uses the cached copy when GitHub says nothing changed.
+async fn releases() -> Result<Vec<Value>, String> {
+    let etag = cached().lock().unwrap().as_ref().map(|(e, _)| e.clone());
+    let mut req = http().get(format!("https://api.github.com/repos/{UPDATE_REPO}/releases?per_page=15"))
+        .header("Accept", "application/vnd.github+json");
+    if let Some(e) = &etag { req = req.header("If-None-Match", e); }
+    let res = req.send().await.map_err(|e| e.to_string())?;
+    if res.status().as_u16() == 304 {
+        if let Some((_, list)) = cached().lock().unwrap().as_ref() { return Ok(list.clone()); }
+    }
+    if !res.status().is_success() {
+        return Err(match res.status().as_u16() {
+            404 => "No public releases found.".into(),
+            403 | 429 => "GitHub is limiting update checks right now. Try again in a little while.".into(),
+            n => format!("GitHub answered {n}."),
+        });
+    }
+    let new_etag = res.headers().get("etag").and_then(|v| v.to_str().ok()).map(String::from);
+    let list: Vec<Value> = res.json().await.map_err(|e| e.to_string())?;
+    *cached().lock().unwrap() = new_etag.map(|e| (e, list.clone()));
+    Ok(list)
+}
+
 fn http() -> reqwest::Client {
     reqwest::Client::builder().user_agent("multichat-control-updater").timeout(Duration::from_secs(20)).build().expect("http client")
 }
@@ -87,14 +119,10 @@ async fn check(app: &AppHandle, manual: bool) -> Value {
         let status = u.state["status"].as_str().unwrap_or("");
         if status == "downloading" || status == "ready" { return u.state.clone(); }
     }
-    set(app, json!({ "status": "checking", "error": null }));
+    // background checks run every few minutes, so only a manual check shows "checking"
+    if manual { set(app, json!({ "status": "checking", "error": null })); }
     let result: Result<Option<(Value, Found)>, String> = async {
-        let res = http().get(format!("https://api.github.com/repos/{UPDATE_REPO}/releases?per_page=15"))
-            .header("Accept", "application/vnd.github+json").send().await.map_err(|e| e.to_string())?;
-        if !res.status().is_success() {
-            return Err(if res.status().as_u16() == 404 { "No public releases found.".into() } else { format!("GitHub answered {}.", res.status().as_u16()) });
-        }
-        let releases: Vec<Value> = res.json().await.map_err(|e| e.to_string())?;
+        let releases = releases().await?;
         let pre = setting_bool("updatePrereleases", false);
         let current = env!("CARGO_PKG_VERSION");
         let newest = releases.into_iter()
@@ -124,8 +152,8 @@ async fn check(app: &AppHandle, manual: bool) -> Value {
         }
         Err(e) => {
             log("update", &format!("check failed: {e}"));
-            // background checks stay quiet, only a manual check shows the error
-            if manual { set(app, json!({ "status": "error", "error": e })) } else { set(app, json!({ "status": "idle" })) }
+            // background checks stay quiet (and keep a found update showing), only a manual check shows the error
+            if manual { set(app, json!({ "status": "error", "error": e })) } else { updater().lock().unwrap().state.clone() }
         }
     }
 }
@@ -144,7 +172,7 @@ pub async fn update_check(app: AppHandle, manual: Option<bool>) -> Value {
     check(&app, manual.unwrap_or(true)).await
 }
 
-/// Checks shortly after start, then every few hours, if auto-checks are on.
+/// Checks shortly after start, then every few minutes, if auto-checks are on.
 #[tauri::command]
 pub fn update_start(app: AppHandle) {
     static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

@@ -52,7 +52,18 @@ h2, h3 { margin: 0; }
 
 /* Window edge: one unbroken 1px gradient line, same thickness as a normal Windows border. Only the
    colour should stand out, never the width. */
-#root { padding: 1px; background: var(--edge); }
+#root { padding: 1px; background: var(--edge-dim); }
+/* Comet: one short light circles the edge every 7 s over a slightly dimmed gradient. The ring is a
+   fixed 1px mask and only the big gradient square inside it turns (transform), so the GPU moves it
+   without repainting anything. With "reduce motion" on, the edge stays the plain full gradient. */
+:root { --edge-dim: linear-gradient(135deg, color-mix(in srgb, #a22be2 62%, #090b3f), color-mix(in srgb, #5b35f0 62%, #090b3f) 50%, color-mix(in srgb, #2a7fff 62%, #090b3f)); }
+.edge-comet { position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden; padding: 1px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.edge-comet i { position: absolute; left: 50%; top: 50%; width: 300vmax; height: 300vmax; margin: -150vmax 0 0 -150vmax;
+  background: conic-gradient(transparent 0 78%, rgba(42, 127, 255, 0.7) 90%, #fff 97%, transparent 98%);
+  animation: edge-comet 7s linear infinite; will-change: transform; }
+@keyframes edge-comet { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #root { background: var(--edge); } .edge-comet { display: none; } }
 .app {
   height: 100%;
   position: relative;
@@ -1760,3 +1771,16 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .fx-clouds.still .fx-cloud, [data-fx-anim='off'] .fx-moon::before, [data-fx-anim='off'] .fx-stars i { animation-play-state: paused; }
 [data-fx-anim='paused'] .fx-cloud, [data-fx-anim='paused'] .fx-moon::before, [data-fx-anim='paused'] .fx-stars i { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .fx-snow, .fx-sparkle { display: none !important; } .fx-hat, .fx-hat-tip, .fx-pom { animation: none; } }
+
+/* @-tag list above the message box: one row per person, with the platform they're on */
+.popover.mentions { position: absolute; left: 12px; bottom: calc(100% + 6px); width: 340px; max-width: calc(100vw - 24px); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.popover.mentions button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border-radius: 8px; text-align: left; }
+.popover.mentions button.on { background: var(--surface-2); }
+.popover.mentions .mention-name { font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.popover.mentions small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.popover.mentions kbd { margin-left: auto; flex: none; font: 600 11.5px inherit; color: var(--muted); }
+.replying.tagging { flex-wrap: wrap; }
+.replying.tagging .tag-chip { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+.replying.tagging span { flex: 1 1 auto; }
+.popover.mentions .pf, .replying.tagging .pf { margin: 0; }
+.targets.overridden .pf-toggle { opacity: 0.35; }

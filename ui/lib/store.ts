@@ -69,7 +69,9 @@ function apply(b: HubBatch): void {
   let history = state.history
   if (b.deleted.length || b.purged.length) {
     const ids = new Set(b.deleted)
-    const hit = (m: ChatMessage): boolean => !m.deleted && (ids.has(m.id) || b.purged.some((p) => p.platform === m.platform && (!p.userId || p.userId === m.author?.id)))
+    // No `!m.deleted` check here: the engine runs in this page and sets `deleted` on the same objects
+    // before the batch arrives, so the flag is already true. A new object is what makes the row redraw.
+    const hit = (m: ChatMessage): boolean => ids.has(m.id) || b.purged.some((p) => p.platform === m.platform && (!p.userId || p.userId === m.author?.id))
     messages = messages.map((m) => (hit(m) ? { ...m, deleted: true } : m))
     // earlier messages of the same stream, loaded back after a restart, get removed too
     if (history.some(hit)) history = history.map((m) => (hit(m) ? { ...m, deleted: true } : m))

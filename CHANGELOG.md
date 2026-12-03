@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.5
+
+**New**
+
+- **Tag someone with @.** Typing @ in the message box opens a list of the people who chatted most recently in your Twitch, YouTube and Kick chats, plus Twitch's own list of who's in chat, each with their platform's icon. Keep typing to narrow it down (it matches the start of a name, like Twitch), pick someone with the arrow keys and Enter or Tab, or with a click. Each platform gets the name it highlights: the Twitch login name, the Kick username or the YouTube @handle. A tagged message goes only to that person's platform, whatever the platform buttons say, and a line above the message box shows where it's going. Delete the tag and the message goes back to your usual platforms. TikTok is read-only, so its chatters aren't in the list.
+- **A light circles the window edge.** A short light travels around the 1px window edge, one lap every 7 seconds, over the same purple-to-blue gradient, now a little dimmer. It's the same in every skin, costs next to nothing (the graphics card moves it without redrawing the window), and stays off when Windows is set to reduce animations.
+
+**Changed**
+
+- **Updates show up within minutes.** The app now checks GitHub for a new version every 5 minutes instead of every 6 hours. That's 12 small requests an hour, well under GitHub's limit, and an unchanged list comes back empty. Background checks no longer flash "Checking…", and a failed background check no longer hides an update that was already found.
+
+**Fixed**
+
+- **Deleted messages show as deleted right away, on every platform.** Deleting a message, or timing out or banning someone, didn't change the chat until something else redrew it, so the message stayed visible. The app now shows [message deleted] at once, for Twitch, YouTube, Kick and TikTok alike.
+
 ## 0.6.4
 
 **Changed**

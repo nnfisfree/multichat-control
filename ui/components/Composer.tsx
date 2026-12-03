@@ -7,6 +7,7 @@ import { Clock } from './Clock'
 import { SupportIcons } from './SupportPill'
 import { AppLogo, Icon, PlatformIcon, SpeakerbotLogo, StreamerbotLogo } from './Icons'
 import { connected, updateSettings, useStore } from '../lib/store'
+import { activeToken, candidates, stillTagged, type MentionUser, type PickedMention } from '../lib/tagging'
 import type { Tab } from './Tabs'
 
 const GROUP_HEAD: Record<CommandGroup, { label: string; icon: ReactNode }> = {
@@ -28,6 +29,8 @@ function remember(body: string): void {
   history.push(body)
   if (history.length > HISTORY_MAX) history.shift()
 }
+
+const NO_MESSAGES: ChatMessage[] = []
 
 export type Pop ='emotes' | 'actions' | 'rewards' | 'menu' | 'commands' | null
 
@@ -68,10 +71,55 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
 
   // TikTok is read-only: never a destination, and on its tab (or replying to it) sending is off
   const readOnly = (replyTo && READ_ONLY.includes(replyTo.platform)) || (tab !== 'all' && READ_ONLY.includes(tab))
+
+  // @-tags: typing @ lists people from every chat that can be written to, each with its platform.
+  // A tag picked from the list decides where the message goes, so they actually see it.
+  const [caret, setCaret] = useState(0)
+  const [picked, setPicked] = useState<PickedMention[]>([])
+  const [sel, setSel] = useState(0)
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null)
+  const [chatters, setChatters] = useState<Partial<Record<Platform, UserEntry[]>>>({})
+  const mentionable: Platform[] = readOnly ? []
+    : replyTo ? [replyTo.platform]
+    : tab === 'all' ? PLATFORMS.filter((p) => !READ_ONLY.includes(p) && connected(statuses, p))
+    : [tab]
+  const token = mentionable.length && !pop ? activeToken(text, caret) : null
+  const mentionOpen = !!token && token.start !== dismissedAt
+  const messages = useStore((s) => (mentionOpen ? s.messages : NO_MESSAGES))
+  const suggestions: MentionUser[] = mentionOpen ? candidates(messages, chatters, mentionable, token.query) : []
+  const tagged = stillTagged(text, picked).filter((t) => mentionable.includes(t.platform))
+  const taggedPlatforms = [...new Set(tagged.map((t) => t.platform))]
+
   const destinations: Platform[] = readOnly ? []
     : replyTo ? [replyTo.platform]
+    : taggedPlatforms.length ? taggedPlatforms
     : tab === 'all' ? PLATFORMS.filter((p) => !READ_ONLY.includes(p) && targets[p] && connected(statuses, p))
     : [tab]
+
+  // the platforms' own chatter lists (Twitch has one), loaded once each time the list opens
+  useEffect(() => {
+    if (!mentionOpen) return
+    let live = true
+    void Promise.all(mentionable.map((p) => window.nnf.users(p).then((u) => [p, Object.values(u.groups).flat()] as const).catch(() => [p, []] as const)))
+      .then((lists) => { if (live) setChatters(Object.fromEntries(lists)) })
+    return () => { live = false }
+  }, [mentionOpen, mentionable.join()])
+
+  useEffect(() => setSel(0), [token?.query, token?.start])
+
+  const pickMention = (u: MentionUser): void => {
+    if (!token) return
+    const before = text.slice(0, token.start)
+    const after = text.slice(caret).replace(/^\S*/, '')
+    const piece = `@${u.handle} `
+    const next = before + piece + after.replace(/^ /, '')
+    browse.current = null
+    setText(next)
+    setPicked((list) => [...list.filter((t) => !(t.platform === u.platform && t.handle === u.handle)), { platform: u.platform, handle: u.handle }])
+    const at = before.length + piece.length
+    setCaret(at)
+    requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(at, at) })
+  }
 
   useEffect(() => {
     if (!insert) return
@@ -195,6 +243,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
     // keep the text if nothing went out, so a failed send doesn't eat it
     if (r.some((x) => x.ok)) {
       setText('')
+      setPicked([])
       clearReply()
     }
     input.current?.focus()
@@ -228,6 +277,23 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
   }
 
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (mentionOpen && suggestions.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        setSel((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + suggestions.length) % suggestions.length)
+        return
+      }
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+        e.preventDefault()
+        pickMention(suggestions[Math.min(sel, suggestions.length - 1)])
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setDismissedAt(token!.start)
+        return
+      }
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       void send()
@@ -288,6 +354,14 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
           <button className="icon-btn" aria-label="Cancel reply" onClick={clearReply}><Icon.close /></button>
         </div>
       )}
+      {tagged.length > 0 && !replyTo && (
+        <div className="replying tagging">
+          <Icon.reply /> Tagging {tagged.map((t) => (
+            <b key={`${t.platform}:${t.handle}`} className="tag-chip"><span className={`pf ${t.platform}`}><PlatformIcon platform={t.platform} size={14} /></span>@{t.handle}</b>
+          ))}
+          <span>· sends only to {taggedPlatforms.map((p) => PLATFORM_LABEL[p]).join(' and ')}</span>
+        </div>
+      )}
       {note && <div className="send-results" role="status"><span className={note.ok ? 'chip good' : 'chip bad'}>{note.text}</span></div>}
       {results.length > 0 && (
         <div className="send-results" role="status">
@@ -302,12 +376,16 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
         <button className={pop === 'menu' ? 'icon-btn on' : 'icon-btn'} aria-label="Menu" data-pop-toggle onClick={() => setPop(pop === 'menu' ? null : 'menu')}><Icon.menu /></button>
         <button className={pop === 'commands' ? 'icon-btn on' : 'icon-btn'} aria-label="Commands" title="Commands" data-pop-toggle onClick={() => setPop(pop === 'commands' ? null : 'commands')}><Icon.slash /></button>
         <button className={pop === 'rewards' ? 'icon-btn on' : 'icon-btn'} aria-label="Twitch rewards and Power-ups" title="Twitch Rewards & Power-ups" data-pop-toggle onClick={() => setPop(pop === 'rewards' ? null : 'rewards')}><Icon.gem /></button>
-        <textarea ref={input} rows={1} aria-label="Message" placeholder={placeholder} value={text} onChange={(e) => { browse.current = null; setText(e.target.value) }} onKeyDown={onKey} />
+        <textarea ref={input} rows={1} aria-label="Message" placeholder={placeholder} value={text}
+          onChange={(e) => { browse.current = null; setText(e.target.value); setCaret(e.target.selectionStart); setDismissedAt(null) }}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onKeyDown={onKey} />
         {tab === 'all' && !replyTo && (
-          <div className="targets">
+          // a tag picks the platform by itself, so the toggles step back while one is in the text
+          <div className={taggedPlatforms.length ? 'targets overridden' : 'targets'}>
             {PLATFORMS.filter((p) => !READ_ONLY.includes(p)).map((p) => (
               <button key={p} className={targets[p] ? `pf-toggle on ${p}` : `pf-toggle ${p}`} aria-pressed={targets[p]} disabled={!connected(statuses, p)}
-                title={connected(statuses, p) ? `${targets[p] ? 'Sending to' : 'Not sending to'} ${PLATFORM_LABEL[p]}` : `${PLATFORM_LABEL[p]} is not connected`}
+                title={taggedPlatforms.length ? `Tagged message: goes only to ${taggedPlatforms.map((x) => PLATFORM_LABEL[x]).join(' and ')}`
+                  : connected(statuses, p) ? `${targets[p] ? 'Sending to' : 'Not sending to'} ${PLATFORM_LABEL[p]}` : `${PLATFORM_LABEL[p]} is not connected`}
                 onClick={() => void updateSettings({ sendTargets: { ...targets, [p]: !targets[p] } })}><PlatformIcon platform={p} size={16} /></button>
             ))}
           </div>
@@ -321,6 +399,20 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
         <span className="stats-cell">{obsOn && <ObsStrip onFix={onObsSettings} />}</span>
         <span className="clock-cell">{showClock && <Clock />}</span>
       </div>
+      {mentionOpen && suggestions.length > 0 && (
+        <div className="popover mentions" role="listbox" aria-label="Tag someone">
+          {suggestions.map((u, i) => (
+            <button key={`${u.platform}:${u.id || u.name}`} role="option" aria-selected={i === sel} className={i === sel ? 'on' : undefined}
+              title={`Tag ${u.name} on ${PLATFORM_LABEL[u.platform]}`}
+              onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setSel(i)} onClick={() => pickMention(u)}>
+              <span className={`pf ${u.platform}`}><PlatformIcon platform={u.platform} size={16} /></span>
+              <span className="mention-name" style={u.color ? { color: u.color } : undefined}>{u.name}</span>
+              {u.handle.toLowerCase() !== u.name.toLowerCase() && <small>@{u.handle}</small>}
+              <kbd>{i === sel ? 'Enter' : ''}</kbd>
+            </button>
+          ))}
+        </div>
+      )}
       {(full || groups.length > 0) && (
         <div className="popover commands" role="menu" aria-label="Commands">
           <h3>Commands</h3>
