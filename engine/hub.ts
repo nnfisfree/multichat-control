@@ -20,17 +20,26 @@ const FLUSH_MS = 60
 // Twitch and SE/SL can both report the same sub or raid. Anything within 2 minutes counts as a duplicate.
 const TWIN_MS = 120000
 
+// SE / SL report within seconds. Without a Bits cost to compare, only a cheer this close counts.
+const NO_COST_MS = 15_000
+
 const sameKind = (t: string): string => (t === 'bits' ? 'cheer' : t)
-const bitsOf = (amount?: string): number | undefined => {
-  const m = /^(\d+)\s*bits\b/i.exec(amount ?? '')
+/** Events saved before 0.7.1 have no `bits` field, only "100 bits" in `amount`. */
+const bitsOf = (e: StreamEvent): number | undefined => {
+  if (e.bits != null) return e.bits
+  const m = /^(\d+)\s*bits\b/i.exec(e.amount ?? '')
   return m ? Number(m[1]) : undefined
 }
 /**
  * A Twitch Power-up is paid with Bits, so SE / SL report it as a plain cheer. That cheer is the
- * Power-up we already have when it's the same person and the same number of Bits.
+ * Power-up we already have when it's the same person and the same number of Bits (or, when Twitch
+ * didn't say what the Power-up cost, when it came within NO_COST_MS).
  */
-const paidPowerUp = (o: StreamEvent, e: StreamEvent): boolean =>
-  !!e.source && !o.source && o.type === 'powerup' && sameKind(e.type) === 'cheer' && bitsOf(o.amount) != null && bitsOf(o.amount) === bitsOf(e.amount)
+const isPowerUpsCheer = (powerUp: StreamEvent, cheer: StreamEvent): boolean => {
+  if (!cheer.source || powerUp.source || powerUp.type !== 'powerup' || sameKind(cheer.type) !== 'cheer') return false
+  const cost = bitsOf(powerUp)
+  return cost != null ? cost === bitsOf(cheer) : Math.abs(powerUp.ts - cheer.ts) < NO_COST_MS
+}
 
 /**
  * The same thing reported twice: by the platform itself (Twitch, YouTube, Kick, TikTok) and by
@@ -40,7 +49,7 @@ function twins(o: StreamEvent, e: StreamEvent): boolean {
   // BMC money doesn't go through anyone else, and every test alert is its own thing
   if ((o.source ?? '') === (e.source ?? '') || o.source === 'buymeacoffee' || e.source === 'buymeacoffee' || o.test || e.test) return false
   if (o.platform !== e.platform || Math.abs(o.ts - e.ts) >= TWIN_MS) return false
-  if (sameKind(o.type) !== sameKind(e.type) && !paidPowerUp(o, e) && !paidPowerUp(e, o)) return false
+  if (sameKind(o.type) !== sameKind(e.type) && !isPowerUpsCheer(o, e) && !isPowerUpsCheer(e, o)) return false
   const a = o.actor?.toLowerCase()
   const b = e.actor?.toLowerCase()
   // nobody to compare (Hype Train start/end): the same kind and wording is the same moment
@@ -109,11 +118,11 @@ export class Hub {
     const sorted = [...events].filter((e) => !youtubeExpired(e)).sort((a, b) => a.ts - b.ts)
     // saved before the twin check covered everything: drop SE / SL copies of what the platform reported
     const own = sorted.filter((e) => !e.source)
-    const copy = (e: StreamEvent): boolean => !!e.source && e.source !== 'buymeacoffee' && own.some((o) => twins(o, e))
-    this.events = sorted.filter((e) => !copy(e)).slice(-MAX_EVENTS)
+    const isServiceCopy = (e: StreamEvent): boolean => !!e.source && e.source !== 'buymeacoffee' && own.some((o) => twins(o, e))
+    this.events = sorted.filter((e) => !isServiceCopy(e)).slice(-MAX_EVENTS)
     this.eventIds = new Set(this.events.map((e) => e.id))
     // remembered as removed, so the service's 30-day history doesn't bring them back
-    for (const e of sorted) if (copy(e)) this.removed.add(e.id)
+    for (const e of sorted) if (isServiceCopy(e)) this.removed.add(e.id)
   }
 
   /** IDs the user deleted. Kept around so a history reload doesn't bring them back. */
@@ -274,12 +283,15 @@ export class Hub {
   /**
    * The platform's own report came in after SE / SL's. The platform's version takes the old one's
    * place, so the list shows what the platform said (e.g. "used Mute me" instead of "cheered").
-   * `replaces` tells the UI it's not new, so it doesn't pop up a second time.
+   * `replaces` tells the UI it's not new, so it doesn't pop up a second time. The old one counts as
+   * removed, so the service's 30-day history can't bring it back, however far back it is.
    */
   private replaceEvent(old: StreamEvent, e: StreamEvent): void {
     const next: StreamEvent = { ...e, history: old.history || e.history || undefined, replaces: old.id }
     this.events = this.events.map((x) => (x === old ? next : x))
     this.eventIds.add(next.id)
+    this.removed.add(old.id)
+    this.persistRemoved?.([...this.removed])
     ;(this.pending.replacedEvents ??= []).push(next)
     this.patchMessage(`event:${old.id}`, () => ({ event: next }))
     this.persistSoon()

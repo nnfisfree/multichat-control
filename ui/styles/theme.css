@@ -267,32 +267,38 @@ h2, h3 { margin: 0; }
 /* Every kind of support (subs, gifts, Bits, Super Chats, Power-ups, Hype Trains), plus raids and
    follows, takes the official colour of the platform it came from. Ones that came through BMC,
    Streamlabs or StreamElements keep their service's colour (below). Channel points keep their teal. */
-.ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-twitch,
-.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-twitch,
+.ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-twitch,
+.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-twitch,
 .badge-tip.from-twitch { --c: 145, 70, 255; }
-.ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-youtube,
-.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-youtube,
+.ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-youtube,
+.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-youtube,
 .badge-tip.from-youtube { --c: 255, 0, 51; }
-.ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-kick,
-.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-kick,
+.ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-kick,
+.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-kick,
 .badge-tip.from-kick { --c: 83, 252, 24; }
-.ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-tiktok,
-.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-tiktok,
+.ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-tiktok,
+.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-tiktok,
 .badge-tip.from-tiktok { --c: 37, 244, 238; }
 /* Kick green and TikTok cyan are too bright for white text: the badges get dark text there */
-.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-kick,
+.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-kick,
 .badge-tip.from-kick { color: #0b1a05; text-shadow: none; }
-.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements).on-tiktok,
+.ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-tiktok,
 .badge-tip.from-tiktok { color: #03201f; text-shadow: none; }
 .ev-badge.from-buymeacoffee, .badge-tip.from-buymeacoffee { --c: 255, 221, 0; color: #2a2100; text-shadow: none; }
 .ev-badge.from-streamlabs, .badge-tip.from-streamlabs { --c: 128, 245, 210; color: #06291f; text-shadow: none; }
 .ev-badge.from-streamelements, .badge-tip.from-streamelements { --c: 20, 20, 26; color: #fff; }
+/* Fourthwall is black and white: a white chip with black text, like its logo turned round. Doubled
+   class so it beats the per-platform badge colours (.badge-gift.on-twitch and friends) further down. */
+.ev-badge.ev-badge.from-fourthwall, .badge-tip.badge-tip.from-fourthwall { --c: 248, 248, 248; color: #0a0a0a; text-shadow: none; }
 /* Tips and BMC aren't tied to a platform, so they use their service's colours. SE is near-black with
    light text and a light edge so it works on every skin, pale ones included. */
 .ev.from-streamlabs, .ev-pop-slot.from-streamlabs { --c: 128, 245, 210; --pc: 128, 245, 210; }
 .ev.from-buymeacoffee, .ev-pop-slot.from-buymeacoffee { --c: 255, 221, 0; --pc: 255, 221, 0; }
 .ev.from-streamelements, .ev-pop-slot.from-streamelements { --c: 225, 228, 236; --pc: 225, 228, 236; --text: #f4f5f8; --muted: #b4b8c4; }
 .ev.from-streamelements { color: var(--text); background: linear-gradient(90deg, rgba(6, 6, 9, 0.92), rgba(30, 30, 36, 0.8)); border-color: rgba(255, 255, 255, 0.45); }
+/* Fourthwall's own black (#0a0a0a) with white text and edge, so it reads the same on every skin */
+.ev.from-fourthwall, .ev-pop-slot.from-fourthwall { --c: 245, 245, 245; --pc: 245, 245, 245; --text: #f7f7f7; --muted: #bdbdbd; }
+.ev.from-fourthwall { color: var(--text); background: linear-gradient(90deg, rgba(10, 10, 10, 0.94), rgba(30, 30, 30, 0.82)); border-color: rgba(255, 255, 255, 0.5); }
 .pf[class*='src-'] { display: inline-flex; line-height: 0; }
 .pf[class*='src-'] img { border-radius: 4px; }
 .ev-top { display: flex; align-items: center; gap: 6px; }
@@ -317,6 +323,19 @@ h2, h3 { margin: 0; }
 .badge-announcement { --c: 240, 150, 40; }
 .badge-moderation { --c: 200, 70, 90; }
 .ev-msg { margin: 3px 0 0 24px; font-weight: 600; overflow-wrap: anywhere; }
+/* merch items (Fourthwall): a small picture of the variant bought, the name in bold, colour and size */
+.ev-items { display: grid; gap: 4px; margin: 6px 0 0 24px; }
+.ev-item { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; padding: 5px 8px 5px 5px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); }
+/* soft grey, not white: shop photos often have a see-through background, and a white shirt on a
+   white tile disappears (a black one on grey still reads) */
+.ev-item-img { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: linear-gradient(145deg, #d4d5db, #a2a4ad); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.ev-item-img.none { display: grid; place-items: center; color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.1); }
+.ev-item-text { display: grid; gap: 1px; min-width: 0; }
+.ev-item-text b { font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.ev-item-qty { margin-left: 4px; color: var(--muted); }
+.ev-item-variant { font-size: 12.5px; color: var(--muted); }
+.ev-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.ev-items-more { padding: 2px 4px; font-size: 12.5px; color: var(--muted); }
 
 /* Link preview cards under messages. Fixed height so the placeholder shown while loading is exactly
    as tall as the real card (no jump). */
@@ -394,6 +413,7 @@ select option { background: var(--solid); }
 /* the alert service's official logo */
 .src-tag { flex: none; line-height: 0; }
 .bmc-logo { border-radius: 4px; }
+.fw-logo { border-radius: 4px; }
 .account.bmc .pf { display: inline-flex; }
 .account.tiktok .pf { display: inline-flex; }
 /* rows with more settings open on a click anywhere empty, or on the arrow */
@@ -455,6 +475,10 @@ select option { background: var(--solid); }
 .modal .account h3 { font-size: 15px; white-space: nowrap; }
 .modal .account header .state { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .modal .account header .row-btns { margin-left: auto; flex: none; }
+/* the service picker, the status and Reconnect / Log out don't fit on one line: the status and the
+   buttons move to a second line instead of the status vanishing and the buttons sticking out */
+.modal .account.alerts header { flex-wrap: wrap; row-gap: 6px; }
+.modal .account.alerts header .state { flex-basis: auto; }
 .btn.sm { padding: 4px 12px; font-size: 13px; min-height: 0; }
 .modal .account .advanced summary { font-size: 12.5px; }
 .seg { display: inline-flex; flex: none; padding: 2px; gap: 2px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); }
@@ -622,7 +646,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .clock-digit > span.roll { animation: clock-roll 0.35s cubic-bezier(0.3, 0.7, 0.2, 1); }
 @keyframes clock-roll { from { transform: translateY(100%); opacity: 0; } }
 .clock-colon { line-height: 1.1; }
-@media (prefers-reduced-motion: reduce) { .clock-icon circle.next { animation: none; } .clock-digit > span.roll { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .clock-icon circle { transition: none; } .clock-icon circle.next { animation: none; } .clock-digit > span.roll { animation: none; } }
 /* AM/PM: same size as the time, a touch lighter */
 .clock-half { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--text); opacity: 0.85; }
 .clock-date { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 31; white-space: nowrap; padding: 6px 10px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--text); background: var(--solid); border: 1px solid var(--purple); border-radius: 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 12px rgba(var(--purple-rgb), 0.25); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
@@ -885,6 +909,11 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .code { font-size: 20px; font-weight: 700; letter-spacing: 0.1em; color: var(--text); }
 .account ol { margin: 6px 0; padding-left: 20px; font-size: 14px; }
 .account summary { cursor: pointer; color: var(--blue-2); }
+/* Fourthwall: what it brings and needs, open before logging in */
+.fw-help { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.fw-help summary { font-size: 13px; }
+.fw-help-list { margin: 4px 0 2px; padding-left: 18px; display: grid; gap: 6px; }
+.fw-help-list b { color: var(--text); font-weight: 600; }
 .fine { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; margin-top: 14px; }
 
 @media (max-width: 620px) {
@@ -1062,8 +1091,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .users-foot { margin: 0; padding: 6px 16px 8px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); flex: none; }
 .ctx-note { padding: 6px 12px; font-size: 13px; color: var(--muted); }
 
-/* OBS stats strip (base styles; the .clock-row overrides below size it for the row under the message box) */
-.obs { position: relative; display: flex; justify-content: center; min-width: 0; max-width: 100%; }
+/* Status dock under the message box (the pill and its hover card; .clock-row overrides below size it) */
+.dock { position: relative; display: flex; justify-content: center; min-width: 0; max-width: 100%; }
 /* waiting for a streaming app: OBS, Streamlabs and Meld logos flip in one after another */
 .app-cycle { display: inline-grid; place-items: center; width: 13px; height: 13px; perspective: 60px; }
 .app-cycle-logo { display: inline-grid; place-items: center; animation: app-cycle 1.8s ease-in-out both; }
@@ -1073,16 +1102,16 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
   100% { opacity: 0; transform: rotateY(90deg) scale(0.7); }
 }
 @media (prefers-reduced-motion: reduce) { .app-cycle-logo { animation: none; } }
-.obs-state { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
-.obs-state.live { color: #ff5c7a; }
-.obs-state.bad { color: var(--orange); }
-.obs-state.rec { color: #ff8a65; }
-.obs-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
-.obs-state.live .obs-dot { animation: obs-pulse 1.6s ease-in-out infinite; }
-.obs-dot.ready { background: var(--good); }
-.obs-item.warn { color: var(--orange); }
-.obs-item.bad { color: var(--bad); }
-@keyframes obs-pulse { 50% { opacity: 0.35; } }
+.dock-state { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.dock-state.live { color: #ff5c7a; }
+.dock-state.bad { color: var(--orange); }
+.dock-state.rec { color: #ff8a65; }
+.dock-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.dock-state.live .dock-dot { animation: dock-pulse 1.6s ease-in-out infinite; }
+.dock-dot.ready { background: var(--good); }
+.dock-drop.warn { color: var(--orange); }
+.dock-drop.bad { color: var(--bad); }
+@keyframes dock-pulse { 50% { opacity: 0.35; } }
 .obs-details { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 690px; max-width: calc(100vw - 24px); padding: 12px 14px; font-size: 13px; z-index: 45; }
 .obs-details dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; flex: 1 1 300px; min-width: 0; align-content: start; }
 /* stats on the left, the live graph on the right; wraps under the stats instead of ever overlapping them */
@@ -1196,12 +1225,12 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .dock-pill { display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 10px; max-width: 100%; overflow: hidden; border-radius: 999px; font: 600 12px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; white-space: nowrap; color: var(--text); background: rgba(var(--purple-rgb), 0.12); transition: background 0.2s; animation: connect-in 0.3s ease-out; }
 .dock-pill:hover, .dock-pill[aria-expanded="true"] { background: rgba(var(--purple-rgb), 0.22); }
 .dock-pill .logo-img { flex: none; display: block; }
-.dock-pill .obs-dot { width: 7px; height: 7px; }
-.dock-pill.muted .obs-dot { background: #6d6f95; }
-.dock-pill.bad .obs-dot { background: var(--orange); }
-.dock-pill .obs-item { color: var(--text); }
-.dock-pill .obs-item.warn, .dock-card .obs-item.warn { color: var(--orange); }
-.dock-pill .obs-item.bad, .dock-card .obs-item.bad { color: var(--bad); }
+.dock-pill .dock-dot { width: 7px; height: 7px; }
+.dock-pill.muted .dock-dot { background: #6d6f95; }
+.dock-pill.bad .dock-dot { background: var(--orange); }
+.dock-pill .dock-drop { color: var(--text); }
+.dock-pill .dock-drop.warn, .dock-card .dock-drop.warn { color: var(--orange); }
+.dock-pill .dock-drop.bad, .dock-card .dock-drop.bad { color: var(--bad); }
 .dock-sep { flex: none; width: 1px; height: 12px; background: color-mix(in srgb, var(--text) 18%, transparent); }
 .dock-logo { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .dock-logo svg { display: block; }
@@ -1226,7 +1255,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .dock-app { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dock-app .logo-img { flex: none; }
 .dock-app-state { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.dock-app-state .obs-dot { width: 7px; height: 7px; }
+.dock-app-state .dock-dot { width: 7px; height: 7px; }
 .dock-muted { color: var(--muted); font-weight: 500; }
 .dock-problem { color: var(--orange); font-weight: 600; }
 .dock-grid { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr 1fr; gap: 6px; margin-top: 8px; }

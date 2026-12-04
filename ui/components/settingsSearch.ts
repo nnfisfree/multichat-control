@@ -19,6 +19,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Speaker.bot', desc: 'Hear chat and events read aloud', cat: 'connections', target: 'speakerbot-settings', words: 'tts text to speech voice read aloud speak websocket' },
 
   { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow night everforest nord' },
+  { title: 'Fourthwall', desc: 'Donations, orders, gifts, memberships and more from your Fourthwall shop', cat: 'connections', target: 'fourthwall-settings', words: 'fourthwall shop merch store orders donations gifts gift draw memberships newsletter products thank you' },
   { title: 'Animate Skin', desc: 'Snow, twinkling lights and drifting clouds for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects moon clouds night' },
   { title: 'Window Opacity', desc: 'See through the whole window', cat: 'appearance', target: 'window-settings', words: 'transparent transparency' },
   { title: 'Wobbly Window', desc: 'The window bends like jelly while you drag it', cat: 'appearance', target: 'window-settings', words: 'wobble intensity jelly' },

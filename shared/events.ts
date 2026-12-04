@@ -1,12 +1,12 @@
 import type { AlertSource, ChatEventGroup, ChatMessage, EventType, StreamEvent } from './types'
 
 /**
- * Tips (from any alert service) and anything from BMC don't belong to a platform. They get their
+ * Tips (from any alert service) and anything from BMC or Fourthwall don't belong to a platform. They get their
  * service's colours and logo, show on every tab and ignore the platform filter. Follows/subs that
  * an alert service relays from Twitch or YouTube still count as that platform's.
  */
 export const standaloneSource = (e: Pick<StreamEvent, 'type' | 'source'>): AlertSource | undefined =>
-  e.source && (e.type === 'donation' || e.source === 'buymeacoffee') ? e.source : undefined
+  e.source && (e.type === 'donation' || e.source === 'buymeacoffee' || e.source === 'fourthwall') ? e.source : undefined
 
 /**
  * Total months for a resub (2+). Events saved before the `months` field existed only have it in
@@ -41,9 +41,15 @@ export const shownAmount = (e: Pick<StreamEvent, 'type' | 'amount' | 'text'> & P
   return `${n}x Sub`
 }
 
-/** YouTube and BMC call them memberships, not subs. */
+/**
+ * A shop purchase rather than a tip: merch from Fourthwall, StreamElements or Streamlabs, or a BMC
+ * shop extra. They all read "<buyer> bought <product>" (a BMC coffee reads "bought a coffee").
+ */
+export const isPurchase = (e: Pick<StreamEvent, 'type' | 'text'>): boolean => e.type === 'donation' && e.text === 'bought'
+
+/** YouTube, BMC and Fourthwall call them memberships, not subs. */
 export const isMembership = (e: Partial<Pick<StreamEvent, 'type' | 'source' | 'platform'>>): boolean =>
-  e.type === 'sub' && (e.source === 'buymeacoffee' || e.platform === 'youtube')
+  e.type === 'sub' && (e.source === 'buymeacoffee' || e.source === 'fourthwall' || e.platform === 'youtube')
 
 // a finished stream says OFF instead of LIVE
 export const eventBadge = (e: Pick<StreamEvent, 'type' | 'text'> & Partial<Pick<StreamEvent, 'source' | 'platform'>>): string =>
@@ -99,4 +105,14 @@ export function plainNote(note: string | undefined, name?: string): string | und
   const who = name?.trim().toLowerCase()
   if (who && lines.length > 1 && lines[lines.length - 1].toLowerCase() === who) lines.pop()
   return lines.join(' ') || undefined
+}
+
+/**
+ * For pop-ups and celebrations, which each show an event once: true the first time an event is seen,
+ * false after that, and false for the platform's version of one already seen (its `replaces`).
+ */
+export function firstSighting(seen: Set<string>, e: Pick<StreamEvent, 'id' | 'replaces'>): boolean {
+  if (seen.has(e.id)) return false
+  seen.add(e.id)
+  return !(e.replaces && seen.has(e.replaces))
 }

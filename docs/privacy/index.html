@@ -47,7 +47,7 @@
     </section>
 
     <section>
-      <h2>2. Streamlabs, StreamElements and Buy Me a Coffee</h2>
+      <h2>2. Streamlabs, StreamElements, Buy Me a Coffee and Fourthwall</h2>
       <p>These are optional. You pick at most one of them in Settings. When you click its "Log in" button, the app opens the service's own website (streamelements.com or streamlabs.com) in a window, and you sign in to <strong>your own account</strong> there, the same way you would in a browser. The app never sees your password. The website session stays in the app's own browser storage on your computer, like your other logins.</p>
       <ul>
         <li><strong>StreamElements</strong>: the app keeps the personal key StreamElements' website gives your session, encrypted on your computer, and only ever sends it to <code>api.streamelements.com</code> and StreamElements' live alert connection (<code>astro.streamelements.com</code>).</li>
@@ -59,6 +59,11 @@
       <p>Also optional. Buy Me a Coffee has no login button for apps, so you connect it by pasting a <strong>read-only token</strong> that you create yourself in Buy Me a Coffee's developer dashboard. The app checks the token once, then keeps it encrypted on your computer like your other logins, and only ever sends it to <code>developers.buymeacoffee.com</code>.</p>
       <p>The app uses it <strong>only</strong> to read your supporters, memberships and shop sales every few seconds and show them in chat and in the Events list: the supporter's name, the amount, their message (only if they made it public), the item they bought, and how many months a member has supported you. To add up a member's months across memberships, the app keeps a scrambled code (a one-way hash) made from the supporter's email in <code>bmc-state.json</code>. The email itself is never saved or shown. It is read-only: the app never changes anything on your Buy Me a Coffee page, and never sends this data anywhere else.</p>
       <p>Disconnect in Settings deletes the token and <code>bmc-state.json</code> from your computer. You can also delete the token at any time in Buy Me a Coffee's developer dashboard.</p>
+
+      <h3>Fourthwall</h3>
+      <p>Also optional. When you click "Log in", the app opens Fourthwall's own dashboard (<code>admin.fourthwall.com</code>) in a window, and you sign in to <strong>your own shop</strong> there. The app never sees your password. Once you are signed in, the app reads your shop's own Open API login from the dashboard's Settings → For developers page (and, if your shop has none yet, creates one there, the same as its "Create API user" button). It checks that login once, keeps it encrypted on your computer like your other logins, and only ever sends it to <code>api.fourthwall.com</code>. It never deletes or changes that login, so other tools that use it keep working.</p>
+      <p>The app uses it <strong>only</strong> to read, every few seconds, your shop's donations, orders, members, newsletter sign-up count, products, sent thank-yous and the webhook event log (for gift purchases and gift draws), and to show them in chat and in the Events list: the name the buyer chose at checkout, the amount, their message, and the items they bought with a picture of each from Fourthwall's image servers (<code>cdn.fourthwall.com</code>, <code>imgproxy.fourthwall.dev</code>). Buyers' emails, real names and addresses are never shown or saved; newsletter sign-ups are only counted. To avoid showing anything twice, the app keeps the IDs of what it already showed in <code>fourthwall-state.json</code>. It is read-only apart from that one-time login creation: the app never creates, changes or removes webhooks, orders, products or anything else in your shop, and never sends this data anywhere else.</p>
+      <p>Log out in Settings deletes the saved login and <code>fourthwall-state.json</code> from your computer and signs you out of the dashboard window. You can also remove the API login at any time in Fourthwall's Settings → For developers.</p>
     </section>
 
     <section>
@@ -102,6 +107,7 @@
         <li><strong>Google and YouTube</strong> (<code>youtube.googleapis.com</code>, <code>www.googleapis.com</code>, <code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>): for your YouTube login and live chat</li>
         <li><strong>Twitch, Kick, Streamlabs and StreamElements</strong>: only if you log in to them yourself</li>
         <li><strong>Buy Me a Coffee</strong> (<code>developers.buymeacoffee.com</code>): only if you connect it yourself with your token</li>
+        <li><strong>Fourthwall</strong> (<code>admin.fourthwall.com</code>, <code>api.fourthwall.com</code> and Fourthwall's image servers): only if you log in to your shop yourself</li>
         <li><strong>TikTok</strong> (<code>www.tiktok.com</code>, <code>webcast*.tiktok.com</code> and TikTok's image servers): only if you add your TikTok username, to see whether you are live and to read your LIVE chat. No TikTok login is used</li>
         <li><strong>Euler Stream</strong> (<code>api.eulerstream.com</code>): only if you add TikTok. TikTok has no official chat API, so Euler Stream signs the connection to your LIVE with your own Euler Stream key. It receives your key and your LIVE's room number, nothing else</li>
         <li><strong>BetterTTV, 7TV, FrankerFaceZ and alejo.io pronouns</strong>: to show emotes and pronouns for Twitch and Kick chat</li>

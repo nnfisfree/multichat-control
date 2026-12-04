@@ -11,6 +11,7 @@ import { DEMO_STREAMERBOT, DemoConnector, demoHistory, demoPreview, startDemoObs
 import { loadEvents, loadRemoved, saveEvents, saveRemoved } from './event-log'
 import { Hub } from './hub'
 import { BuyMeACoffee } from './integrations/buymeacoffee'
+import { Fourthwall } from './integrations/fourthwall'
 import { StreamElements } from './integrations/streamelements'
 import { Streamlabs } from './integrations/streamlabs'
 import { log } from './log'
@@ -92,6 +93,9 @@ export async function startEngine(): Promise<void> {
   // BMC runs next to whichever service is picked, as long as a token is saved
   const bmc = new BuyMeACoffee(hub.alertContext('buymeacoffee'), demo)
   void bmc.start().catch(() => {})
+  // Fourthwall too: a shop, not an alert service, so it runs alongside once logged in
+  const fourthwall = new Fourthwall(hub.alertContext('fourthwall'), demo)
+  void fourthwall.start().catch(() => {})
   const startAlerts = async (): Promise<void> => {
     for (const s of ALERT_SOURCES) {
       if (s === store.settings.alertService && !demo) await alerts[s].start().catch(() => {})
@@ -104,8 +108,8 @@ export async function startEngine(): Promise<void> {
 
   // Rust noticed a token got revoked or expired.
   await onAuthChanged(({ service, loggedIn }) => {
-    if (service === 'buymeacoffee') {
-      if (!loggedIn) bmc.stop()
+    if (service === 'buymeacoffee' || service === 'fourthwall') {
+      if (!loggedIn) (service === 'buymeacoffee' ? bmc : fourthwall).stop()
       return
     }
     if (loggedIn) return
@@ -203,6 +207,7 @@ export async function startEngine(): Promise<void> {
     step('chat history', () => chatLog.flush())
     for (const s of ALERT_SOURCES) step(s, () => alerts[s].stop())
     step('buymeacoffee', () => bmc.stop())
+    step('fourthwall', () => fourthwall.stop())
     step('obs', () => obs.stop())
     step('streamerbot', () => sb.stop())
     step('speakerbot', () => sp.stop())
@@ -305,15 +310,21 @@ export async function startEngine(): Promise<void> {
     alerts: {
       login: async (source) => {
         if (source === 'buymeacoffee') throw new Error('Paste your Buy Me a Coffee token to connect.')
+        if (source === 'fourthwall') {
+          if (demo) throw new Error('Not available in demo mode.')
+          return await fourthwall.login()
+        }
         if (!ALERT_SOURCES.includes(source) || demo) throw new Error('Not available yet.')
         await alerts[source].login()
       },
       logout: async (source) => {
         if (source === 'buymeacoffee') bmc.logout()
+        else if (source === 'fourthwall') fourthwall.logout()
         else if (ALERT_SOURCES.includes(source)) alerts[source].logout()
       },
       reconnect: async (source) => {
         if (source === 'buymeacoffee') await bmc.start()
+        else if (source === 'fourthwall') await fourthwall.start()
         else if (ALERT_SOURCES.includes(source) && !demo) await alerts[source].start()
       },
       connect: async (source, token) => {

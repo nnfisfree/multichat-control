@@ -6,7 +6,7 @@ import type { SecretState } from '../shared/types'
  * Every call the engine makes into Rust, in one place. Tokens never reach the webview: the engine
  * just names a service and Rust attaches the token.
  */
-export type Service = 'twitch' | 'kick' | 'youtube' | 'streamelements' | 'streamlabs' | 'buymeacoffee'
+export type Service = 'twitch' | 'kick' | 'youtube' | 'streamelements' | 'streamlabs' | 'buymeacoffee' | 'fourthwall'
 
 export interface Reply { status: number; body: string }
 
@@ -31,7 +31,7 @@ export const core = {
 
   login: (service: Service) => invoke<void>('auth_login', { service }),
   /** StreamElements / Streamlabs: their website in a window, resolves once logged in and working. */
-  siteLogin: (service: 'streamelements' | 'streamlabs') => invoke<void>('site_login', { service }),
+  siteLogin: (service: 'streamelements' | 'streamlabs' | 'fourthwall') => invoke<void>('site_login', { service }),
   /** Streamlabs' last 30 days and live socket address, read with the saved website login. */
   streamlabsFetch: () => invoke<any>('streamlabs_fetch'),
   /** Pasted token (BMC has no OAuth). Rust tests it before saving. */

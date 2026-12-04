@@ -75,7 +75,7 @@ function DEMO_GIFT(bg: string, face: string): string {
   return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${bg}"/><text x="16" y="21" font-size="14" text-anchor="middle" fill="#fff" font-family="sans-serif">${face}</text></svg>`)
 }
 
-const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string; amount?: string; message?: string; details?: Record<string, string>; big?: boolean; months?: number; streak?: number; source?: StreamEvent['source']; preview?: LinkPreview; image?: string }[]> = {
+const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string; amount?: string; message?: string; details?: Record<string, string>; big?: boolean; months?: number; streak?: number; source?: StreamEvent['source']; preview?: LinkPreview; image?: string; products?: StreamEvent['products'] }[]> = {
   twitch: [
     { type: 'follow', text: 'followed' },
     { type: 'redemption', text: 'redeemed', subject: 'Daily Check-in', amount: '1', details: { Reward: 'KEKW! [MP3]', Status: 'Unfulfilled' } },
@@ -94,7 +94,12 @@ const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string
     {
       type: 'sub', text: 'renewed their membership (7 months)', amount: 'Coffee Club', source: 'buymeacoffee',
       details: { Level: 'Coffee Club', 'Total months': '7', Plan: 'Monthly', Amount: '$5.00/month' }
-    }
+    },
+    {
+      type: 'donation', text: 'bought', subject: 'POS ❤️ Club socks', amount: '$24.00', message: 'Repping these on stream next week!', source: 'fourthwall', details: { Order: 'D3XZFWPP' },
+      products: [{ name: 'POS ❤️ Club socks', variant: 'White · M', swatch: '#f2f2f2', qty: 2, image: 'https://cdn.fourthwall.com/customizations/sh_685f1011-0d3e-4adf-a949-a6eff0d92863/d015a44d-460a-4dc6-8913-7c4ec2f607e7.webp' }]
+    },
+    { type: 'gift', text: 'gifted 5x', subject: 'Moonlight Mug', amount: '$80.00', source: 'fourthwall', big: true, details: { Gifts: '5' } }
   ],
   youtube: [
     { type: 'paid', text: 'sent a Super Chat', amount: '€5.00', message: 'Keep it up!' },

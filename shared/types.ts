@@ -187,6 +187,19 @@ export const EVENT_TYPE_LABEL: Record<EventType, string> = {
 
 interface EventAction { actionId: string; label: string; args: Record<string, string>; tone?: 'good' | 'bad' }
 
+/** One product in a merch order: what the card shows in its item rows. */
+export interface ShopItem {
+  name: string
+  /** colour and size, e.g. "Black · L" */
+  variant?: string
+  /** the colour's swatch, "#rrggbb" */
+  swatch?: string
+  /** picture of the variant that was bought (its colour), else the product's main one */
+  image?: string
+  /** how many, when more than one */
+  qty?: number
+}
+
 export interface StreamEvent {
   id: string
   platform: Platform
@@ -198,6 +211,8 @@ export interface StreamEvent {
   /** Bold bit after the text, e.g. the reward that was redeemed. */
   subject?: string
   amount?: string
+  /** Bits spent on a cheer or Power-up, as a number. Events saved before 0.7.1 only have it in `amount`. */
+  bits?: number
   message?: string
   details: Record<string, string>
   actions?: EventAction[]
@@ -211,6 +226,8 @@ export interface StreamEvent {
   source?: AlertSource
   /** Card for a newly created clip. */
   preview?: LinkPreview
+  /** Shop items bought or gifted (Fourthwall merch), each with a picture of the exact variant. */
+  products?: ShopItem[]
   /** Small picture next to the subject, e.g. the TikTok gift that was sent. */
   image?: string
   /** Test alert (SB test trigger, SE or SL test). Never saved, gone after a restart. */
@@ -223,11 +240,11 @@ export interface StreamEvent {
   streak?: number
 }
 
-export type AlertSource = 'streamelements' | 'streamlabs' | 'buymeacoffee'
-/** The user picks one of these. BMC runs alongside, not instead. */
+export type AlertSource = 'streamelements' | 'streamlabs' | 'buymeacoffee' | 'fourthwall'
+/** The user picks one of these. BMC and Fourthwall run alongside, not instead. */
 export type PickedAlertSource = 'streamelements' | 'streamlabs'
 export const ALERT_SOURCES: PickedAlertSource[] = ['streamelements', 'streamlabs']
-export const ALERT_SOURCE_LABEL: Record<AlertSource, string> = { streamelements: 'StreamElements', streamlabs: 'Streamlabs', buymeacoffee: 'Buy Me a Coffee' }
+export const ALERT_SOURCE_LABEL: Record<AlertSource, string> = { streamelements: 'StreamElements', streamlabs: 'Streamlabs', buymeacoffee: 'Buy Me a Coffee', fourthwall: 'Fourthwall' }
 // where a BMC creator generates the read-only token we connect with
 export const BMC_TOKEN_URL = 'https://developers.buymeacoffee.com/dashboard'
 
@@ -530,7 +547,7 @@ export const DEFAULT_SETTINGS: Settings = {
   spBadWords: true,
   spReadChat: false,
   spReadEvents: false,
-  // new installs start on Sweet; engine/store.ts keeps POS Club for anyone upgrading
+  // new installs start on Tokyo Moonlight; engine/store.ts keeps the old look for anyone upgrading
   theme: 'tokyo-moonlight',
   youtubeNoticeSeen: false,
   platformPrefs: {},

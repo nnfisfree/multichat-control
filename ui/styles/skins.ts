@@ -16,6 +16,12 @@ export interface Skin {
   effects?: 'xmas' | 'night'
 }
 
+/** What "Animate Skin" moves, for each kind of skin effects (Settings > Appearance). */
+export const EFFECT_MOTION: Record<NonNullable<Skin['effects']>, string> = {
+  xmas: 'Snow falls, the lights twinkle, the pom-pom on the Santa hat bounces, and now and then Santa\'s sleigh flies across the title bar. Sub and gift pop-ups burst into red and gold stars.',
+  night: 'Clouds drift slowly across the sky and past the moon, and the stars twinkle.'
+}
+
 // "#rrggbb" -> "r, g, b" for use inside rgba()
 const rgb = (hex: string): string => {
   const n = parseInt(hex.slice(1), 16)

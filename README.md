@@ -44,8 +44,8 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.6.2
-> **7TV name paints and badges** in chat and on user cards, a new animated skin, **Tokyo Moonlight** (a moon and drifting clouds on a black-to-purple sky), **user cards that always open with room to read** and load messages 25 at a time, and skins sorted A to Z. **Fixed:** names that were too dark or too pale for the skin are now readable, and **OBS Window Capture on Automatic** now shows the app live (Settings included). [See what's new](#-look-and-feel)
+> ### 🎉 New in 0.7.2
+> **Fourthwall, live in chat:** log in to your shop and its merch orders (with a **picture of each item** in the colour they picked), donations, gifts and gift draws, memberships, newsletter sign-ups, products and thank-yous show up in chat and Recent events. **Press Up** to bring back anything you sent this session, commands included. **Fixed:** updates restart the app on their own again, the window no longer flashes white or empty at launch, and fewer double events. [See what's new](#-alerts)
 
 ## 🚀 Features
 
@@ -63,7 +63,7 @@ One small file, nothing else to install. It updates itself.
 - **Users in Chat** for every platform, grouped Broadcaster · Moderators · VIPs · Users, with live viewer counts
 - **Previews for videos and clips**: YouTube links and Twitch, Kick or YouTube clips get a card with picture, length, title and channel
 - **Point at a message** for Reply, Copy, Read aloud (with Speaker.bot) and a ⋮ menu: pin, user card, Twitch's viewer card, timeout, ban, delete
-- **Press Up** in the message box to bring back what you sent this session, Down to go forward again
+- **Press Up** in the message box to bring back anything you sent this session (messages and commands, even ones that failed), Down to go forward again
 - **Ignore** someone to hide their messages, or **highlight** them in gold, on this PC only
 - **Username colours per platform**: their own, the platform colour, random per person or one colour, plus colours per role
 - Right-click for more: time out for 1 second (clears their messages), 1 or 10 minutes, or shout out
@@ -121,6 +121,7 @@ One small file, nothing else to install. It updates itself.
 ### 💸 Alerts
 - <img src="assets/buymeacoffee.png" width="14" height="14" alt=""> **Buy Me a Coffee** tips, memberships and shop sales live in chat, with **how many months** each member has supported you
 - **StreamElements** and **Streamlabs**: log in to your own account inside the app in one click (the window closes by itself), and your **last 30 days** of tips, subs, gifts, cheers and raids plus **live alerts** show up in Events
+- <img src="assets/fourthwall.png" width="14" height="14" alt=""> **Fourthwall**: log in to your shop inside the app (the window closes by itself) and every merch order shows up with a **MERCH** badge and a **picture of each item** in the colour they picked, its name, colour and size. Donations, order updates, memberships, newsletter sign-ups, products and thank-yous come along, and **gift purchases and gift draws** too when your shop has a webhook that includes them (like Streamer.bot's). Buyers' emails, real names and addresses are never shown
 - Twitch, YouTube and Kick stay the first source: nothing is listed twice, and what you missed while the app was closed fills in quietly
 
 </td>
@@ -263,6 +264,7 @@ From then on the app checks every minute whether you're live and joins your LIVE
 - **Speaker.bot:** in Speaker.bot, **Settings → WebSocket Server**, tick **Auto Start**, click **Start Server** (`127.0.0.1`, endpoint `/`; the app finds its port by itself). Then turn on **Settings → Connections → Speaker.bot** and type the voice alias to use. Leave **Read chat aloud** off if Speaker.bot already reads your chat itself.
 - **Buy Me a Coffee alerts:** click **Connect**, log in on Buy Me a Coffee's developer page, click **Create new token**, keep it read only, and paste it into the app.
 - **StreamElements or Streamlabs:** pick yours in **Settings → Connections → Alerts & Donations** and click **Log in**. Sign in to your own account in the window that opens. It closes by itself once your last 30 days and live alerts work.
+- **Fourthwall:** in **Settings → Connections → Fourthwall**, read what it brings, then click **Log in** and sign in to your shop as its owner. The app takes your shop's API login from **Settings → For developers** (it creates one if your shop has none yet) and the window closes by itself. For **gift purchases and gift draws**, your shop needs a webhook that includes them (Fourthwall → Settings → For developers → Webhooks), for example the one Streamer.bot uses.
 
 </details>
 
@@ -475,7 +477,7 @@ npm run build
 
 The app lands in `core/target/release/Multichat-Control.exe`. Running it needs none of the tools above. `npm run build` keeps your PC's folder paths out of the exe; plain `tauri build` works too, but Rust then embeds your user folder in the exe's error messages.
 
-Twitch, StreamElements and Streamlabs work as they are (StreamElements and Streamlabs log in through their own website, no app needed). YouTube and Kick need a developer app, because their credentials aren't in this repository. Put them in your build (below); YouTube's can also be entered in the app (click the YouTube row in Settings → Connections).
+Twitch, StreamElements, Streamlabs and Fourthwall work as they are (StreamElements, Streamlabs and Fourthwall log in through their own website, no app needed). YouTube and Kick need a developer app, because their credentials aren't in this repository. Put them in your build (below); YouTube's can also be entered in the app (click the YouTube row in Settings → Connections).
 
 **YouTube:** in the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create a project, enable **YouTube Data API v3**, configure and **publish** the OAuth consent screen (logins from an app left in Testing expire after 7 days), and create an OAuth client ID of type **Desktop app**.
 
@@ -533,6 +535,6 @@ Contributions are welcome. Please run `npm run typecheck` before opening a pull 
 
 Made with 💜 by **[NoNameFound](https://github.com/nnfisfree)** · [Website](https://multichat.nonamefound.lol) · [Report a bug](../../issues)
 
-<sub>NoName's MultichatControl is an independent project, and isn't affiliated with or endorsed by Twitch, YouTube, Kick, TikTok, Streamlabs, StreamElements, Euler Stream, BetterTTV, 7TV or FrankerFaceZ. All trademarks belong to their owners.</sub>
+<sub>NoName's MultichatControl is an independent project, and isn't affiliated with or endorsed by Twitch, YouTube, Kick, TikTok, Streamlabs, StreamElements, Fourthwall, Euler Stream, BetterTTV, 7TV or FrankerFaceZ. All trademarks belong to their owners.</sub>
 
 </div>

@@ -17,6 +17,73 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
+// Launch, without a white or empty window on screen for a moment:
+// 1. the window starts hidden and is moved to its saved spot (placement::restore)
+// 2. once the page has rendered its first screen it calls app_ready: the window is shown, but
+//    cloaked, so it counts as visible (WebView2 only paints a visible window) while nothing is on
+//    screen yet
+// 3. after the page has really painted (two animation frames) it calls app_painted: uncloak, and
+//    the first thing on screen is the finished app
+// main.rs runs both steps anyway after a few seconds, in case the page never gets there.
+static FIRST_SHOWN: AtomicBool = AtomicBool::new(false);
+static REVEALED: AtomicBool = AtomicBool::new(false);
+
+#[cfg(windows)]
+fn cloak(w: &WebviewWindow, on: bool) {
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+    if let Ok(h) = w.hwnd() {
+        let v: i32 = on as i32;
+        unsafe { DwmSetWindowAttribute(h.0 as _, DWMWA_CLOAK as u32, &v as *const i32 as _, 4) };
+    }
+}
+
+#[cfg(not(windows))]
+fn cloak(_: &WebviewWindow, _: bool) {}
+
+/// Step 2: shown (in its saved spot) but still cloaked. Only the first call does anything.
+pub fn first_show(app: &AppHandle) {
+    if FIRST_SHOWN.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(w) = main_window(&handle) {
+            if !REVEALED.load(Ordering::SeqCst) {
+                cloak(&w, true);
+            }
+            let _ = w.show();
+            crate::placement::shown(&w);
+            apply_opacity(&w);
+        }
+    });
+}
+
+/// Step 3: on screen. Only the first call does anything.
+pub fn reveal(app: &AppHandle) {
+    if REVEALED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(w) = main_window(&handle) {
+            cloak(&w, false);
+        }
+    });
+}
+
+/// The page has rendered its first screen (see the steps above).
+#[tauri::command]
+pub fn app_ready(app: AppHandle) {
+    first_show(&app);
+}
+
+/// The page has painted its first screen in the now (cloaked) visible window.
+#[tauri::command]
+pub fn app_painted(app: AppHandle) {
+    first_show(&app);
+    reveal(&app);
+}
+
 /// Brings the window back from the tray or taskbar.
 pub fn show(app: &AppHandle) {
     let handle = app.clone();

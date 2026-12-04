@@ -41,7 +41,7 @@ moderator:manage:warnings user:manage:chat_color user:manage:blocked_users user:
 const KICK_SCOPES: &str = "user:read channel:read channel:write channel:rewards:read channel:rewards:write chat:write moderation:ban moderation:chat_message:manage kicks:read";
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-enum Service { Twitch, Kick, Youtube, StreamElements, Streamlabs, BuyMeACoffee }
+enum Service { Twitch, Kick, Youtube, StreamElements, Streamlabs, BuyMeACoffee, Fourthwall }
 
 impl Service {
     fn parse(s: &str) -> Result<Self, String> {
@@ -52,6 +52,7 @@ impl Service {
             "streamelements" => Self::StreamElements,
             "streamlabs" => Self::Streamlabs,
             "buymeacoffee" => Self::BuyMeACoffee,
+            "fourthwall" => Self::Fourthwall,
             _ => return Err(format!("Unknown service: {s}")),
         })
     }
@@ -63,6 +64,7 @@ impl Service {
             Self::StreamElements => "streamelements",
             Self::Streamlabs => "streamlabs",
             Self::BuyMeACoffee => "buymeacoffee",
+            Self::Fourthwall => "fourthwall",
         }
     }
     fn label(self) -> &'static str {
@@ -73,6 +75,7 @@ impl Service {
             Self::StreamElements => "StreamElements",
             Self::Streamlabs => "Streamlabs",
             Self::BuyMeACoffee => "Buy Me a Coffee",
+            Self::Fourthwall => "Fourthwall",
         }
     }
     /// The only hosts this service's token is ever sent to.
@@ -84,6 +87,7 @@ impl Service {
             Self::StreamElements => &["api.streamelements.com"],
             Self::Streamlabs => &["streamlabs.com"],
             Self::BuyMeACoffee => &["developers.buymeacoffee.com"],
+            Self::Fourthwall => &["api.fourthwall.com"],
         }
     }
     fn token_url(self) -> &'static str {
@@ -92,12 +96,14 @@ impl Service {
             Self::Kick => "https://id.kick.com/oauth/token",
             Self::Youtube => "https://oauth2.googleapis.com/token",
             // unused: website logins and pasted tokens have nothing to refresh with
-            Self::StreamElements | Self::Streamlabs | Self::BuyMeACoffee => "",
+            Self::StreamElements | Self::Streamlabs | Self::BuyMeACoffee | Self::Fourthwall => "",
         }
     }
     fn header(self, host: &str, access: &str) -> String {
         match self {
             Self::Twitch if host == "id.twitch.tv" => format!("OAuth {access}"),
+            // the shop's Open API login, saved already base64'd as "username:password"
+            Self::Fourthwall => format!("Basic {access}"),
             _ => format!("Bearer {access}"),
         }
     }
@@ -160,7 +166,7 @@ fn built_in(s: Service) -> Option<Creds> {
         Service::Youtube => (option_env!("NNF_YOUTUBE_CLIENT_ID"), option_env!("NNF_YOUTUBE_CLIENT_SECRET")),
         Service::Kick => (option_env!("NNF_KICK_CLIENT_ID"), option_env!("NNF_KICK_CLIENT_SECRET")),
         // StreamElements and Streamlabs log in through their website (sitelogin.rs): no app keys
-        Service::Twitch | Service::BuyMeACoffee | Service::StreamElements | Service::Streamlabs => return None,
+        Service::Twitch | Service::BuyMeACoffee | Service::StreamElements | Service::Streamlabs | Service::Fourthwall => return None,
     };
     match (id, secret) {
         (Some(id), Some(secret)) if !id.is_empty() && !secret.is_empty() => Some(Creds { id: id.into(), secret: Some(secret.into()) }),
@@ -476,7 +482,7 @@ pub async fn auth_login(app: AppHandle, service: String) -> Result<(), String> {
     let t = match s {
         Service::Twitch => twitch_login(&app).await?,
         Service::BuyMeACoffee => return Err("Buy Me a Coffee connects with a token: paste it in Settings.".into()),
-        Service::StreamElements | Service::Streamlabs => return Err("This service logs in through its website: use Log in in Settings.".into()),
+        Service::StreamElements | Service::Streamlabs | Service::Fourthwall => return Err("This service logs in through its website: use Log in in Settings.".into()),
         Service::Kick | Service::Youtube => loopback_login(&app, s).await?,
     };
     save_tokens(s, Some(&t));
@@ -533,7 +539,7 @@ pub async fn auth_logout(app: AppHandle, service: String) -> Result<(), String> 
     }
     save_tokens(s, None);
     // website logins: sign out on the site too, so the next login starts fresh
-    if matches!(s, Service::StreamElements | Service::Streamlabs) {
+    if matches!(s, Service::StreamElements | Service::Streamlabs | Service::Fourthwall) {
         crate::sitelogin::site_logout(&app, s.key()).await;
     }
     log(s.key(), "logged out");
@@ -545,7 +551,7 @@ pub async fn auth_logout(app: AppHandle, service: String) -> Result<(), String> 
 /// carries its own expiry; Streamlabs' is the account token its dashboard uses.
 pub(crate) fn save_site_login(app: &AppHandle, service: &str, key: &str) -> Result<(), String> {
     let s = Service::parse(service)?;
-    if !matches!(s, Service::StreamElements | Service::Streamlabs) || key.len() < 16 || key.len() > 4096 {
+    if !matches!(s, Service::StreamElements | Service::Streamlabs | Service::Fourthwall) || key.len() < 16 || key.len() > 4096 {
         return Err("That login didn't work. Try again.".into());
     }
     let expires_at = if s == Service::StreamElements {
@@ -564,6 +570,21 @@ pub(crate) fn save_site_login(app: &AppHandle, service: &str, key: &str) -> Resu
     Ok(())
 }
 
+/// Tries a Fourthwall login (the shop's Open API username:password, base64'd) once before it's
+/// saved, so a login that can't read the shop fails right away instead of later.
+pub(crate) async fn check_fourthwall(key: &str) -> Result<(), String> {
+    if key.len() < 16 || key.len() > 1024 || !key.chars().all(|c| c.is_ascii_alphanumeric() || "+/=".contains(c)) {
+        return Err("That login didn't work. Try again.".into());
+    }
+    let u = checked_url("https://api.fourthwall.com/open-api/v1.0/shops/current")?;
+    let reply = send("GET", &u, &HashMap::new(), None, Some(("Authorization", &Service::Fourthwall.header("", key)))).await?;
+    match reply.status {
+        200..=299 => Ok(()),
+        401 | 403 => Err("Fourthwall didn't accept the shop's API login. Check Settings > For developers on Fourthwall and try again.".into()),
+        code => Err(format!("Fourthwall answered with error {code}. Try again in a minute.")),
+    }
+}
+
 /// The saved website-login key, for the one place that needs it in Rust (Streamlabs' hidden page).
 pub(crate) fn site_key(service: &str) -> Option<String> {
     load_tokens(Service::parse(service).ok()?).map(|t| t.access)
@@ -578,7 +599,7 @@ pub struct AuthState { logged_in: bool, configured: bool }
 pub fn auth_state(service: String) -> Result<AuthState, String> {
     let s = Service::parse(&service)?;
     // StreamElements and Streamlabs log in through their website, no developer app needed
-    let configured = matches!(s, Service::BuyMeACoffee | Service::StreamElements | Service::Streamlabs) || creds(s).is_some();
+    let configured = matches!(s, Service::BuyMeACoffee | Service::StreamElements | Service::Streamlabs | Service::Fourthwall) || creds(s).is_some();
     Ok(AuthState { logged_in: load_tokens(s).is_some(), configured })
 }
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.2
+
+**New**
+
+- **Fourthwall, live in chat.** Settings > Connections > Fourthwall: click Log in, sign in to your shop as its owner in the window that opens, and it closes by itself. The app uses your shop's own API login (from Fourthwall's Settings > For developers, created there if your shop has none yet), keeps it encrypted on this PC and only sends it to Fourthwall. Donations, merch orders, order updates (in production, shipped, delivered, cancelled), memberships (new members, tier changes, memberships ending), newsletter sign-ups, new and changed products and the thank-yous you send show up in chat and Recent events a few seconds after they happen. Gift purchases and gift draws come too when your shop has a webhook that includes them, like the one Streamer.bot uses; Fourthwall only shares those through a webhook, and the app never creates or changes webhooks. Fourthwall's "send test" events show up as TEST alerts. Buyers' emails, real names and addresses are never shown, only the name they chose at checkout, or "Someone". The first login lists only the last 30 days. Settings explains all of this before you log in.
+- **See the merch they bought.** Merch orders (Fourthwall, StreamElements and Streamlabs merch, Buy Me a Coffee shop extras) now say MERCH instead of TIP. Fourthwall orders show a small picture of each item in the colour they picked, with its name in bold, the colour and size, and how many. Orders with several items list the first three, then the rest by name.
+- **Up arrow remembers everything.** Up in the message box brings back anything you sent this session: messages and commands of any kind, even ones that failed or had nowhere to go, so a typo is one key away from fixed. Up to 1000 per session; gone when the app closes.
+
+**Changed**
+
+- **Animated skins say what moves.** Animate Skin now describes the skin you're on: snow, lights, the Santa hat and the sleigh for Frosty Christmas, clouds and stars for Tokyo Moonlight.
+
+**Fixed**
+
+- **Updates restart the app on their own again.** After "Update now" the new version could start while the old one was still closing, see it, and quit, so nothing came back. The new version now waits for the old one to close first. This already works for the update to 0.7.2.
+- **No white or empty window at launch.** The window used to appear before the app was drawn: a white frame, then a still background for a moment. It now appears once the first screen is ready.
+- **Power-ups and doubles.** A custom Power-up whose price Twitch doesn't say no longer swallows a real cheer from the same viewer, its StreamElements or Streamlabs copy is caught, and a service event replaced by the platform's own stays gone after a restart.
+- **Status pill.** The platform logos stay when Show Channel Stats is off (only the numbers go), and the clock's dots no longer fade with Windows set to reduce animations.
+- **Alerts & Donations card.** On a narrow window the status and the Reconnect / Log out buttons move to a second line instead of sticking out of the card.
+- **Skins for people who never changed a setting.** Someone from before 0.7.0 without a settings file keeps the Catppuccin Mocha look instead of switching to Tokyo Moonlight.
+
 ## 0.7.0
 
 **New**

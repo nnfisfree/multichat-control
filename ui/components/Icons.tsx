@@ -5,6 +5,7 @@ import sbLogo from '../../assets/streamerbot.webp'
 import spLogo from '../../assets/speakerbot.webp'
 import appLogo from '../../assets/icon.svg'
 import bmcLogo from '../../assets/buymeacoffee.png'
+import fourthwallLogo from '../../assets/fourthwall.png'
 import seLogo from '../../assets/streamelements.png'
 import slLogo from '../../assets/streamlabs.png'
 import meldLogo from '../../assets/meld.png'
@@ -43,6 +44,11 @@ export const SpeakerbotLogo = ({ size = 18 }: { size?: number }): JSX.Element =>
 /** Official BMC logo from their brand kit, on its own yellow. */
 export const BmcLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
   <img className="logo-img bmc-logo" src={bmcLogo} width={size} height={size} alt="" draggable={false} />
+)
+
+/** Fourthwall's own app icon: the white "fw" on black. */
+export const FourthwallLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
+  <img className="logo-img fw-logo" src={fourthwallLogo} width={size} height={size} alt="" draggable={false} />
 )
 
 /** Official SE and SL app icons, for tips that came through them. */

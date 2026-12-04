@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import { ALERT_SOURCE_LABEL, PLATFORMS, type AlertSource, PLATFORM_LABEL, type ConnectionState, type IntegrationState, STREAM_APPS } from '../../shared/types'
-import { BmcLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
+import { BmcLogo, FourthwallLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
 import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 
@@ -59,7 +59,7 @@ function platformService(p: (typeof PLATFORMS)[number], st?: ConnectionState): S
 
 function alertService(source: AlertSource, st?: IntegrationState): Service {
   // each service's official logo
-  const icon = source === 'buymeacoffee' ? <BmcLogo size={16} /> : source === 'streamelements' ? <StreamElementsLogo size={16} /> : <StreamlabsLogo size={16} />
+  const icon = source === 'buymeacoffee' ? <BmcLogo size={16} /> : source === 'fourthwall' ? <FourthwallLogo size={16} /> : source === 'streamelements' ? <StreamElementsLogo size={16} /> : <StreamlabsLogo size={16} />
   const base = { key: source, label: ALERT_SOURCE_LABEL[source], icon, account: st?.status === 'connected' && source !== 'buymeacoffee' ? st.account : undefined }
   // BMC connects with a pasted token, and that UI lives in Settings
   const login = source === 'buymeacoffee'
@@ -110,6 +110,9 @@ function useServices(): Service[] {
   // BMC only shows up once it's been connected (it runs next to the picked alert service)
   const bmc = integrations.buymeacoffee
   if (bmc && bmc.status !== 'off' && (bmc.status !== 'needs-login' || bmc.detail)) list.push(alertService('buymeacoffee', bmc))
+  // Fourthwall too: only once it's been logged in
+  const fw = integrations.fourthwall
+  if (fw && fw.status !== 'off' && (fw.status !== 'needs-login' || fw.detail)) list.push(alertService('fourthwall', fw))
   // the streaming app only shows once stats are turned on in Settings
   if (obsEnabled && !demo) {
     const tone: Tone = obs.status === 'connected' ? 'good' : obs.status === 'error' ? 'bad' : 'warn'
@@ -153,7 +156,7 @@ const counts = (list: Service[]): { tracked: number; up: number; pending: number
 /** Colour of each service's segment in the glow line: the platform's or service's own colour. */
 const LINE_COLOR: Record<string, string> = {
   twitch: 'var(--twitch)', panel: 'var(--twitch)', youtube: 'var(--youtube)', kick: 'var(--kick)', tiktok: 'var(--tiktok)',
-  buymeacoffee: '#ffdd00', streamlabs: '#80f5d2', streamelements: '#3b82f6', obs: 'var(--blue)', streamerbot: 'var(--purple)', speakerbot: '#00dcff'
+  buymeacoffee: '#ffdd00', fourthwall: '#f2f2f2', streamlabs: '#80f5d2', streamelements: '#3b82f6', obs: 'var(--blue)', streamerbot: 'var(--purple)', speakerbot: '#00dcff'
 }
 
 /**

@@ -35,7 +35,7 @@ function toEvent(type: string, m: any, platform: Platform, eventId: string): Str
       return { ...base, type: 'sub', actor: who, text: months > 1 ? `resubscribed (${months} months)` : 'subscribed', amount: tier(m?.sub_plan), months: months || undefined }
     }
     case 'bits':
-      return { ...base, type: 'cheer', actor: who, text: 'cheered', amount: `${Number(m?.amount) || 0} bits` }
+      return { ...base, type: 'cheer', actor: who, text: 'cheered', amount: `${Number(m?.amount) || 0} bits`, bits: Number(m?.amount) || undefined }
     case 'raid':
     case 'raids':
       return { ...base, type: 'raid', big: true, actor: who, text: 'raided the channel', amount: `${Number(m?.raiders ?? m?.viewers) || 0} viewers` }

@@ -21,30 +21,36 @@ interface NewThing {
 const NEW_THINGS: NewThing[] = [
   {
     icon: <Icon.plug />,
-    title: 'One status pill for your stream',
-    text: "Followers, subs and your streaming app now share one small pill under the message box. Point at it for every channel's numbers, the bitrate and the live graph; click it for all the stats. The title bar is clean again."
+    title: 'Fourthwall, live in chat',
+    text: 'Log in to your Fourthwall shop and its orders, donations, gifts and gift draws, memberships, newsletter sign-ups, products and thank-yous show up in chat and Recent events. The login window closes by itself, and your API login stays encrypted on this PC.',
+    show: { cat: 'connections', target: 'fourthwall-settings' }
+  },
+  {
+    icon: <Icon.gem />,
+    title: 'See the merch they bought',
+    text: 'Merch orders get a MERCH badge and a small picture of each item, in the colour they picked, with its name, colour and size. Orders with several items list the first three.'
+  },
+  {
+    icon: <Icon.send />,
+    title: 'Up arrow remembers everything',
+    text: 'Press Up in the message box to bring back anything you sent this session: messages and commands, even ones that failed, so a typo is one key away from fixed.'
+  },
+  {
+    icon: <Icon.reset />,
+    title: 'Updates restart on their own',
+    text: 'After installing an update the app comes back by itself again, instead of closing and waiting to be reopened.',
+    fixed: true
   },
   {
     icon: <Icon.timer />,
-    title: 'A new clock',
-    text: "Eight braille dots, like npm's spinner, fill up over each minute, and every digit that changes rolls into place. AM/PM is easier to read too."
-  },
-  {
-    icon: <Icon.palette />,
-    title: 'Window lights, your choice',
-    text: 'Turn the light around the window and the glowing line under the tabs on or off, each with its own switch and a clearer name.',
-    show: { cat: 'appearance', target: 'window-settings' }
-  },
-  {
-    icon: <Icon.bolt />,
-    title: 'Power-ups show once',
-    text: 'A Twitch Power-up paid with Bits no longer adds a second "cheered" row next to "used Mute me" in Events.',
+    title: 'A smoother start',
+    text: 'The window now appears when the app is ready, instead of showing a white or empty frame for a moment.',
     fixed: true
   },
   {
     icon: <Icon.check />,
-    title: 'No more doubles from StreamElements or Streamlabs',
-    text: 'When Twitch, YouTube, Kick or TikTok already listed an event, the same event from StreamElements or Streamlabs is left out, and doubles already saved are cleaned up when the app starts.',
+    title: 'Fewer doubles, tidier cards',
+    text: 'Power-ups with an unknown price no longer swallow a real cheer, old doubles stay gone after a restart, the platform logos stay in the status pill, and the Alerts card buttons fit again.',
     fixed: true
   }
 ]

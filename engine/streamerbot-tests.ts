@@ -54,7 +54,7 @@ export function sbTestEvent(source: string, type: string, d: any): StreamEvent |
     case 'youtube.newsubscriber':
       return { ...base, type: 'follow', actor: who(user), text: 'subscribed' }
     case 'twitch.cheer':
-      return { ...base, type: 'cheer', actor: d.anonymous ? 'Anonymous' : who(user), text: 'cheered', amount: `${num(d.bits)} bits`, message: text(d.text) ?? text(d.message) }
+      return { ...base, type: 'cheer', actor: d.anonymous ? 'Anonymous' : who(user), text: 'cheered', amount: `${num(d.bits)} bits`, bits: num(d.bits) || undefined, message: text(d.text) ?? text(d.message) }
     case 'twitch.sub':
     case 'kick.subscription':
       return { ...base, type: 'sub', actor: who(user), text: 'subscribed', amount: subTier }

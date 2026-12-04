@@ -69,6 +69,35 @@ fn login_probe(service: &str) -> String {
     ws.onerror = () => { clearTimeout(t); done(false) };
   });
   return live ? token : null;"#,
+        // The dashboard shows the shop's own Open API login (Settings > For developers) to its
+        // owner; it's the same one any tool the streamer connected uses, so it's reused as is and
+        // never removed. A shop without one gets it made, the same call the "Create API user"
+        // button makes. Only the owner (super admin) can do that; anyone else is shown the page.
+        "fourthwall" => r#"
+  if (location.hostname !== 'admin.fourthwall.com') return null;
+  const slug = (location.pathname.match(/^\/store\/([^/]+)/) || [])[1];
+  if (!slug) return null;
+  const api = '/store/' + slug + '/api/open-api/configuration';
+  const read = async () => {
+    const r = await fetch(api, { credentials: 'include', headers: { Accept: 'application/json' } });
+    const c = r.ok ? ((await r.json()) || {}).configuration : null;
+    return c && c.username && c.password ? btoa(c.username + ':' + c.password) : null;
+  };
+  let key = await read();
+  if (key) return key;
+  if (!sessionStorage.getItem('nnf-fw-made')) {
+    sessionStorage.setItem('nnf-fw-made', '1');
+    const xsrf = (document.cookie.match(/(?:^|; )__Host-XSRF-TOKEN=([^;]+)/) || [])[1];
+    await fetch(api, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {}) } }).catch(() => {});
+    key = await read();
+    if (key) return key;
+  }
+  const page = '/store/' + slug + '/settings/for-developers';
+  if (location.pathname !== page && !sessionStorage.getItem('nnf-fw-shown')) {
+    sessionStorage.setItem('nnf-fw-shown', '1');
+    location.href = page;
+  }
+  return null;"#,
         _ => r#"
   if (location.hostname !== 'streamlabs.com') return null;
   const h = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
@@ -113,6 +142,7 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     let start = match service.as_str() {
         "streamelements" => "https://streamelements.com/dashboard",
         "streamlabs" => "https://streamlabs.com/dashboard",
+        "fourthwall" => "https://admin.fourthwall.com/",
         _ => return Err("Unknown service.".into()),
     };
     let label = login_label(&service);
@@ -124,7 +154,11 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     waiters().lock().unwrap().insert(label.clone(), tx);
     let probe = login_probe(&service);
     let (nav_label, close_label) = (label.clone(), label.clone());
-    let title = if service == "streamelements" { "Log in to StreamElements" } else { "Log in to Streamlabs" };
+    let title = match service.as_str() {
+        "streamelements" => "Log in to StreamElements",
+        "fourthwall" => "Log in to Fourthwall",
+        _ => "Log in to Streamlabs",
+    };
     let window = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(url::Url::parse(start).map_err(|e| e.to_string())?))
         .title(title)
         .inner_size(1000.0, 760.0)
@@ -153,6 +187,10 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     let result = tokio::time::timeout(Duration::from_secs(15 * 60), rx).await;
     let _ = window.destroy();
     let key = result.map_err(|_| "The login took too long. Try again.".to_string())?.map_err(|_| "Login cancelled.".to_string())??;
+    // the dashboard's page could check SE/SL itself; Fourthwall's API only answers outside it
+    if service == "fourthwall" {
+        crate::auth::check_fourthwall(&key).await?;
+    }
     crate::auth::save_site_login(&app, &service, &key)?;
     log(&service, "logged in through the website");
     Ok(())
@@ -250,6 +288,11 @@ pub async fn site_logout(app: &AppHandle, service: &str) {
             "for (const n of ['se-token', 'id_token_creator']) document.cookie = n + '=; Max-Age=0; path=/; domain=.streamelements.com';",
         ),
         "streamlabs" => ("https://streamlabs.com/logout", ""),
+        // the dashboard's own sign-out: a form post carrying its CSRF cookie
+        "fourthwall" => (
+            "https://admin.fourthwall.com/auth/session",
+            "const t = (document.cookie.match(/(?:^|; )__Host-XSRF-TOKEN=([^;]+)/) || [])[1]; fetch('/auth/logout', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: t ? '_csrf=' + t : '' });",
+        ),
         _ => return,
     };
     let label = format!("site-logout-{service}");
@@ -280,7 +323,7 @@ pub async fn site_logout(app: &AppHandle, service: &str) {
         return;
     };
     let _ = tokio::time::timeout(Duration::from_secs(15), rx).await;
-    // give the cookie change a moment to land before the window goes
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    // give the cookie change (or Fourthwall's sign-out request) a moment to land before the window goes
+    tokio::time::sleep(Duration::from_millis(1500)).await;
     let _ = window.destroy();
 }

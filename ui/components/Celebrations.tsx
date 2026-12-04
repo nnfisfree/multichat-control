@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { animationPref, type AnimationKind, type Settings, type StreamEvent } from '../../shared/types'
 import { inEventsTab } from '../../shared/event-prefs'
+import { firstSighting } from '../../shared/events'
 import { clearConfettiSides, confettiSides } from '../lib/confetti'
 import { playDrop } from '../lib/drops'
 import { getState, useStore } from '../lib/store'
@@ -55,8 +56,8 @@ function itemFor(e: StreamEvent, s: Settings): Item | null {
     // 1 → light, 100+ → full
     return make('tips', money, Math.log10(Math.max(1, money)) / 2, symbolOf(e.amount))
   }
-  // Twitch's own events, and Twitch events an alert service relays; nothing from BMC
-  if (e.platform !== 'twitch' || e.type === 'donation' || e.source === 'buymeacoffee') return null
+  // Twitch's own events, and Twitch events an alert service relays; nothing from BMC or Fourthwall
+  if (e.platform !== 'twitch' || e.type === 'donation' || e.source === 'buymeacoffee' || e.source === 'fourthwall') return null
   if (e.type === 'follow') return make('follow', 1, 1)
   if (e.type === 'cheer' || e.type === 'bits') {
     const bits = bitsOf(e)
@@ -138,10 +139,7 @@ export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolea
     const now = Date.now()
     const settings = getState().settings!
     for (const e of events) {
-      if (seen.current.has(e.id)) continue
-      seen.current.add(e.id)
-      // the platform's version of one that already played
-      if (e.replaces && seen.current.has(e.replaces)) continue
+      if (!firstSighting(seen.current, e)) continue
       if (e.history || now - e.ts > FRESH_MS || !inEventsTab(settings, e)) continue
       const item = itemFor(e, settings)
       if (!item) continue

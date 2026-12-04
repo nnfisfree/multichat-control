@@ -17,15 +17,15 @@ const GROUP_HEAD: Record<CommandGroup, { label: string; icon: ReactNode }> = {
   speakerbot: { label: 'Speaker.bot', icon: <SpeakerbotLogo size={16} /> }
 }
 
-// What was typed, for Up / Down recall. Lives in memory only, so it's gone on the next launch,
-// and outside the component so it survives the composer remounting.
-const HISTORY_MAX = 100
+// Everything sent with Enter this session (messages and commands of any kind, worked or not), for
+// Up / Down recall. Lives in memory only, so it's gone on the next launch, and outside the
+// component so it survives the composer remounting. The cap only guards against a runaway session.
+const HISTORY_MAX = 1000
 const history: string[] = []
 function remember(body: string): void {
   if (!body) return
-  // a repeat moves to the newest spot instead of piling up
-  const i = history.lastIndexOf(body)
-  if (i !== -1) history.splice(i, 1)
+  // the same text sent twice in a row is one entry; anything else keeps its place in the order
+  if (history[history.length - 1] === body) return
   history.push(body)
   if (history.length > HISTORY_MAX) history.shift()
 }
@@ -161,11 +161,15 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
 
   const send = async (): Promise<void> => {
     const body = text.trim()
+    // remembered before anything can fail: a typo'd command or a message that couldn't go out is
+    // exactly what Up should bring back to fix
+    if (body && !busy) {
+      remember(body)
+      browse.current = null
+    }
     // app commands run locally and never reach a platform
     const command = findCommand(body)
     if (command) {
-      remember(body)
-      browse.current = null
       setText('')
       setPop(null)
       setNote(await command.run().then((t) => ({ ok: true, text: t }), (e) => ({ ok: false, text: String(e?.message ?? e) })))
@@ -180,8 +184,6 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
         setNote({ ok: false, text: sb.status !== 'connected' ? 'Streamer.bot is not connected. Turn it on in Settings → Connections.' : name ? `No Streamer.bot action called "${name}".` : 'Type the name of a Streamer.bot action after /sb.' })
         return
       }
-      remember(body)
-      browse.current = null
       setBusy(true)
       const r = await window.nnf.streamerbot.run(found.action.id, found.input).catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
       setBusy(false)
@@ -202,8 +204,6 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
         setNote({ ok: false, text: 'Type what Speaker.bot should say after /tts.' })
         return
       }
-      remember(body)
-      browse.current = null
       setBusy(true)
       const r = await ('control' in asked ? window.nnf.speakerbot.control(asked.control) : window.nnf.speakerbot.speak(asked.say))
         .catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
@@ -216,8 +216,6 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
     }
     // Twitch commands go through Helix no matter which tab is open
     if (isTwitchCommand(body)) {
-      remember(body)
-      browse.current = null
       setBusy(true)
       const r = await window.nnf.twitchCommand(body).catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
       setBusy(false)
@@ -233,8 +231,6 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
       return
     }
     if (!body || busy || !destinations.length) return
-    remember(body)
-    browse.current = null
     setBusy(true)
     const r = await window.nnf.send(destinations, body, replyTo ? { platform: replyTo.platform, messageId: replyTo.id } : undefined)
     setBusy(false)

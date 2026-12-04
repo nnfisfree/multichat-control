@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
-import { chatEventGroup, standaloneSource, subMonths } from '../../shared/events'
+import { chatEventGroup, firstSighting, standaloneSource, subMonths } from '../../shared/events'
 import type { EventFilter, StreamEvent } from '../../shared/types'
 import { getState, useStore } from '../lib/store'
 import { inEventsTab } from '../../shared/event-prefs'
@@ -97,10 +97,7 @@ export function EventPopups({ covered }: { covered: boolean }): JSX.Element | nu
       return
     }
     for (const e of events) {
-      if (seen.current.has(e.id)) continue
-      seen.current.add(e.id)
-      // the platform's version of one that already popped up
-      if (e.replaces && seen.current.has(e.replaces)) continue
+      if (!firstSighting(seen.current, e)) continue
       // a kind switched off for the Events tab (Settings > Chat > Platforms) doesn't pop up either
       if (!on || !popsUp(e, filter) || !inEventsTab(getState().settings!, e)) continue
       const key = groupKey(e)

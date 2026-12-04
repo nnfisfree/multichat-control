@@ -60,6 +60,8 @@ fn app_info(app: tauri::AppHandle) -> AppInfo {
 }
 
 fn main() {
+    // just updated: let the old copy finish closing first, or the one-copy rule closes this one
+    updater::wait_for_previous();
     // no WebView2 means no window at all, so say so and offer Microsoft's installer
     if !webview2::ensure() {
         return;
@@ -98,12 +100,22 @@ fn main() {
             placement::restore(&main);
             window::watch_close(&main);
             wobble::install(&main);
-            main.show()?;
-            placement::shown(&main);
+            // Shown only once the page has painted its first screen (see window.rs, app_ready and
+            // app_painted), so it never sits there white or empty at launch. If the page never
+            // gets there, the window comes up anyway after a few seconds.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(4));
+                window::first_show(&handle);
+                std::thread::sleep(std::time::Duration::from_millis(800));
+                window::reveal(&handle);
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
+            window::app_ready,
+            window::app_painted,
             storage::file_read,
             storage::file_write,
             storage::file_append,

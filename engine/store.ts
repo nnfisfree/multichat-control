@@ -20,7 +20,14 @@ export const store = {
 export async function loadStore(): Promise<void> {
   try {
     const text = await core.readFile('settings.json')
-    if (!text) return
+    if (!text) {
+      // The file only appears once a setting changes. Saved events without it mean someone from before
+      // 0.7.0 who never changed anything: they've been looking at Catppuccin (the default from 0.5.0
+      // to 0.6.5), so they keep it. Writing the file now settles this once, either way.
+      if (await core.readFile('events.json').catch(() => null)) store.settings = { ...DEFAULT_SETTINGS, theme: 'catppuccin' }
+      store.saveSettings({})
+      return
+    }
     const saved = JSON.parse(text)
     // Migration for files from before obsSetUp existed: count OBS as set up if it was ever enabled
     // (it used to default to off) or given a custom port.

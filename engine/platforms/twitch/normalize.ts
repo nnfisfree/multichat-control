@@ -147,6 +147,17 @@ export function hypeTrain(e: any): HypeTrain {
 }
 
 /** One EventSub notification -> StreamEvent. `manageable` = reward ids this app is allowed to fulfil. */
+/**
+ * A custom Power-up's name and Bits cost. Twitch doesn't document where this event keeps them, so
+ * this checks the likely spots, in one place for the event and the Bits pairing alike.
+ */
+export function customPowerUp(e: any): { name?: string; bits?: number } {
+  const p = e.custom_power_up ?? e.power_up ?? e.reward ?? {}
+  const name = p.title ?? p.name ?? e.title ?? e.custom_power_up_title ?? e.power_up_title
+  const bits = Number(p.bits ?? p.cost ?? e.bits)
+  return { name: name || undefined, bits: Number.isFinite(bits) && bits > 0 ? bits : undefined }
+}
+
 export function eventFromSub(type: string, id: string, e: any, manageable: ReadonlySet<string>): StreamEvent | null {
   const mk = (partial: Parameters<typeof event>[1]): StreamEvent => event(id, partial)
   switch (type) {
@@ -176,21 +187,18 @@ export function eventFromSub(type: string, id: string, e: any, manageable: Reado
       })
     }
     case 'channel.custom_power_up_redemption.add': {
-      // the docs don't say where the name lives, so try every likely spot
-      const p = e.custom_power_up ?? e.power_up ?? e.reward ?? {}
-      const name = p.title ?? p.name ?? e.title ?? e.custom_power_up_title ?? e.power_up_title
-      const bits = p.bits ?? p.cost ?? e.bits
+      const { name, bits } = customPowerUp(e)
       if (!name) log('twitch', `custom Power-up without a name: ${JSON.stringify(e).slice(0, 600)}`)
-      return mk({ type: 'powerup', actor: e.user_name, text: 'used', subject: name ?? 'a custom Power-up', amount: bits != null ? `${bits} bits` : undefined, message: e.user_input || e.message?.text || undefined, details: name ? { 'Power-up': name } : {} })
+      return mk({ type: 'powerup', actor: e.user_name, text: 'used', subject: name ?? 'a custom Power-up', amount: bits != null ? `${bits} bits` : undefined, bits, message: e.user_input || e.message?.text || undefined, details: name ? { 'Power-up': name } : {} })
     }
     case 'channel.bits.use': {
       if (e.type === 'power_up') {
         const name = POWER_UP[e.power_up?.type] ?? e.power_up?.type ?? 'a Power-up'
         // these two modify a chat message, which already shows up in chat
         const onMessage = e.power_up?.type === 'message_effect' || e.power_up?.type === 'gigantify_an_emote'
-        return mk({ type: 'powerup', noChat: onMessage, actor: e.user_name, text: 'used', subject: name, amount: `${e.bits} bits`, message: e.message?.text || undefined })
+        return mk({ type: 'powerup', noChat: onMessage, actor: e.user_name, text: 'used', subject: name, amount: `${e.bits} bits`, bits: Number(e.bits) || undefined, message: e.message?.text || undefined })
       }
-      return mk({ type: 'cheer', noChat: true, actor: e.user_name, text: 'cheered', amount: `${e.bits} bits`, message: e.message?.text || undefined })
+      return mk({ type: 'cheer', noChat: true, actor: e.user_name, text: 'cheered', amount: `${e.bits} bits`, bits: Number(e.bits) || undefined, message: e.message?.text || undefined })
     }
     case 'channel.raid':
       return mk({ type: 'raid', big: true, actor: e.from_broadcaster_user_name, text: `started a raid on channel ${e.to_broadcaster_user_name}`, amount: String(e.viewers) })

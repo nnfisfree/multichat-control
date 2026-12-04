@@ -5,8 +5,11 @@ import { connected, useStore } from '../lib/store'
 // Poll interval per platform. YouTube's daily quota is tiny, so it gets asked less.
 const EVERY: Record<Platform, number> = { twitch: 60000, youtube: 5 * 60000, kick: 60000, tiktok: 5 * 60000 }
 
+// 1.2M / 4.4K: one decimal below ten of the unit, none above
+const compact = (n: number, unit: number, suffix: string): string => `${(n / unit).toFixed(n < 10 * unit ? 1 : 0).replace(/\.0$/, '')}${suffix}`
+
 // 4,343 below a million, 1.2M above
-export const formatCount = (n: number): string => (n < 1_000_000 ? n.toLocaleString('en-US') : `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0).replace(/\.0$/, '')}M`)
+export const formatCount = (n: number): string => (n < 1_000_000 ? n.toLocaleString('en-US') : compact(n, 1_000_000, 'M'))
 
 export const Heart = (): JSX.Element => (
   <svg className="stat-icon heart" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.4 10.6 20C5.400 15.400 2 12.300 2 8.500 2 5.400 4.400 3 7.500 3c1.700 0 3.400.8 4.500 2.100C13.100 3.800 14.800 3 16.500 3 19.600 3 22 5.400 22 8.500c0 3.800-3.400 6.900-8.600 11.500L12 21.400z" /></svg>
@@ -29,7 +32,7 @@ export interface ChannelNumbers {
 
 // 312, 4.4K, 1.2M: short enough for the dock pill
 export const shortCount = (n: number): string =>
-  n < 1000 ? String(n) : n < 1_000_000 ? `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, '')}K` : `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0).replace(/\.0$/, '')}M`
+  n < 1000 ? String(n) : n < 1_000_000 ? compact(n, 1000, 'K') : compact(n, 1_000_000, 'M')
 
 const numbers = (p: Platform, s: ChannelStats): ChannelNumbers | null => {
   const follow = p === 'youtube' ? s.subscribers : s.followers

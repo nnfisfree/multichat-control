@@ -47,7 +47,7 @@ function toEvent(a: any, fallback: Platform): StreamEvent | null {
     case 'communityGiftPurchase':
       return { ...base, type: 'gift', big: amount >= 5, actor: text(d.sender) ?? who, text: `gifted ${amount || 'some'} subs to the community`, amount: tier(d.tier) }
     case 'cheer':
-      return { ...base, type: 'cheer', actor: who, text: 'cheered', amount: `${amount} bits` }
+      return { ...base, type: 'cheer', actor: who, text: 'cheered', amount: `${amount} bits`, bits: amount || undefined }
     case 'raid':
       return { ...base, type: 'raid', big: true, actor: who, text: 'raided the channel', amount: `${amount} viewers` }
     case 'host':

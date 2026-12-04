@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { PLATFORM_LABEL, STREAM_APPS, type ObsStats } from '../../shared/types'
-import { useStore } from '../lib/store'
+import { PLATFORM_LABEL, PLATFORMS, STREAM_APPS, type ObsStats } from '../../shared/types'
+import { connected, useStore } from '../lib/store'
 import { PlatformIcon, StreamAppLogo } from './Icons'
-import { formatCount, Heart, shortCount, Star, useChannelStats, type ChannelNumbers } from './ChannelStats'
+import { formatCount, Heart, shortCount, Star, useChannelStats, type ChannelNumbers } from './ChannelNumbers'
 import { ObsGraph, recordObsSample } from './ObsGraph'
 
 /** Ticks every second while we're live or recording. */
@@ -197,8 +197,8 @@ function ChannelRows({ list }: { list: ChannelNumbers[] }): JSX.Element {
 /** LIVE / RECONNECTING with the running time. */
 function LiveState({ s, now }: { s: ObsStats; now: number }): JSX.Element {
   return (
-    <span className={s.stream.reconnecting ? 'obs-state bad' : 'obs-state live'}>
-      <span className="obs-dot" /> {s.stream.reconnecting ? 'RECONNECTING' : 'LIVE'}{s.stream.durationKnown === false ? '' : ` ${clock(running(s.stream.durationMs, s.at, now))}`}
+    <span className={s.stream.reconnecting ? 'dock-state bad' : 'dock-state live'}>
+      <span className="dock-dot" /> {s.stream.reconnecting ? 'RECONNECTING' : 'LIVE'}{s.stream.durationKnown === false ? '' : ` ${clock(running(s.stream.durationMs, s.at, now))}`}
     </span>
   )
 }
@@ -215,13 +215,13 @@ function AppSummary({ s, now }: { s: ObsStats; now: number }): JSX.Element {
         <b>{appName(s)}</b>
         <span className="dock-app-state">
           {live ? <LiveState s={s} now={now} /> : <span className="dock-muted">Connected, not live</span>}
-          {s.record.active && <span className="obs-state rec"><span className="obs-dot" /> REC</span>}
+          {s.record.active && <span className="dock-state rec"><span className="dock-dot" /> REC</span>}
         </span>
       </div>
       {full && (
         <div className="dock-grid">
           <div><small>Bitrate</small><b>{live ? mbps(s.stream.kbps) : '–'}</b></div>
-          <div><small>Dropped</small><b className={`obs-item ${live ? dropTone(s) : ''}`}>{live ? dropText(s) : '–'}</b></div>
+          <div><small>Dropped</small><b className={`dock-drop ${live ? dropTone(s) : ''}`}>{live ? dropText(s) : '–'}</b></div>
           <div><small>FPS</small><b>{Math.round(s.fps)}</b></div>
           <div><small>CPU</small><b>{s.cpu.toFixed(1)}%</b></div>
         </div>
@@ -244,6 +244,9 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   const demo = useStore((s) => !!s.boot?.demo)
   const app = useStore((s) => s.settings?.streamApp ?? 'obs')
   const showStats = useStore((s) => s.settings?.showStats ?? true)
+  // the logos follow the connections; "Show Channel Stats" only turns the numbers off
+  const statuses = useStore((s) => s.statuses)
+  const platforms = PLATFORMS.filter((p) => connected(statuses, p))
   const channels = useChannelStats(showStats)
   const [open, setOpen] = useState(false)
   // the app icon plays its animation when the stream goes live (not when we join one already live)
@@ -281,10 +284,15 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   }, [open])
 
   const appShown = (enabled || demo) && obs.status !== 'off'
-  if (!appShown && !channels.length) return null
+  if (!appShown && !platforms.length) return null
   const s = appShown && obs.status === 'connected' ? obs.stats : undefined
   const problem = appShown && !s && obs.status === 'error'
   const live = !!s?.stream.active
+  // before the streaming app connects: a problem belongs to the chosen app, so it keeps that app's
+  // logo; while waiting, the logos take turns
+  const notYetLogo = (size: number): JSX.Element => (problem ? <StreamAppLogo app={app} size={size} /> : <WaitingLogos />)
+  const notYetText = obs.detail ?? `Waiting for ${STREAM_APPS[app]}`
+  const numbersOf = (p: (typeof platforms)[number]): ChannelNumbers | undefined => channels.find((n) => n.platform === p)
 
   const hover = (on: boolean): void => {
     if (peekTimer.current) clearTimeout(peekTimer.current)
@@ -311,19 +319,18 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
     appPart = (
       <>
         <span className={`app-logo app-${s.app}${live ? ' on-air' : ''}${launch ? ' launch' : ''}`} aria-hidden="true"><StreamAppLogo app={s.app} size={14} /></span>
-        {live ? <LiveState s={s} now={now} /> : <span className="obs-dot ready" />}
-        {s.record.active && <span className="obs-state rec"><span className="obs-dot" /> REC</span>}
+        {live ? <LiveState s={s} now={now} /> : <span className="dock-dot ready" />}
+        {s.record.active && <span className="dock-state rec"><span className="dock-dot" /> REC</span>}
         {/* frames dropping is the one number worth seeing without hovering */}
-        {live && s.app !== 'meld' && dropTone(s) && <span className={`obs-item ${dropTone(s)}`}>{dropText(s)} dropped</span>}
+        {live && s.app !== 'meld' && dropTone(s) && <span className={`dock-drop ${dropTone(s)}`}>{dropText(s)} dropped</span>}
       </>
     )
   } else if (appShown) {
-    // a problem belongs to the chosen app, so it keeps that app's logo; while waiting, the logos take turns
-    appPart = <>{problem ? <StreamAppLogo app={app} size={13} /> : <WaitingLogos />}<span className="obs-dot" /></>
+    appPart = <>{notYetLogo(13)}<span className="dock-dot" /></>
   }
   const appText = s
     ? `${appName(s)}: ${live ? (s.stream.reconnecting ? 'reconnecting' : 'live') : 'connected, not live'}${s.record.active ? ', recording' : ''}`
-    : appShown ? (obs.detail ?? `Waiting for ${STREAM_APPS[app]}`) : ''
+    : appShown ? notYetText : ''
   const channelText = (n: ChannelNumbers): string => [
     n.follow !== undefined && `${n.follow.toLocaleString('en-US')} ${n.platform === 'youtube' ? 'subscribers' : 'followers'}`,
     n.sub !== undefined && `${n.sub.toLocaleString('en-US')} subscribers`
@@ -331,18 +338,21 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   const label = [appText, ...channels.map((n) => `${PLATFORM_LABEL[n.platform]}: ${channelText(n)}`)].filter(Boolean).join('. ')
 
   return (
-    <div className="obs dock" ref={box} onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}>
+    <div className="dock" ref={box} onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}>
       <button className={`dock-pill${s ? '' : appShown ? ' muted' : ''}${problem ? ' bad' : ''}`} aria-expanded={open} aria-label={label}
         onClick={click} onFocus={() => hover(true)} onBlur={() => hover(false)}>
         {appPart}
-        {appPart && channels.length > 0 && <span className="dock-sep" />}
-        {channels.map((n) => (
-          <span key={n.platform} className={`dock-logo ${n.platform}`}>
-            <PlatformIcon platform={n.platform} size={13} />
-            {/* no streaming app: there's room for the follower counts themselves */}
-            {!appShown && n.follow !== undefined && <b>{shortCount(n.follow)}</b>}
-          </span>
-        ))}
+        {appPart && platforms.length > 0 && <span className="dock-sep" />}
+        {platforms.map((p) => {
+          const follow = numbersOf(p)?.follow
+          return (
+            <span key={p} className={`dock-logo ${p}`}>
+              <PlatformIcon platform={p} size={13} />
+              {/* no streaming app: there's room for the follower counts themselves */}
+              {!appShown && follow !== undefined && <b>{shortCount(follow)}</b>}
+            </span>
+          )
+        })}
       </button>
       {open && s ? <Details s={s} now={now} /> : peek && (
         <div className="popover dock-card" role="dialog" aria-label="Stream status">
@@ -352,8 +362,8 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
             <section className="dock-section">
               <h4>Streaming app</h4>
               <div className="dock-app">
-                {problem ? <StreamAppLogo app={app} size={14} /> : <WaitingLogos />}
-                <span className={problem ? 'dock-problem' : 'dock-muted'}>{obs.detail ?? `Waiting for ${STREAM_APPS[app]}…`}</span>
+                {notYetLogo(14)}
+                <span className={problem ? 'dock-problem' : 'dock-muted'}>{notYetText}{obs.detail ? '' : '…'}</span>
               </div>
               <p className="dock-hint">Click to open the streaming app settings</p>
             </section>

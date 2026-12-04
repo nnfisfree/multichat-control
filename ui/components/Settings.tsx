@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX, type MouseEvent, type ReactNode } from 'react'
 import { ALERT_SOURCE_LABEL, BMC_TOKEN_URL, EULER_KEY_URL, PLATFORM_LABEL, type CloseAction, type IntegrationState, type Platform, STREAM_APPS, type StreamApp } from '../../shared/types'
-import { BmcLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
+import { BmcLogo, FourthwallLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
 import { setSecrets, updateSettings, useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 import { About } from './About'
@@ -9,7 +9,7 @@ import { ChatSettings, EVENT_TARGETS, EventsSettings } from './ChatSettings'
 import { changedCount, searchSettings, type Category } from './settingsSearch'
 import { Row, Toggle } from './SettingsParts'
 import { statusText } from './Tabs'
-import { SKINS, skinById } from '../styles/skins'
+import { EFFECT_MOTION, SKINS, skinById } from '../styles/skins'
 
 /** Platforms with a real login. TikTok is read by username instead, see TikTokAccount. */
 type LoginPlatform = Exclude<Platform, 'tiktok'>
@@ -239,6 +239,64 @@ function AlertsPicker(): JSX.Element {
       )}
       {st?.detail && <div className={st.status === 'error' || st.status === 'needs-login' ? 'notice bad' : 'notice'} role="status">{st.detail}</div>}
       {err && err !== st?.detail && <div className="notice bad" role="alert">{err}</div>}
+    </article>
+  )
+}
+
+/**
+ * What Fourthwall brings and what it needs, in full: open before logging in (so nobody is surprised
+ * by what the login does or by gift events needing a webhook), folded away afterwards.
+ */
+function FourthwallHelp(): JSX.Element {
+  return (
+    <ul className="fw-help-list">
+      <li><b>Merch orders</b> show up in chat and Recent events a few seconds after someone buys, with a small picture of what they bought (in the colour they picked), its name, colour and size. Orders with several items list the first three, then the rest by name.</li>
+      <li><b>Also included, with nothing to set up:</b> donations, order updates (in production, shipped, delivered, cancelled), memberships (new members, tier changes, memberships ending), newsletter sign-ups, new and changed products, and the thank-yous you send.</li>
+      <li><b>Gift purchases and gift draws</b> (Twitch gifting) are the exception: Fourthwall only shares them through a webhook. They show up here if your shop has a webhook that includes them, for example the one Streamer.bot uses. To add or change one: Fourthwall &gt; Settings &gt; For developers &gt; Webhooks, and tick Gift purchase, Gift draw started and Gift draw ended. The same webhook page also has a test button, whose test events show up here as TEST alerts. The app never creates, changes or removes webhooks.</li>
+      <li><b>How the login works:</b> Log in opens Fourthwall in a window of this app. Sign in to your shop as its owner. The app takes your shop's API login from Settings &gt; For developers (and creates one there if your shop doesn't have one yet, which only the owner can do), then the window closes by itself. Nothing else in your shop changes, and an API login that other tools already use stays exactly as it is.</li>
+      <li><b>Your data stays yours:</b> the API login is stored encrypted on this PC and only ever sent to Fourthwall. Buyers' emails, real names and addresses are never shown, only the name they chose at checkout, or "Someone". The first login lists only the last 30 days, so older orders don't flood your chat.</li>
+    </ul>
+  )
+}
+
+/**
+ * Fourthwall logs in like StreamElements and Streamlabs: the streamer signs in to their own shop's
+ * dashboard in an app window, which closes by itself once the shop's API login is saved.
+ */
+function FourthwallRow(): JSX.Element {
+  const st = useStore((s) => s.integrations.fourthwall)
+  const demo = useStore((s) => !!s.boot?.demo)
+  const [err, setErr] = useState('')
+  const act = (fn: () => Promise<unknown>) => () => {
+    setErr('')
+    fn().catch((e) => {
+      const text = String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+      if (!/cancelled/i.test(text)) setErr(text)
+    })
+  }
+  const live = st?.status === 'connected' || st?.status === 'reconnecting' || st?.status === 'connecting' || st?.status === 'error'
+  const status = !st || st.status === 'off' || st.status === 'needs-login' ? 'Not connected' : ALERT_STATUS[st.status]
+  return (
+    <article className="account fourthwall" id="fourthwall-settings">
+      <header>
+        <span className="pf"><FourthwallLogo size={18} /></span>
+        <h3>Fourthwall</h3>
+        <span className="state">{st?.account && st.status === 'connected' ? `${st.account} · ` : ''}{status}</span>
+        <div className="row-btns">
+          {live && <button className="btn ghost sm" onClick={act(() => window.nnf.alerts.reconnect('fourthwall'))}>Reconnect</button>}
+          {live
+            ? <button className="btn ghost sm" onClick={act(() => window.nnf.alerts.logout('fourthwall'))}>Log out</button>
+            : <button className="btn sm" disabled={demo || st?.status === 'authorizing'} title={demo ? 'Not available in demo mode' : undefined} onClick={act(() => window.nnf.alerts.login('fourthwall'))}>Log in</button>}
+        </div>
+      </header>
+      {st?.status === 'authorizing' && (
+        <div className="notice" role="status">Log in to your own Fourthwall account in the window that just opened. It closes by itself once your shop is connected.</div>
+      )}
+      {st?.detail && <div className={st.status === 'error' || st.status === 'needs-login' ? 'notice bad' : 'notice'} role="status">{st.detail}</div>}
+      {err && err !== st?.detail && <div className="notice bad" role="alert">{err}</div>}
+      {live
+        ? <details className="fw-help"><summary>How Fourthwall works in the app</summary><FourthwallHelp /></details>
+        : <div className="fw-help open"><FourthwallHelp /></div>}
     </article>
   )
 }
@@ -989,6 +1047,9 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                   <Section title="Buy Me a Coffee" desc="Tips, memberships (with every month they've supported you) and shop sales, live in chat and in Recent events. Works next to the service above.">
                     <BmcRow />
                   </Section>
+                  <Section id="fourthwall-section" title="Fourthwall" desc="Your Fourthwall shop, live in chat and in Recent events: merch orders with a picture of what was bought, and everything else your shop does. Works next to the service above.">
+                    <FourthwallRow />
+                  </Section>
                   <Section title="Streaming app" desc="See your stream's health at a glance, from OBS Studio, Streamlabs Desktop or Meld Studio">
                     <ObsSettings />
                   </Section>
@@ -1004,7 +1065,7 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                   <Section id="skins-settings" title="Skins" desc="Change the colours of the whole app. The glowing window edge stays the same in every skin.">
                     <SkinPicker />
                     {skinById(s.theme).effects && (
-                      <Row title="Animate Skin" desc="Snow falls and the lights twinkle, or the clouds drift past the moon. They pause while the app is minimized or not in focus. Off keeps the decorations still.">
+                      <Row title="Animate Skin" desc={`${EFFECT_MOTION[skinById(s.theme).effects!]} Everything pauses while the app is minimized or not in focus. Off keeps the decorations still.`}>
                         <Toggle label="Animate skin" on={s.skinEffects ?? true} onChange={(v) => void updateSettings({ skinEffects: v })} />
                       </Row>
                     )}

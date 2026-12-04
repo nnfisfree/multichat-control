@@ -14,7 +14,7 @@ import { runTwitchCommand } from './commands'
 import { buildEmoteList, fetchOwners, smallAvatar } from './emotes'
 import { EventSub } from './eventsub'
 import { heldMessage, heldRowId, heldStatus, suspiciousFlag, suspiciousMessage } from './moderation'
-import { chatMessage, eventFromSub, hypeTrain, notification, type CheerMap } from './normalize'
+import { chatMessage, customPowerUp, eventFromSub, hypeTrain, notification, type CheerMap } from './normalize'
 
 const HELIX = 'https://api.twitch.tv/helix'
 // Scopes for AutoMod holds and suspicious-user warnings. Older logins won't have them.
@@ -24,6 +24,22 @@ const SUSPICIOUS_WAIT_MS = 3000
 // A custom Power-up also sends a Bits event, ~100-200 ms after the Power-up event. How long a Bits
 // event waits for its Power-up (in case they ever come the other way round) before it counts as a cheer.
 const POWER_UP_PAIR_MS = 1500
+// How long a custom Power-up waits for its Bits event. With a known cost only the same amount pairs,
+// so it can wait; without one any amount would, so it only gets the same short window as above.
+const POWER_UP_WAIT_MS = 10_000
+
+/**
+ * Drops the entries `keep` rejects from `key`'s list, takes out the first one `pick` accepts (if
+ * given) and returns it. An emptied list leaves the map.
+ */
+function takeFrom<T>(map: Map<string, T[]>, key: string, keep: (x: T) => boolean, pick?: (x: T) => boolean): T | undefined {
+  const list = (map.get(key) ?? []).filter(keep)
+  const i = pick ? list.findIndex(pick) : -1
+  const taken = i >= 0 ? list.splice(i, 1)[0] : undefined
+  if (list.length) map.set(key, list)
+  else map.delete(key)
+  return taken
+}
 // Twitch wants apps to validate tokens hourly; a bit under an hour to be safe.
 const CHECK_MS = 55 * 60 * 1000
 
@@ -536,16 +552,15 @@ export class TwitchConnector implements Connector {
         break
       case 'channel.custom_power_up_redemption.add': {
         // this is the event to show; its Bits event (normally right behind it) gets dropped
-        const p = e.custom_power_up ?? e.power_up ?? e.reward ?? {}
-        const raw = Number(p.bits ?? p.cost ?? e.bits)
-        const bits = Number.isFinite(raw) ? raw : undefined
-        const held = this.heldBits.get(e.user_id) ?? []
-        const i = held.findIndex((h) => bits == null || h.bits === bits)
-        if (i >= 0) {
-          clearTimeout(held[i].timer)
-          held.splice(i, 1)
-          if (!held.length) this.heldBits.delete(e.user_id)
-        } else this.customPowerUps.set(e.user_id, [...(this.customPowerUps.get(e.user_id) ?? []), { bits, at: Date.now() }])
+        const user = String(e.user_id ?? '')
+        const { bits } = customPowerUp(e)
+        // held Bits events are at most POWER_UP_PAIR_MS old, so without a cost the oldest one pairs
+        const held = takeFrom(this.heldBits, user, () => true, (h) => bits == null || h.bits === bits)
+        if (held) {
+          clearTimeout(held.timer)
+          // the Bits event knows what it cost, which the services' copy of it gets matched on
+          if (bits == null) e = { ...e, bits: held.bits }
+        } else this.customPowerUps.set(user, [...(this.customPowerUps.get(user) ?? []), { bits, at: Date.now() }])
         break
       }
       case 'automod.message.hold':
@@ -612,16 +627,10 @@ export class TwitchConnector implements Connector {
     }
     const now = Date.now()
     const bits = Number(e.bits)
-    const used = (this.customPowerUps.get(user) ?? []).filter((u) => now - u.at < 10_000)
-    const i = used.findIndex((u) => u.bits == null || u.bits === bits)
-    if (i >= 0) used.splice(i, 1)
-    if (used.length) this.customPowerUps.set(user, used)
-    else this.customPowerUps.delete(user)
-    if (i >= 0) return
+    const fresh = (u: { bits?: number; at: number }): boolean => now - u.at < (u.bits == null ? POWER_UP_PAIR_MS : POWER_UP_WAIT_MS)
+    if (takeFrom(this.customPowerUps, user, fresh, (u) => u.bits == null || u.bits === bits)) return
     const timer = setTimeout(() => {
-      const left = (this.heldBits.get(user) ?? []).filter((h) => h.timer !== timer)
-      if (left.length) this.heldBits.set(user, left)
-      else this.heldBits.delete(user)
+      takeFrom(this.heldBits, user, (h) => h.timer !== timer)
       const ev = eventFromSub('channel.bits.use', id, e, this.manageable)
       if (ev) this.ctx.event(ev)
     }, POWER_UP_PAIR_MS)
