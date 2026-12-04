@@ -99,6 +99,8 @@ export function EventPopups({ covered }: { covered: boolean }): JSX.Element | nu
     for (const e of events) {
       if (seen.current.has(e.id)) continue
       seen.current.add(e.id)
+      // the platform's version of one that already popped up
+      if (e.replaces && seen.current.has(e.replaces)) continue
       // a kind switched off for the Events tab (Settings > Chat > Platforms) doesn't pop up either
       if (!on || !popsUp(e, filter) || !inEventsTab(getState().settings!, e)) continue
       const key = groupKey(e)

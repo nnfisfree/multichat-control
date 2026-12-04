@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type JSX, type KeyboardEvent, type ReactNo
 import { PLATFORMS, PLATFORM_LABEL, READ_ONLY, type ChatMessage, type Platform, type SendResult, type UserEntry } from '../../shared/types'
 import { composerPlaceholder, plainText } from '../../shared/parts'
 import { allCommands, COMMAND_GROUPS, findCommand, findSbAction, isSbCommand, isSpCommand, isTwitchCommand, matchCommands, parseSp, SB_PREFIX, type CommandGroup, type CommandInfo } from '../lib/commands'
-import { ObsStrip } from './ObsStrip'
+import { StatusDock } from './StatusDock'
 import { Clock } from './Clock'
 import { SupportIcons } from './SupportPill'
 import { AppLogo, Icon, PlatformIcon, SpeakerbotLogo, StreamerbotLogo } from './Icons'
@@ -65,7 +65,6 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
   const sp = useStore((s) => s.speakerbot)
   const spEnabled = useStore((s) => s.settings!.spEnabled)
   const showClock = useStore((s) => s.settings!.showClock)
-  const obsOn = useStore((s) => (s.settings!.obsEnabled || !!s.boot?.demo) && s.obs.status !== 'off')
   // Row under the message box: support pill on the left, OBS stats in the middle, clock on the right.
   // The support pill is always there, so the row always shows.
 
@@ -396,7 +395,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
       </div>
       <div className="clock-row">
         <span className="support-cell"><SupportIcons /></span>
-        <span className="stats-cell">{obsOn && <ObsStrip onFix={onObsSettings} />}</span>
+        <span className="stats-cell"><StatusDock onFix={onObsSettings} /></span>
         <span className="clock-cell">{showClock && <Clock />}</span>
       </div>
       {mentionOpen && suggestions.length > 0 && (

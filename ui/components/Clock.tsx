@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties, type JSX } from 'react'
+import { useEffect, useId, useRef, useState, type JSX } from 'react'
 
 const two = (n: number): string => String(n).padStart(2, '0')
 
@@ -27,37 +27,48 @@ function useNow(): Date {
 }
 
 /**
- * A tiny smartwatch-style clock: a gradient ring in the skin's colours fills up smoothly over each
- * minute with a glowing dot at its head, and two slim hands show the real hour and minute. The ring is
- * one CSS animation kept in step with the PC clock through its (negative) delay, so it sweeps smoothly
- * instead of jumping once a second. The hand angles count up from local seconds since 1970 instead of
- * wrapping at 360, so they never spin backwards at the top. The icon sits in a fixed box and only
- * things inside the SVG move, so the time next to it never shifts.
+ * Braille minute, after npm's terminal spinner: one braille cell (2 columns x 4 rows of dots, drawn
+ * as SVG so it's crisp in every font) whose 8 dots light up one by one around the cell over each
+ * minute, one every 7.5 s. The next dot to light pulses softly. Resets at :00. The icon sits in a
+ * fixed box, so nothing it does moves the time beside it.
  */
-const RING = 2 * Math.PI * 9.5
+// dot centres, clockwise round the cell from the top-left: the order they light up in
+const DOTS: [number, number][] = [[4, 2.5], [11, 2.5], [11, 8.1], [11, 13.7], [11, 19.3], [4, 19.3], [4, 13.7], [4, 8.1]]
 
-function ClockFace({ now }: { now: Date }): JSX.Element {
+function BrailleMinute({ now }: { now: Date }): JSX.Element {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
-  const sec = Math.floor(now.getTime() / 1000) - now.getTimezoneOffset() * 60
-  const turn = (deg: number): CSSProperties => ({ transform: `rotate(${deg}deg)` })
-  const sweep = { animationDelay: `${-(now.getSeconds() + now.getMilliseconds() / 1000)}s` } as CSSProperties
+  const lit = Math.floor(now.getSeconds() / 7.5)
   return (
     <span className="clock-icon" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24">
+      <svg width="12" height="17" viewBox="0 0 15 22">
         <defs>
-          <linearGradient id={`${id}ring`} x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={`${id}dot`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" style={{ stopColor: 'var(--blue-2)' }} />
             <stop offset="1" style={{ stopColor: 'var(--purple-2)' }} />
           </linearGradient>
         </defs>
-        <circle className="clock-track" cx="12" cy="12" r="9.5" />
-        <circle className="clock-ring" cx="12" cy="12" r="9.5" stroke={`url(#${id}ring)`}
-          strokeDasharray={RING} style={{ ...sweep, ['--ring' as string]: RING } as CSSProperties} />
-        <g className="clock-head" style={sweep}><circle cx="12" cy="2.5" r="1.9" /></g>
-        <line className="clock-hand hour" x1="12" y1="12" x2="12" y2="8" style={turn(sec / 120)} />
-        <line className="clock-hand min" x1="12" y1="12" x2="12" y2="5.6" style={turn(sec / 10)} />
-        <circle className="clock-pin" cx="12" cy="12" r="1.6" />
+        {DOTS.map(([cx, cy], i) => (
+          <circle key={i} className={i < lit ? 'on' : i === lit ? 'next' : undefined} cx={cx} cy={cy} r="2.4" fill={`url(#${id}dot)`} />
+        ))}
       </svg>
+    </span>
+  )
+}
+
+/**
+ * hh:mm:ss where each digit that changes rolls up into place, like an odometer. A digit's key is its
+ * value, so React mounts a new span only for the digits that changed, and only those get the roll
+ * class. Nothing rolls on the first paint.
+ */
+function RollingTime({ text }: { text: string }): JSX.Element {
+  const prev = useRef('')
+  const before = prev.current
+  useEffect(() => { prev.current = text }, [text])
+  return (
+    <span className="clock-time">
+      {text.split('').map((c, i) => (c === ':'
+        ? <span key={i} className="clock-colon">:</span>
+        : <span key={i} className="clock-digit"><span key={c} className={before && before[i] !== c ? 'roll' : undefined}>{c}</span></span>))}
     </span>
   )
 }
@@ -67,8 +78,8 @@ export function Clock(): JSX.Element {
   const now = useNow()
   return (
     <div className="clock" tabIndex={0} aria-label={`${time(now)} ${half(now)}, ${date(now)}`}>
-      <ClockFace now={now} />
-      <span className="clock-time">{time(now)}</span>
+      <BrailleMinute now={now} />
+      <RollingTime text={time(now)} />
       <span className="clock-half">{half(now)}</span>
       <span className="clock-date" role="tooltip">{date(now)}</span>
     </div>

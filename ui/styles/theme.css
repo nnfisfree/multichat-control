@@ -64,6 +64,8 @@ h2, h3 { margin: 0; }
   animation: edge-comet 7s linear infinite; will-change: transform; }
 @keyframes edge-comet { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #root { background: var(--edge); } .edge-comet { display: none; } }
+/* Settings > Window > Light Around the Window turned off */
+.no-edge-light #root { background: var(--edge); }
 .app {
   height: 100%;
   position: relative;
@@ -599,37 +601,30 @@ dd { margin: 0; overflow-wrap: anywhere; }
 /* Follower/sub pills, centred in the title bar. Colours follow the skin; the heart and star keep
    their own. */
 /* pills that don't fit wrap onto a hidden second line, so you only ever see whole pills */
-.stats-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px; height: 22px; min-width: 0; overflow: hidden; }
-.stat-pill { display: inline-flex; align-items: center; gap: 7px; height: 22px; padding: 0 10px 0 7px; border-radius: 999px; font: 600 12px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: var(--text); background: rgba(var(--purple-rgb), 0.12); white-space: nowrap; cursor: default; transition: background 0.2s; }
-.stat-pill:hover { background: rgba(var(--purple-rgb), 0.22); }
 .stat b { font-weight: 600; }
-.stat-logo { display: grid; place-items: center; width: 14px; height: 14px; }
-.stat-pill.twitch .stat-logo { color: #a970ff; }
-.stat-pill.youtube .stat-logo { color: #ff3b3b; }
-.stat-pill.kick .stat-logo { color: #53fc18; }
-.stat-pill.tiktok .stat-logo { color: #25f4ee; }
 .stat { display: inline-flex; align-items: center; gap: 3px; }
 .stat-icon.star { color: #ffc83d; }
 .stat-icon.heart { color: #ff4d6d; }
 .clock { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: var(--text); background: rgba(var(--purple-rgb), 0.12); cursor: default; outline: none; transition: background 0.2s; }
 .clock:hover, .clock:focus-visible { background: rgba(var(--purple-rgb), 0.22); }
-/* the little smartwatch clock: a gradient ring filling over each minute with a glowing head, two slim
-   hands. Fixed 16px box, contained, so nothing it does can move the time beside it. */
-.clock-icon { flex: none; display: block; width: 16px; height: 16px; contain: size layout; }
+/* Braille minute (npm's spinner dots): 8 dots light up round the cell over each minute, the next one
+   pulses. Fixed box, contained, so nothing it does can move the time beside it. */
+.clock-icon { flex: none; display: block; width: 12px; height: 17px; contain: size layout; }
 .clock-icon svg { display: block; overflow: visible; }
-.clock-track { fill: rgba(var(--purple-rgb), 0.18); stroke: var(--text); stroke-opacity: 0.14; stroke-width: 2.4; }
-.clock-ring { fill: none; stroke-width: 2.4; stroke-linecap: round; transform-origin: 12px 12px; transform: rotate(-90deg); animation: clock-sweep 60s linear infinite; }
-.clock-head { transform-origin: 12px 12px; animation: clock-orbit 60s linear infinite; }
-.clock-head circle { fill: #fff; filter: drop-shadow(0 0 1.6px var(--blue-2)) drop-shadow(0 0 3px var(--purple-2)); }
-.clock-hand { transform-origin: 12px 12px; stroke: var(--text); stroke-linecap: round; transition: transform 0.6s ease-out; }
-.clock-hand.hour { stroke-width: 2.4; }
-.clock-hand.min { stroke-width: 1.6; opacity: 0.9; }
-.clock-pin { fill: var(--solid); stroke: var(--blue-2); stroke-width: 1.2; }
-@keyframes clock-sweep { from { stroke-dashoffset: var(--ring); } to { stroke-dashoffset: 0; } }
-@keyframes clock-orbit { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .clock-ring { animation: none; stroke-dashoffset: 0; } .clock-head { display: none; } .clock-hand { transition: none; } }
-.clock-time { font-weight: 600; color: var(--text); }
-.clock-half { margin-left: -3px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--text); opacity: 0.8; }
+.clock-icon circle { fill-opacity: 0.16; transition: fill-opacity 0.3s ease-out; }
+.clock-icon circle.on { fill-opacity: 1; }
+.clock-icon circle.next { animation: clock-dot 1.1s ease-in-out infinite; }
+@keyframes clock-dot { 50% { fill-opacity: 0.9; } }
+/* the time: a digit that changes rolls up into place, the colons stay put */
+.clock-time { display: inline-flex; font-weight: 600; color: var(--text); }
+.clock-digit { display: inline-block; width: 0.62em; height: 1.1em; overflow: hidden; text-align: center; line-height: 1.1; }
+.clock-digit > span { display: block; }
+.clock-digit > span.roll { animation: clock-roll 0.35s cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes clock-roll { from { transform: translateY(100%); opacity: 0; } }
+.clock-colon { line-height: 1.1; }
+@media (prefers-reduced-motion: reduce) { .clock-icon circle.next { animation: none; } .clock-digit > span.roll { animation: none; } }
+/* AM/PM: same size as the time, a touch lighter */
+.clock-half { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--text); opacity: 0.85; }
 .clock-date { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 31; white-space: nowrap; padding: 6px 10px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--text); background: var(--solid); border: 1px solid var(--purple); border-radius: 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 12px rgba(var(--purple-rgb), 0.25); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
 .clock:hover .clock-date, .clock:focus-visible .clock-date { opacity: 1; transform: none; }
 .send { width: 40px; height: 32px; display: grid; place-items: center; color: var(--on-accent); background: var(--blue); border-radius: 9px; flex: none; }
@@ -1069,9 +1064,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 
 /* OBS stats strip (base styles; the .clock-row overrides below size it for the row under the message box) */
 .obs { position: relative; display: flex; justify-content: center; min-width: 0; max-width: 100%; }
-.obs-strip { display: flex; align-items: center; gap: 12px; height: 28px; padding: 0 12px; max-width: 100%; overflow: hidden; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; animation: connect-in 0.3s ease-out; }
-button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgba(255, 255, 255, 0.06); }
-.obs-strip.muted { font-weight: 500; }
 /* waiting for a streaming app: OBS, Streamlabs and Meld logos flip in one after another */
 .app-cycle { display: inline-grid; place-items: center; width: 13px; height: 13px; perspective: 60px; }
 .app-cycle-logo { display: inline-grid; place-items: center; animation: app-cycle 1.8s ease-in-out both; }
@@ -1088,11 +1080,6 @@ button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgb
 .obs-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 .obs-state.live .obs-dot { animation: obs-pulse 1.6s ease-in-out infinite; }
 .obs-dot.ready { background: var(--good); }
-/* connected, not live: the app's name and a green check */
-.obs-ok { display: inline-grid; place-items: center; color: #2ecc71; }
-/* bold: the filled tick gets an outline of its own colour, plus a faint glow */
-.obs-ok svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.6px; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(46, 204, 113, 0.45)); }
-.obs-strip.muted .obs-dot { background: #6d6f95; }
 .obs-item.warn { color: var(--orange); }
 .obs-item.bad { color: var(--bad); }
 @keyframes obs-pulse { 50% { opacity: 0.35; } }
@@ -1194,9 +1181,7 @@ button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgb
 }
 
 /* graph-only preview while hovering the OBS pill */
-.obs-peek { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 300px; max-width: calc(100vw - 24px); padding: 10px; z-index: 45; animation: obs-peek-in 0.14s ease-out; }
-.popover.obs-peek .obs-graph { min-height: 200px; padding: 0; border: 0; background: none; }
-@keyframes obs-peek-in { from { opacity: 0; transform: translateX(-50%) translateY(4px); } }
+@keyframes dock-card-in { from { opacity: 0; transform: translateX(-50%) translateY(6px); } }
 [data-tone='light'] .obs-graph { background: rgba(255, 255, 255, 0.45); }
 [data-tone='light'] .obs-graph-tabs { background: rgba(0, 0, 0, 0.05); }
 .obs-details dt { color: var(--muted); }
@@ -1206,24 +1191,51 @@ button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgb
 .obs-details td { padding: 4px 6px 4px 0; color: var(--text); }
 .obs-fields { display: grid; gap: 8px; margin-top: 6px; }
 .obs-fields input[type="number"] { width: 110px; }
-/* OBS pill under the message box: same size and look as the clock and the channel stats, in every skin. */
-.clock-row .obs-strip { height: 22px; padding: 0 10px; gap: 10px; border-radius: 999px; font: 600 12px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: var(--text); background: rgba(var(--purple-rgb), 0.12); transition: background 0.2s; }
-.clock-row .obs-strip.muted { font-weight: 600; }
-.clock-row .obs-item { color: var(--text); }
-.clock-row .obs-item.warn { color: var(--orange); }
-.clock-row .obs-item.bad { color: var(--bad); }
-.clock-row button.obs-strip:hover, .clock-row button.obs-strip[aria-expanded="true"] { background: rgba(var(--purple-rgb), 0.22); }
-.clock-row .obs-dot { width: 7px; height: 7px; }
-.clock-row .obs-strip.muted.bad { color: var(--orange); }
-.clock-row .obs-strip.muted.bad .obs-dot { background: var(--orange); }
-/* title bar status capsule, centred with room on both sides */
+/* Status dock under the message box: the streaming app's state and the platforms' logos in one pill,
+   same size and look as the clock in every skin. Hover opens .dock-card upward, click the full stats. */
+.dock-pill { display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 10px; max-width: 100%; overflow: hidden; border-radius: 999px; font: 600 12px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; white-space: nowrap; color: var(--text); background: rgba(var(--purple-rgb), 0.12); transition: background 0.2s; animation: connect-in 0.3s ease-out; }
+.dock-pill:hover, .dock-pill[aria-expanded="true"] { background: rgba(var(--purple-rgb), 0.22); }
+.dock-pill .logo-img { flex: none; display: block; }
+.dock-pill .obs-dot { width: 7px; height: 7px; }
+.dock-pill.muted .obs-dot { background: #6d6f95; }
+.dock-pill.bad .obs-dot { background: var(--orange); }
+.dock-pill .obs-item { color: var(--text); }
+.dock-pill .obs-item.warn, .dock-card .obs-item.warn { color: var(--orange); }
+.dock-pill .obs-item.bad, .dock-card .obs-item.bad { color: var(--bad); }
+.dock-sep { flex: none; width: 1px; height: 12px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.dock-logo { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.dock-logo svg { display: block; }
+.dock-logo.twitch svg { color: #a970ff; }
+.dock-logo.youtube svg { color: #ff3b3b; }
+.dock-logo.kick svg { color: #53fc18; }
+.dock-logo.tiktok svg { color: #25f4ee; }
+.dock-card { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 360px; max-width: calc(100vw - 24px); padding: 10px 12px 12px; z-index: 45; font-size: 12.5px; animation: dock-card-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dock-section + .dock-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dock-section h4 { margin: 0 0 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+/* the channels table: one table, so the number columns always line up whatever the numbers are */
+.dock-channels { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.dock-channels thead th { padding: 0 4px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); text-align: right; white-space: nowrap; }
+.dock-channels thead th:first-child { text-align: left; }
+.dock-channels thead th + th { width: 1%; padding-left: 18px; }
+.dock-channels thead .stat-icon { width: 10px; height: 10px; vertical-align: -1px; margin-right: 2px; }
+.dock-channels tbody th { padding: 5px 4px; font-weight: 600; color: var(--text); text-align: left; }
+.dock-pf { display: flex; align-items: center; gap: 10px; }
+.dock-channels td { padding: 5px 4px 5px 18px; font-weight: 600; color: var(--text); text-align: right; white-space: nowrap; }
+.dock-channels tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); }
+.dock-none { color: var(--muted); opacity: 0.6; }
+.dock-app { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dock-app .logo-img { flex: none; }
+.dock-app-state { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dock-app-state .obs-dot { width: 7px; height: 7px; }
+.dock-muted { color: var(--muted); font-weight: 500; }
+.dock-problem { color: var(--orange); font-weight: 600; }
+.dock-grid { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr 1fr; gap: 6px; margin-top: 8px; }
+.dock-grid div { min-width: 0; padding: 6px 8px; border-radius: 8px; background: var(--surface); }
+.dock-grid small { display: block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.dock-grid b { display: block; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock-card .obs-graph { margin-top: 8px; min-height: 150px; }
+.dock-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); text-align: right; }
 .title-status { min-width: 0; display: flex; justify-content: center; align-items: center; }
-/* Short on space: least important numbers go first (CPU, FPS, dropped frames, bitrate). The middle
-   cell gets the row width minus room for the side cells. */
-@container (max-width: 640px) { .obs-strip .obs-cpu { display: none; } }
-@container (max-width: 560px) { .obs-strip .obs-fps { display: none; } }
-@container (max-width: 470px) { .obs-strip .obs-drop { display: none; } }
-@container (max-width: 380px) { .obs-strip .obs-rate { display: none; } }
 
 .obs-setup .row-btns input { flex: 1; min-width: 0; }
 
@@ -1475,7 +1487,6 @@ button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgb
 .obs-tip li { display: list-item; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .obs-tip li::marker { color: var(--blue-2); font-weight: 700; }
 /* OBS logo always leads the row; only the LIVE dot blinks */
-.obs-strip .logo-img { flex: none; display: block; }
 
 /* Event pop-ups, one at a time at the top of chat (below the raid, Hype Train and pinned bars). The card
    slides down from behind the top edge of the chat with an ease-out while the space under it opens, and
@@ -1567,8 +1578,8 @@ button.obs-strip:hover, button.obs-strip[aria-expanded="true"] { background: rgb
 [data-tone='light'] .set-top { background: rgba(255, 255, 255, 0.3); }
 [data-tone='light'] .sec-body { background: rgba(255, 255, 255, 0.4); }
 [data-tone='light'] .sec-body > .set-row + .set-row, [data-tone='light'] .event, [data-tone='light'] .uc-history li { border-color: var(--line); }
-[data-tone='light'] .set-row:hover, [data-tone='light'] .account:hover, [data-tone='light'] .about:hover, [data-tone='light'] button.obs-strip:hover,
-[data-tone='light'] button.obs-strip[aria-expanded="true"], [data-tone='light'] .btn.ghost:hover:not(:disabled) { background: rgba(var(--purple-rgb), 0.1); }
+[data-tone='light'] .set-row:hover, [data-tone='light'] .account:hover, [data-tone='light'] .about:hover, [data-tone='light'] .dock-pill:hover,
+[data-tone='light'] .dock-pill[aria-expanded="true"], [data-tone='light'] .btn.ghost:hover:not(:disabled) { background: rgba(var(--purple-rgb), 0.1); }
 [data-tone='light'] .about-card, [data-tone='light'] .uc-chip, [data-tone='light'] .history-older,
 [data-tone='light'] .modal .account.alerts .notice:not(.bad) { background: rgba(255, 255, 255, 0.5); }
 [data-tone='light'] .hype-level, [data-tone='light'] .ev .lp { background: rgba(255, 255, 255, 0.5); }

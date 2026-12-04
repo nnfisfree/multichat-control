@@ -140,6 +140,8 @@ export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolea
     for (const e of events) {
       if (seen.current.has(e.id)) continue
       seen.current.add(e.id)
+      // the platform's version of one that already played
+      if (e.replaces && seen.current.has(e.replaces)) continue
       if (e.history || now - e.ts > FRESH_MS || !inEventsTab(settings, e)) continue
       const item = itemFor(e, settings)
       if (!item) continue

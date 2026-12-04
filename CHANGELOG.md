@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0
+
+**New**
+
+- **One status pill under the message box.** The follower and sub counts left the title bar, and the streaming app's strip under the message box became one small pill between the support icons and the clock. At rest it shows your streaming app's logo with the LIVE timer (or a green dot when connected but not live), REC while recording, and the logos of the connected platforms. When frames start dropping, the pill shows it in orange or red without hovering. Point at it for a card with every connected platform's followers and subs (Twitch, YouTube, Kick and TikTok, in a table that lines up whatever the numbers), plus the stream's bitrate, dropped frames, FPS, CPU and the 60-second graph. Click for the full stats, as before. Before the streaming app connects, the pill shows a grey dot and a click opens its settings. Without a streaming app it shows each platform's follower count. "Show Channel Stats" in Settings still turns the channel numbers off.
+- **A new clock.** The watch face is replaced by a braille cell after npm's terminal spinner: 8 dots light up one by one around the cell over each minute, one every 7.5 seconds, while the next one pulses softly. Every digit that changes rolls up into place like an odometer. AM/PM is now the same size as the time. With Windows set to reduce animations, nothing moves.
+- **A switch for the light around the window.** Settings > Window > Light Around the Window turns the light that circles the window edge on or off. The connection line got a clearer name too: Glowing Line Under the Tabs.
+
+**Changed**
+
+- **Tokyo Moonlight is the new default skin** for new installs: a black sky fading into Twitch purple, with a moon and drifting clouds. Everyone already using the app keeps the skin they have.
+
+**Fixed**
+
+- **Twitch Power-ups show once.** A custom Power-up paid with Bits also arrives from Twitch as a Bits event, so Events showed "cheered" right next to "used Mute me". The app now pairs them (same viewer and amount, either order) and keeps only the Power-up. Twitch's built-in Power-ups were already single.
+- **No doubles from StreamElements or Streamlabs.** When Twitch, YouTube, Kick or TikTok already reported an event, the same event from StreamElements or Streamlabs is left out, on every platform: subs, gifts, cheers, raids, Hype Trains, and Power-ups, which the services report as plain cheers. If a service happens to be first, the platform's own version takes its place in the list without popping up a second time. Doubles already saved are removed when the app starts and stay gone when the services reload their 30-day history.
+
 ## 0.6.5
 
 **New**

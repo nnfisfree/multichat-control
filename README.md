@@ -35,7 +35,7 @@ One small file, nothing else to install. It updates itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the Catppuccin Mocha skin: Twitch, YouTube, Kick and TikTok chat merged in one window, a YouTube Super Chat pop-up at the top, a message held by AutoMod with Allow and Deny, a Kick redemption and the stream stats and live clock under the message box" />
+<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin, with a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window under a Hype Train, a YouTube memberships pop-up at the top, gift and redemption cards, and under the message box the status pill (OBS live timer and the connected platforms) and the braille clock" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -129,7 +129,7 @@ One small file, nothing else to install. It updates itself.
 <td valign="top">
 
 ### 🎨 Look and feel
-- **18 skins**, dark and light, A to Z with a big live preview: Catppuccin Mocha (the default), Carbonfox, Dracula, Everforest Dark, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Nord Light, Tokyo Night Day
+- **18 skins**, dark and light, A to Z with a big live preview: Tokyo Moonlight (the default, with a moon and drifting clouds), Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Frosty Christmas Night, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Frosty Christmas, Nord Light, Tokyo Night Day
 - **Animated skins**: **Frosty Christmas** and **Frosty Christmas Night** (falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then) and **Tokyo Moonlight** (Tokyo Night Day's colours on a black-to-Twitch-purple sky, with a glowing moon, drifting clouds and twinkling stars). One switch keeps them still
 - **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour
 - **A glowing frame** around the open tab, its colours circling round, gliding over when you switch
@@ -145,10 +145,9 @@ One small file, nothing else to install. It updates itself.
 <td valign="top">
 
 ### 📈 Stream health
-- **Live stats under the message box** from **OBS Studio, Streamlabs Desktop or Meld Studio**: uptime, bitrate, dropped frames, FPS and CPU, with the app's name and version once it connects
-- **Point at them for a 60-second live graph**, like a system monitor
+- **One small status pill under the message box** for **OBS Studio, Streamlabs Desktop or Meld Studio** and every connected platform: the LIVE timer, REC, and a warning when frames drop
+- **Point at it** for followers and subscribers of every platform, plus bitrate, dropped frames, FPS, CPU and a 60-second live graph
 - Click for everything: encoder, resolutions, render and encoding lag
-- **Followers and subscribers** of every platform in the title bar
 - A clock, a status menu for every connection, and **one-click updates** checked against GitHub's checksum, found within 5 minutes of a release
 
 </td>
@@ -159,21 +158,21 @@ One small file, nothing else to install. It updates itself.
 
 <table>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Celebrations over chat, one after the other: confetti shooting up from both bottom corners of the window for a Twitch follow, purple Bits raining down for a 1,000 Bits cheer, Twitch gift boxes raining for a 100-sub gift bomb, and green banknotes raining for a 50 dollar StreamElements tip" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
+<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Green banknotes raining down over chat for tips and Buy Me a Coffee purchases, while new events keep arriving: donations, gifted memberships, redemptions and resubs" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a line of light running around its edge: Kick resubs and follows, a Twitch gift bomb of 50 subs, TikTok gifts, a YouTube Super Chat and a Twitch raid" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a line of light running around its edge: YouTube memberships, Kick gift bombs, TikTok gifts, Buy Me a Coffee purchases and tips, with banknotes raining for a tip" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, next to a Twitch clip preview" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: a Kick redemption, YouTube memberships, a Twitch gifted sub, TikTok subs, Kick gift bombs, a YouTube Super Chat with its message, a Twitch sub and redemption and a Kick follow, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Kick message shows Reply, Copy and a more-actions button; its menu offers View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, while chat is paused with 5 new messages waiting" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: a Twitch timeout, a YouTube membership, TikTok subs, a Kick redemption, a Streamlabs donation and a YouTube Super Chat with their messages, and Kick follows, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod with Allow and Deny, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between a YouTube gift of 2 memberships and a Kick redemption" /><br /><b>Held messages, suspicious users and spam bots</b></td>
-<td align="center"><img src="docs/media/stats.webp" alt="The full stream stats: streaming app and version (OBS Studio 33.0.3), encoder, resolutions, CPU, memory, FPS, render and encoding lag, stream and recording status, with a live bitrate graph" /><br /><b>Stream stats with a live graph</b></td>
+<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod with Allow and Deny, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, next to a YouTube Super Chat and a Kick clip preview" /><br /><b>Held messages, suspicious users and spam bots</b></td>
+<td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live for 1:42:24 with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Catppuccin Mocha skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the skin preview, seventeen skin chips split into Dark and Light, and the Window settings below" /><br /><b>Settings with tabs and search, seventeen skins one click each</b></td>
+<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Tokyo Moonlight skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the current skin, eighteen skin chips split into Dark and Light, and the Animate Skin switch" /><br /><b>Settings with tabs and search, eighteen skins one click each</b></td>
 </tr>
 </table>
 

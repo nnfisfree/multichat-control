@@ -22,7 +22,8 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Animate Skin', desc: 'Snow, twinkling lights and drifting clouds for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects moon clouds night' },
   { title: 'Window Opacity', desc: 'See through the whole window', cat: 'appearance', target: 'window-settings', words: 'transparent transparency' },
   { title: 'Wobbly Window', desc: 'The window bends like jelly while you drag it', cat: 'appearance', target: 'window-settings', words: 'wobble intensity jelly' },
-  { title: 'Animated Connection Line', desc: 'The glowing line under the tabs', cat: 'appearance', target: 'window-settings', words: 'glow comet' },
+  { title: 'Glowing Line Under the Tabs', desc: 'The connection line under the tabs keeps glowing', cat: 'appearance', target: 'window-settings', words: 'glow comet animated connection line status' },
+  { title: 'Light Around the Window', desc: 'A small light travels around the window border', cat: 'appearance', target: 'window-settings', words: 'edge border comet glow animated animation frame' },
   { title: 'Fonts and Text Size', desc: 'Interface font, chat font and chat text size', cat: 'appearance', target: 'text-settings', words: 'font size scale bigger smaller' },
 
   { title: 'Show Timestamps', desc: 'The time beside each message', cat: 'chat', target: 'messages-settings', words: 'time clock' },
@@ -40,7 +41,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'When Closing the Window', desc: 'Exit, ask, or keep chat connected in the tray', cat: 'app', target: 'closing-settings', words: 'tray minimize exit quit' },
   { title: 'Welcome Card', desc: 'The card in chat with a Log in button per platform', cat: 'app', target: 'welcome-settings', words: 'setup' },
   { title: 'Confirm Big Actions', desc: 'Ask before an ad, raid or chat clear', cat: 'app', target: 'safety-settings', words: 'safety confirm ad raid clear' },
-  { title: 'Clock and Channel Stats', desc: 'The clock under the message box, the stats in the title bar', cat: 'app', target: 'stats-settings', words: 'followers subscribers time' },
+  { title: 'Clock and Channel Stats', desc: 'The clock and the status pill under the message box', cat: 'app', target: 'stats-settings', words: 'followers subscribers time' },
   { title: 'Updates', desc: 'Check for new versions, test versions', cat: 'app', target: 'updates-settings', words: 'version update pre-release beta github' },
 
   { title: 'My Story', desc: 'Who made the app, and why', cat: 'about', target: 'story', words: 'about author' },
@@ -65,7 +66,7 @@ export function searchSettings(query: string): SearchEntry[] {
 
 /** Settings each page owns, for the "changed from the defaults" count on its tab. */
 const PAGE_KEYS: Partial<Record<Category, (keyof Settings)[]>> = {
-  appearance: ['theme', 'skinEffects', 'windowOpacity', 'windowWobble', 'wobbleIntensity', 'connectionLine', 'uiFont', 'chatFont', 'fontScale'],
+  appearance: ['theme', 'skinEffects', 'windowOpacity', 'windowWobble', 'wobbleIntensity', 'connectionLine', 'edgeLight', 'uiFont', 'chatFont', 'fontScale'],
   chat: ['showTimestamps', 'keepChatHistory', 'linkPreviews', 'spamWarnings', 'showPronouns', 'emoteProviders'],
   events: ['eventPopups', 'eventPopupSeconds', 'animations'],
   app: ['closeAction', 'confirmActions', 'showClock', 'showStats', 'autoUpdate', 'updatePrereleases']

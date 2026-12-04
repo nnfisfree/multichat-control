@@ -1019,9 +1019,6 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                     <Row title="Wobbly Window" desc="The window bends like jelly while you drag it by the title bar, and settles when you let go. Inspired by the Wobbly Windows effect built into KDE Plasma, the Linux desktop.">
                       <Toggle label="Wobbly window" on={s.windowWobble} onChange={(v) => void updateSettings({ windowWobble: v })} />
                     </Row>
-                    <Row title="Animated Connection Line" desc="Once everything is connected, the line under the tabs keeps a soft glow in your platforms' colours, with a slow comet now and then. Off: it fades away after connecting. A platform that drops always turns its part of the line red.">
-                      <Toggle label="Animated connection line" on={s.connectionLine} onChange={(v) => void updateSettings({ connectionLine: v })} />
-                    </Row>
                     {s.windowWobble && (
                       <Row title="Wobble Intensity" desc="Low is a light sway, high is soft jelly">
                         <div className="slider">
@@ -1030,6 +1027,12 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                         </div>
                       </Row>
                     )}
+                    <Row title="Glowing Line Under the Tabs" desc="The thin line under the tabs shows your connections in each platform's colour. On: once everything is connected it keeps glowing, and a soft light runs along it now and then. Off: it fades away after connecting. If a platform drops, its part of the line always turns red.">
+                      <Toggle label="Glowing line under the tabs" on={s.connectionLine} onChange={(v) => void updateSettings({ connectionLine: v })} />
+                    </Row>
+                    <Row title="Light Around the Window" desc="A small light slowly travels around the window's border. Off: the border stays a still colour line.">
+                      <Toggle label="Light around the window" on={s.edgeLight ?? true} onChange={(v) => void updateSettings({ edgeLight: v })} />
+                    </Row>
                   </Section>
                   <Section id="text-settings" title="Text" desc="Fonts and sizes">
                     <Row title="Interface Font" desc="Used for menus, tabs and settings">
@@ -1075,11 +1078,11 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                       <Toggle label="Confirm big actions" on={s.confirmActions} onChange={(v) => void updateSettings({ confirmActions: v })} />
                     </Row>
                   </Section>
-                  <Section id="stats-settings" title="Clock & Stats" desc="The clock under the message box, the stats in the title bar">
+                  <Section id="stats-settings" title="Clock & Stats" desc="The clock and the status pill under the message box">
                     <Row title="Show the Clock" desc="hh:mm:ss AM/PM, in the skin's colours. Point at it to see the date.">
                       <Toggle label="Show the clock" on={s.showClock} onChange={(v) => void updateSettings({ showClock: v })} />
                     </Row>
-                    <Row title="Show Channel Stats" desc="Followers and subscribers of each connected platform, in the middle of the title bar. On YouTube, its subscribers; YouTube doesn't share member counts.">
+                    <Row title="Show Channel Stats" desc="Followers and subscribers of each connected platform. Point at the status pill under the message box to see them. On YouTube, its subscribers; YouTube doesn't share member counts.">
                       <Toggle label="Show channel stats" on={s.showStats ?? true} onChange={(v) => void updateSettings({ showStats: v })} />
                     </Row>
                   </Section>

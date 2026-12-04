@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { STREAM_APPS, type ObsStats } from '../../shared/types'
+import { PLATFORM_LABEL, STREAM_APPS, type ObsStats } from '../../shared/types'
 import { useStore } from '../lib/store'
-import { Icon, StreamAppLogo } from './Icons'
+import { PlatformIcon, StreamAppLogo } from './Icons'
+import { formatCount, Heart, shortCount, Star, useChannelStats, type ChannelNumbers } from './ChannelStats'
 import { ObsGraph, recordObsSample } from './ObsGraph'
 
 /** Ticks every second while we're live or recording. */
@@ -35,6 +36,8 @@ const clock = (ms: number): string => {
 const pct = (part: number, total: number): string => (total ? `${((part / total) * 100).toFixed(1)}%` : '0.0%')
 const mib = (bytes: number): string => `${(bytes / 1048576).toLocaleString(undefined, { maximumFractionDigits: 1 })} MiB`
 const kbps = (n?: number): string => (n === undefined ? '…' : `${n.toLocaleString()} kb/s`)
+// the hover card's small boxes: 6.38 Mb/s, like the graph
+const mbps = (n?: number): string => (n === undefined ? '…' : `${(n / 1000).toFixed(2)} Mb/s`)
 
 // Streamlabs gives the percentage itself, OBS gives the counts
 const dropRatio = (s: ObsStats): number => (s.stream.droppedPct !== undefined ? s.stream.droppedPct / 100 : s.stream.total ? s.stream.dropped / s.stream.total : 0)
@@ -155,12 +158,93 @@ function WaitingLogos(): JSX.Element {
 // how long the go-live animation of the app icon plays
 const LAUNCH_MS = 2600
 
-/** One-line summary from the streaming app, under the message box. Hover for the graph, click for the full stats. */
-export function ObsStrip({ onFix }: { onFix?(): void }): JSX.Element | null {
+/**
+ * Every connected platform's followers and subs, for the hover card. One real table, so the columns
+ * size to the widest number and always line up; the icons sit in the headers, not on every row.
+ */
+function ChannelRows({ list }: { list: ChannelNumbers[] }): JSX.Element {
+  const subs = list.some((n) => n.sub !== undefined)
+  return (
+    <section className="dock-section">
+      <table className="dock-channels">
+        <thead>
+          <tr>
+            <th scope="col">Channels</th>
+            <th scope="col" title="Followers (on YouTube, its subscribers)"><Heart /> Followers</th>
+            {subs && <th scope="col" title="Subscribers"><Star /> Subs</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((n) => (
+            <tr key={n.platform} className={n.platform}>
+              <th scope="row"><span className="dock-pf"><span className="dock-logo"><PlatformIcon platform={n.platform} size={14} /></span>{PLATFORM_LABEL[n.platform]}</span></th>
+              <td title={n.platform === 'youtube' ? `Subscribers${n.rounded ? ' (YouTube rounds this number)' : ''}` : undefined}>
+                {n.follow !== undefined ? formatCount(n.follow) : <span className="dock-none">–</span>}
+              </td>
+              {subs && (
+                <td title={n.gifted ? `${n.gifted.toLocaleString('en-US')} gifted` : undefined}>
+                  {n.sub !== undefined ? formatCount(n.sub) : <span className="dock-none">–</span>}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
+/** LIVE / RECONNECTING with the running time. */
+function LiveState({ s, now }: { s: ObsStats; now: number }): JSX.Element {
+  return (
+    <span className={s.stream.reconnecting ? 'obs-state bad' : 'obs-state live'}>
+      <span className="obs-dot" /> {s.stream.reconnecting ? 'RECONNECTING' : 'LIVE'}{s.stream.durationKnown === false ? '' : ` ${clock(running(s.stream.durationMs, s.at, now))}`}
+    </span>
+  )
+}
+
+/** The streaming app's part of the hover card: state, the four numbers you check most, the graph. */
+function AppSummary({ s, now }: { s: ObsStats; now: number }): JSX.Element {
+  const live = s.stream.active
+  const full = s.app !== 'meld'
+  return (
+    <section className="dock-section">
+      <h4>Streaming app</h4>
+      <div className="dock-app">
+        <StreamAppLogo app={s.app} size={14} />
+        <b>{appName(s)}</b>
+        <span className="dock-app-state">
+          {live ? <LiveState s={s} now={now} /> : <span className="dock-muted">Connected, not live</span>}
+          {s.record.active && <span className="obs-state rec"><span className="obs-dot" /> REC</span>}
+        </span>
+      </div>
+      {full && (
+        <div className="dock-grid">
+          <div><small>Bitrate</small><b>{live ? mbps(s.stream.kbps) : '–'}</b></div>
+          <div><small>Dropped</small><b className={`obs-item ${live ? dropTone(s) : ''}`}>{live ? dropText(s) : '–'}</b></div>
+          <div><small>FPS</small><b>{Math.round(s.fps)}</b></div>
+          <div><small>CPU</small><b>{s.cpu.toFixed(1)}%</b></div>
+        </div>
+      )}
+      {full && <ObsGraph s={s} />}
+      <p className="dock-hint">Click for all the stats</p>
+    </section>
+  )
+}
+
+/**
+ * One small pill under the message box for everything about the stream: the streaming app's state
+ * (LIVE timer, REC) and the connected platforms' logos. Hover for a card with every channel's
+ * followers and subs plus the stream's numbers and graph; click for the streaming app's full stats.
+ * Before the streaming app connects, a click opens its settings instead.
+ */
+export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   const obs = useStore((s) => s.obs)
   const enabled = useStore((s) => s.settings?.obsEnabled ?? false)
   const demo = useStore((s) => !!s.boot?.demo)
   const app = useStore((s) => s.settings?.streamApp ?? 'obs')
+  const showStats = useStore((s) => s.settings?.showStats ?? true)
+  const channels = useChannelStats(showStats)
   const [open, setOpen] = useState(false)
   // the app icon plays its animation when the stream goes live (not when we join one already live)
   const [launch, setLaunch] = useState(false)
@@ -179,14 +263,14 @@ export function ObsStrip({ onFix }: { onFix?(): void }): JSX.Element | null {
     const t = setTimeout(() => setLaunch(false), LAUNCH_MS)
     return () => clearTimeout(t)
   }, [launch])
-  // hovering the pill shows just the graph; it stays while the mouse is on the pill or the graph
+  // hovering the pill shows the card; it stays while the mouse is on the pill or the card
   const [peek, setPeek] = useState(false)
   const peekTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // after a click closes the full stats, don't pop the graph straight back until the mouse leaves
+  // after a click closes the full stats, don't pop the card straight back until the mouse leaves
   const hush = useRef(false)
   const box = useRef<HTMLDivElement>(null)
   const now = useSecondTick(!!obs.stats && (obs.stats.stream.active || obs.stats.record.active))
-  // keep the graph's history filling even while the popover is closed
+  // keep the graph's history filling even while nothing is open
   useEffect(() => { if (obs.stats) recordObsSample(obs.stats) }, [obs.stats])
   useEffect(() => () => { if (peekTimer.current) clearTimeout(peekTimer.current) }, [])
   useEffect(() => {
@@ -196,47 +280,86 @@ export function ObsStrip({ onFix }: { onFix?(): void }): JSX.Element | null {
     return () => window.removeEventListener('mousedown', close)
   }, [open])
 
-  if ((!enabled && !demo) || obs.status === 'off') return null
-  const s = obs.stats
-  if (obs.status !== 'connected' || !s) {
-    // not connected yet; clicking opens the OBS settings
-    return (
-      <button className={obs.status === 'error' ? 'obs-strip muted bad' : 'obs-strip muted'} title={`${obs.detail ?? `Waiting for ${STREAM_APPS[app]}`}. Click to open the streaming app settings.`} onClick={onFix}>
-        {/* a problem belongs to the chosen app, so it keeps that app's logo; while waiting, the logos take turns */}
-        {obs.status === 'error' ? <StreamAppLogo app={app} size={13} /> : <WaitingLogos />}<span className="obs-dot" /> {obs.status === 'error' ? (app === 'streamlabs' ? 'SLOBS: check token' : app === 'meld' ? 'Meld: needs attention' : 'OBS: check password') : 'Waiting for your streaming app…'}
-      </button>
-    )
-  }
-  const live = s.stream.active
-  const recording = s.record.active
-  const full = s.app !== 'meld'
-  const short = s.app === 'streamlabs' ? 'SLOBS' : s.app === 'meld' ? 'Meld' : 'OBS'
+  const appShown = (enabled || demo) && obs.status !== 'off'
+  if (!appShown && !channels.length) return null
+  const s = appShown && obs.status === 'connected' ? obs.stats : undefined
+  const problem = appShown && !s && obs.status === 'error'
+  const live = !!s?.stream.active
+
   const hover = (on: boolean): void => {
     if (peekTimer.current) clearTimeout(peekTimer.current)
     if (!on) hush.current = false
-    // short delays: no flash when the mouse just passes by, and time to cross the gap up to the graph
-    // Meld has no numbers to graph
-    peekTimer.current = setTimeout(() => setPeek(on && !hush.current && full), on ? 120 : 220)
+    // short delays: no flash when the mouse just passes by, and time to cross the gap up to the card
+    peekTimer.current = setTimeout(() => setPeek(on && !hush.current), on ? 120 : 220)
   }
   const click = (): void => {
+    if (!s) {
+      // not connected yet: the fix is in the streaming app settings
+      if (appShown) {
+        setPeek(false)
+        onFix?.()
+      }
+      return
+    }
     if (open) hush.current = true
     setPeek(false)
     setOpen(!open)
   }
+
+  let appPart: JSX.Element | null = null
+  if (s) {
+    appPart = (
+      <>
+        <span className={`app-logo app-${s.app}${live ? ' on-air' : ''}${launch ? ' launch' : ''}`} aria-hidden="true"><StreamAppLogo app={s.app} size={14} /></span>
+        {live ? <LiveState s={s} now={now} /> : <span className="obs-dot ready" />}
+        {s.record.active && <span className="obs-state rec"><span className="obs-dot" /> REC</span>}
+        {/* frames dropping is the one number worth seeing without hovering */}
+        {live && s.app !== 'meld' && dropTone(s) && <span className={`obs-item ${dropTone(s)}`}>{dropText(s)} dropped</span>}
+      </>
+    )
+  } else if (appShown) {
+    // a problem belongs to the chosen app, so it keeps that app's logo; while waiting, the logos take turns
+    appPart = <>{problem ? <StreamAppLogo app={app} size={13} /> : <WaitingLogos />}<span className="obs-dot" /></>
+  }
+  const appText = s
+    ? `${appName(s)}: ${live ? (s.stream.reconnecting ? 'reconnecting' : 'live') : 'connected, not live'}${s.record.active ? ', recording' : ''}`
+    : appShown ? (obs.detail ?? `Waiting for ${STREAM_APPS[app]}`) : ''
+  const channelText = (n: ChannelNumbers): string => [
+    n.follow !== undefined && `${n.follow.toLocaleString('en-US')} ${n.platform === 'youtube' ? 'subscribers' : 'followers'}`,
+    n.sub !== undefined && `${n.sub.toLocaleString('en-US')} subscribers`
+  ].filter(Boolean).join(', ')
+  const label = [appText, ...channels.map((n) => `${PLATFORM_LABEL[n.platform]}: ${channelText(n)}`)].filter(Boolean).join('. ')
+
   return (
-    <div className="obs" ref={box} onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}>
-      <button className={`obs-strip ${live ? 'live' : ''}`} aria-expanded={open} title={open || peek ? undefined : `${short} stats: click for details`} onClick={click}>
-        <span className={`app-logo app-${s.app}${live ? ' on-air' : ''}${launch ? ' launch' : ''}`} aria-hidden="true"><StreamAppLogo app={s.app} size={16} /></span>
-        {live
-          ? <span className={s.stream.reconnecting ? 'obs-state bad' : 'obs-state live'}><span className="obs-dot" /> {s.stream.reconnecting ? 'RECONNECTING' : 'LIVE'}{s.stream.durationKnown === false ? '' : ` ${clock(running(s.stream.durationMs, s.at, now))}`}</span>
-          : <span className="obs-state" aria-label={`${appName(s)} connected`}>{appName(s)} <span className="obs-ok" aria-hidden="true"><Icon.check /></span></span>}
-        {recording && <span className="obs-state rec"><span className="obs-dot" /> REC</span>}
-        {full && live && <span className="obs-item obs-rate">⇡ {kbps(s.stream.kbps)}</span>}
-        {full && live && <span className={`obs-item obs-drop ${dropTone(s)}`}>{dropText(s)} dropped</span>}
-        {full && <span className="obs-item obs-fps">{Math.round(s.fps)} FPS</span>}
-        {full && <span className="obs-item obs-cpu">CPU {s.cpu.toFixed(1)}%</span>}
+    <div className="obs dock" ref={box} onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}>
+      <button className={`dock-pill${s ? '' : appShown ? ' muted' : ''}${problem ? ' bad' : ''}`} aria-expanded={open} aria-label={label}
+        onClick={click} onFocus={() => hover(true)} onBlur={() => hover(false)}>
+        {appPart}
+        {appPart && channels.length > 0 && <span className="dock-sep" />}
+        {channels.map((n) => (
+          <span key={n.platform} className={`dock-logo ${n.platform}`}>
+            <PlatformIcon platform={n.platform} size={13} />
+            {/* no streaming app: there's room for the follower counts themselves */}
+            {!appShown && n.follow !== undefined && <b>{shortCount(n.follow)}</b>}
+          </span>
+        ))}
       </button>
-      {open ? <Details s={s} now={now} /> : peek && <div className="popover obs-peek" role="dialog" aria-label="OBS graph"><ObsGraph s={s} /></div>}
+      {open && s ? <Details s={s} now={now} /> : peek && (
+        <div className="popover dock-card" role="dialog" aria-label="Stream status">
+          {channels.length > 0 && <ChannelRows list={channels} />}
+          {s && <AppSummary s={s} now={now} />}
+          {appShown && !s && (
+            <section className="dock-section">
+              <h4>Streaming app</h4>
+              <div className="dock-app">
+                {problem ? <StreamAppLogo app={app} size={14} /> : <WaitingLogos />}
+                <span className={problem ? 'dock-problem' : 'dock-muted'}>{obs.detail ?? `Waiting for ${STREAM_APPS[app]}…`}</span>
+              </div>
+              <p className="dock-hint">Click to open the streaming app settings</p>
+            </section>
+          )}
+        </div>
+      )}
     </div>
   )
 }

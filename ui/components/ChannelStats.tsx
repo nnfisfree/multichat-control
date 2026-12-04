@@ -1,49 +1,51 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { PLATFORMS, PLATFORM_LABEL, type ChannelStats, type Platform } from '../../shared/types'
-import { PlatformIcon } from './Icons'
+import { PLATFORMS, type ChannelStats, type Platform } from '../../shared/types'
 import { connected, useStore } from '../lib/store'
 
 // Poll interval per platform. YouTube's daily quota is tiny, so it gets asked less.
 const EVERY: Record<Platform, number> = { twitch: 60000, youtube: 5 * 60000, kick: 60000, tiktok: 5 * 60000 }
 
 // 4,343 below a million, 1.2M above
-const show = (n: number): string => (n < 1_000_000 ? n.toLocaleString('en-US') : `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0).replace(/\.0$/, '')}M`)
+export const formatCount = (n: number): string => (n < 1_000_000 ? n.toLocaleString('en-US') : `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0).replace(/\.0$/, '')}M`)
 
-const Heart = (): JSX.Element => (
+export const Heart = (): JSX.Element => (
   <svg className="stat-icon heart" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.4 10.6 20C5.400 15.400 2 12.300 2 8.500 2 5.400 4.400 3 7.500 3c1.700 0 3.400.8 4.500 2.100C13.100 3.800 14.800 3 16.500 3 19.600 3 22 5.400 22 8.500c0 3.800-3.400 6.900-8.600 11.500L12 21.400z" /></svg>
 )
-const Star = (): JSX.Element => (
+export const Star = (): JSX.Element => (
   <svg className="stat-icon star" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3.100 6.300 6.900 1-5 4.900 1.200 6.900L12 17.800l-6.200 3.300L7 14.200 2 9.300l6.900-1L12 2z" /></svg>
 )
 
-/** Logo, then the follower-ish count (heart) and the sub-ish count (star). */
-function Pill({ p, s }: { p: Platform; s: ChannelStats }): JSX.Element | null {
-  // YouTube has no followers, its subscribers are what follows the channel
+/** One connected platform's numbers, as the status dock shows them. */
+export interface ChannelNumbers {
+  platform: Platform
+  /** Followers; on YouTube, its subscribers (YouTube has no followers). */
+  follow?: number
+  /** Subscribers. YouTube doesn't share member counts. */
+  sub?: number
+  gifted?: number
+  /** YouTube rounds its subscriber count. */
+  rounded?: boolean
+}
+
+// 312, 4.4K, 1.2M: short enough for the dock pill
+export const shortCount = (n: number): string =>
+  n < 1000 ? String(n) : n < 1_000_000 ? `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, '')}K` : `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0).replace(/\.0$/, '')}M`
+
+const numbers = (p: Platform, s: ChannelStats): ChannelNumbers | null => {
   const follow = p === 'youtube' ? s.subscribers : s.followers
   const sub = p === 'youtube' ? undefined : s.subscribers
   if (follow === undefined && sub === undefined) return null
-  const followWord = p === 'youtube' ? 'Subscribers' : 'Followers'
-  const lines = [
-    follow !== undefined && `${followWord}: ${follow.toLocaleString('en-US')}${s.rounded ? ' (YouTube rounds this number)' : ''}`,
-    sub !== undefined && `Subscribers: ${sub.toLocaleString('en-US')}${s.gifted ? ` (${s.gifted.toLocaleString('en-US')} gifted)` : ''}`
-  ].filter(Boolean)
-  return (
-    <span className={`stat-pill ${p}`} title={`${PLATFORM_LABEL[p]}\n${lines.join('\n')}`} aria-label={`${PLATFORM_LABEL[p]}: ${lines.join(', ')}`}>
-      <span className="stat-logo"><PlatformIcon platform={p} size={12} /></span>
-      {follow !== undefined && <span className="stat"><Heart /><b>{show(follow)}</b></span>}
-      {sub !== undefined && <span className="stat"><Star /><b>{show(sub)}</b></span>}
-    </span>
-  )
+  return { platform: p, follow, sub, gifted: s.gifted || undefined, rounded: s.rounded || undefined }
 }
 
 /**
- * Follower/sub pills for every connected platform. Refreshed on a timer, and again shortly after a
- * follow or sub comes in.
+ * Follower/sub numbers for every connected platform, in platform order. Refreshed on a timer, and
+ * again shortly after a follow or sub comes in. Pass false to stop asking (stats switched off).
  */
-export function ChannelStatsBar(): JSX.Element | null {
+export function useChannelStats(on: boolean): ChannelNumbers[] {
   const statuses = useStore((s) => s.statuses)
   const events = useStore((s) => s.events)
-  const live = PLATFORMS.filter((p) => connected(statuses, p))
+  const live = on ? PLATFORMS.filter((p) => connected(statuses, p)) : []
   const liveKey = live.join(',')
   const [stats, setStats] = useState<Partial<Record<Platform, ChannelStats>>>({})
   const asked = useRef<Partial<Record<Platform, number>>>({})
@@ -77,7 +79,5 @@ export function ChannelStatsBar(): JSX.Element | null {
     return () => clearTimeout(t)
   }, [latestKey])
 
-  const pills = live.map((p) => (stats[p] ? <Pill key={p} p={p} s={stats[p]!} /> : null)).filter(Boolean)
-  if (!pills.length) return null
-  return <div className="stats-bar" role="group" aria-label="Channel stats">{pills}</div>
+  return useMemo(() => live.map((p) => (stats[p] ? numbers(p, stats[p]!) : null)).filter((n): n is ChannelNumbers => !!n), [liveKey, stats])
 }

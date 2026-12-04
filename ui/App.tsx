@@ -32,11 +32,14 @@ import { setEventsOpen, updateSettings, useFiltered, useInit, useStore } from '.
 export function App(): JSX.Element {
   useInit()
   const ready = useStore((s) => s.ready)
+  const edgeLight = useStore((s) => s.settings?.edgeLight ?? true)
+  // off: the edge stays the plain gradient (theme.css .no-edge-light)
+  useEffect(() => { document.documentElement.classList.toggle('no-edge-light', !edgeLight) }, [edgeLight])
   return (
     <>
       {ready ? <Main /> : <div className="app"><TitleBar demo={false} /></div>}
       {/* a light that circles the 1px window edge (theme.css .edge-comet) */}
-      <div className="edge-comet" aria-hidden="true"><i /></div>
+      {edgeLight && <div className="edge-comet" aria-hidden="true"><i /></div>}
       <ResizeEdges />
     </>
   )

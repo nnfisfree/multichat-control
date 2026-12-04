@@ -21,6 +21,9 @@ const HELIX = 'https://api.twitch.tv/helix'
 const MOD_SCOPES = ['moderator:manage:automod', 'moderator:read:suspicious_users']
 // How long a suspicious-user warning waits for the matching chat message before showing it on its own.
 const SUSPICIOUS_WAIT_MS = 3000
+// A custom Power-up also sends a Bits event, ~100-200 ms after the Power-up event. How long a Bits
+// event waits for its Power-up (in case they ever come the other way round) before it counts as a cheer.
+const POWER_UP_PAIR_MS = 1500
 // Twitch wants apps to validate tokens hourly; a bit under an hour to be safe.
 const CHECK_MS = 55 * 60 * 1000
 
@@ -61,6 +64,10 @@ export class TwitchConnector implements Connector {
   /** Message Effects waiting for their other half, by user + text (see pairEffect). */
   private effects = new Map<string, { messageId?: string; effectId?: string; at: number }>()
   private effectIds = new Set<string>()
+  /** Bits events waiting to see if they belong to a custom Power-up, by user (see onBits). */
+  private heldBits = new Map<string, { bits: number; timer: ReturnType<typeof setTimeout> }[]>()
+  /** Custom Power-ups whose Bits event hasn't arrived yet, by user. */
+  private customPowerUps = new Map<string, { bits?: number; at: number }[]>()
 
   constructor(private ctx: ConnectorContext) {
     this.pronouns = new Pronouns((login, label) => ctx.pronoun(login, label))
@@ -367,6 +374,9 @@ export class TwitchConnector implements Connector {
     this.pinTimer = null
     for (const w of this.suspicious.values()) clearTimeout(w.timer)
     this.suspicious.clear()
+    for (const held of this.heldBits.values()) held.forEach((h) => clearTimeout(h.timer))
+    this.heldBits.clear()
+    this.customPowerUps.clear()
     this.sub?.stop()
     this.sub = null
   }
@@ -522,7 +532,22 @@ export class TwitchConnector implements Connector {
         if (e.type === 'power_up' && e.power_up?.type === 'message_effect' && e.power_up.message_effect_id) {
           this.pairEffect(e.user_id, e.message?.text ?? '', { effectId: String(e.power_up.message_effect_id) })
         }
+        if (e.type !== 'power_up') return this.onBits(id, e)
         break
+      case 'channel.custom_power_up_redemption.add': {
+        // this is the event to show; its Bits event (normally right behind it) gets dropped
+        const p = e.custom_power_up ?? e.power_up ?? e.reward ?? {}
+        const raw = Number(p.bits ?? p.cost ?? e.bits)
+        const bits = Number.isFinite(raw) ? raw : undefined
+        const held = this.heldBits.get(e.user_id) ?? []
+        const i = held.findIndex((h) => bits == null || h.bits === bits)
+        if (i >= 0) {
+          clearTimeout(held[i].timer)
+          held.splice(i, 1)
+          if (!held.length) this.heldBits.delete(e.user_id)
+        } else this.customPowerUps.set(e.user_id, [...(this.customPowerUps.get(e.user_id) ?? []), { bits, at: Date.now() }])
+        break
+      }
       case 'automod.message.hold':
         return this.ctx.message(heldMessage(e, this.third, this.cheers))
       case 'automod.message.update': {
@@ -572,6 +597,35 @@ export class TwitchConnector implements Connector {
     }
     const ev = eventFromSub(type, id, e, this.manageable)
     if (ev) this.ctx.event(ev)
+  }
+
+  /**
+   * A custom Power-up arrives twice: as the Power-up itself (with its name) and as a Bits event that
+   * looks like a cheer. Only the Power-up should show, so a Bits event that isn't a built-in Power-up
+   * waits a moment for a custom Power-up from the same user, and is dropped if one shows up.
+   */
+  private onBits(id: string, e: any): void {
+    const user = String(e.user_id ?? '')
+    if (e.type !== 'cheer' && !this.effectIds.has(`bits:${e.type}`)) {
+      this.effectIds.add(`bits:${e.type}`)
+      log('twitch', `bits.use type: ${e.type}`)
+    }
+    const now = Date.now()
+    const bits = Number(e.bits)
+    const used = (this.customPowerUps.get(user) ?? []).filter((u) => now - u.at < 10_000)
+    const i = used.findIndex((u) => u.bits == null || u.bits === bits)
+    if (i >= 0) used.splice(i, 1)
+    if (used.length) this.customPowerUps.set(user, used)
+    else this.customPowerUps.delete(user)
+    if (i >= 0) return
+    const timer = setTimeout(() => {
+      const left = (this.heldBits.get(user) ?? []).filter((h) => h.timer !== timer)
+      if (left.length) this.heldBits.set(user, left)
+      else this.heldBits.delete(user)
+      const ev = eventFromSub('channel.bits.use', id, e, this.manageable)
+      if (ev) this.ctx.event(ev)
+    }, POWER_UP_PAIR_MS)
+    this.heldBits.set(user, [...(this.heldBits.get(user) ?? []), { bits, timer }])
   }
 
   /**

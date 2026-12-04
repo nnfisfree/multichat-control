@@ -215,6 +215,8 @@ export interface StreamEvent {
   image?: string
   /** Test alert (SB test trigger, SE or SL test). Never saved, gone after a restart. */
   test?: boolean
+  /** Took the place of this event (SE / SL's report of the same thing), so it isn't new. */
+  replaces?: string
   /** Total months subscribed, including this one. */
   months?: number
   /** Twitch resubs: consecutive months, if the viewer shares it. */
@@ -388,6 +390,8 @@ export interface Settings {
   windowWobble: boolean
   /** The connection line under the tabs keeps a calm glow and a slow comet once everything is up. */
   connectionLine: boolean
+  /** A small light slowly circles the window's 1px edge. */
+  edgeLight: boolean
   /** Skins with effects (Frosty Christmas): snow and twinkling lights move. Off keeps them still. */
   skinEffects: boolean
   /** 0-100 */
@@ -492,6 +496,7 @@ export const DEFAULT_SETTINGS: Settings = {
   windowOpacity: 1,
   windowWobble: false,
   connectionLine: true,
+  edgeLight: true,
   skinEffects: true,
   wobbleIntensity: 50,
   uiFont: 'Segoe UI',
@@ -526,7 +531,7 @@ export const DEFAULT_SETTINGS: Settings = {
   spReadChat: false,
   spReadEvents: false,
   // new installs start on Sweet; engine/store.ts keeps POS Club for anyone upgrading
-  theme: 'catppuccin',
+  theme: 'tokyo-moonlight',
   youtubeNoticeSeen: false,
   platformPrefs: {},
   ignoredUsers: {},
@@ -633,6 +638,8 @@ export interface Bootstrap {
 export interface HubBatch {
   messages: ChatMessage[]
   events: StreamEvent[]
+  /** The platform's report of something SE / SL reported first. Swap out the event named in `replaces`. */
+  replacedEvents?: StreamEvent[]
   deleted: string[]
   /** Changed messages (e.g. a held message got allowed). Replace the ones with the same id. */
   updated?: ChatMessage[]

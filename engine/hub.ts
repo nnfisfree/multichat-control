@@ -21,6 +21,32 @@ const FLUSH_MS = 60
 const TWIN_MS = 120000
 
 const sameKind = (t: string): string => (t === 'bits' ? 'cheer' : t)
+const bitsOf = (amount?: string): number | undefined => {
+  const m = /^(\d+)\s*bits\b/i.exec(amount ?? '')
+  return m ? Number(m[1]) : undefined
+}
+/**
+ * A Twitch Power-up is paid with Bits, so SE / SL report it as a plain cheer. That cheer is the
+ * Power-up we already have when it's the same person and the same number of Bits.
+ */
+const paidPowerUp = (o: StreamEvent, e: StreamEvent): boolean =>
+  !!e.source && !o.source && o.type === 'powerup' && sameKind(e.type) === 'cheer' && bitsOf(o.amount) != null && bitsOf(o.amount) === bitsOf(e.amount)
+
+/**
+ * The same thing reported twice: by the platform itself (Twitch, YouTube, Kick, TikTok) and by
+ * StreamElements / Streamlabs, or by both services. Never two reports from the same source.
+ */
+function twins(o: StreamEvent, e: StreamEvent): boolean {
+  // BMC money doesn't go through anyone else, and every test alert is its own thing
+  if ((o.source ?? '') === (e.source ?? '') || o.source === 'buymeacoffee' || e.source === 'buymeacoffee' || o.test || e.test) return false
+  if (o.platform !== e.platform || Math.abs(o.ts - e.ts) >= TWIN_MS) return false
+  if (sameKind(o.type) !== sameKind(e.type) && !paidPowerUp(o, e) && !paidPowerUp(e, o)) return false
+  const a = o.actor?.toLowerCase()
+  const b = e.actor?.toLowerCase()
+  // nobody to compare (Hype Train start/end): the same kind and wording is the same moment
+  if (!a && !b) return o.type === e.type && o.text.toLowerCase() === e.text.toLowerCase()
+  return !!a && a === b
+}
 
 // gift bombs read "gifted 5 subs to the community" / "gifted 10 memberships"; single gifts read
 // "gifted a sub to X" (Kick: "gifted 1 sub")
@@ -80,14 +106,23 @@ export class Hub {
   /** Loaded before the window opens, so the first snapshot already has them. */
   restoreEvents(events: StreamEvent[], persist: (events: StreamEvent[]) => void): void {
     this.persist = persist
-    this.events = [...events].filter((e) => !youtubeExpired(e)).sort((a, b) => a.ts - b.ts).slice(-MAX_EVENTS)
+    const sorted = [...events].filter((e) => !youtubeExpired(e)).sort((a, b) => a.ts - b.ts)
+    // saved before the twin check covered everything: drop SE / SL copies of what the platform reported
+    const own = sorted.filter((e) => !e.source)
+    const copy = (e: StreamEvent): boolean => !!e.source && e.source !== 'buymeacoffee' && own.some((o) => twins(o, e))
+    this.events = sorted.filter((e) => !copy(e)).slice(-MAX_EVENTS)
     this.eventIds = new Set(this.events.map((e) => e.id))
+    // remembered as removed, so the service's 30-day history doesn't bring them back
+    for (const e of sorted) if (copy(e)) this.removed.add(e.id)
   }
 
   /** IDs the user deleted. Kept around so a history reload doesn't bring them back. */
   restoreRemoved(ids: string[], persist: (ids: string[]) => void): void {
-    this.removed = new Set(ids)
+    // restoreEvents may already have added copies it dropped
+    const before = this.removed.size
+    this.removed = new Set([...ids, ...this.removed])
     this.persistRemoved = persist
+    if (this.removed.size > ids.length || before) persist([...this.removed])
     this.events = this.events.filter((e) => !this.removed.has(e.id))
     this.eventIds = new Set(this.events.map((e) => e.id))
   }
@@ -228,20 +263,27 @@ export class Hub {
     return false
   }
 
-  /**
-   * Twitch and StreamElements both see the same sub, for example. Only events from different
-   * sources can be twins.
-   */
-  private twin(e: StreamEvent): boolean {
-    const actor = e.actor?.toLowerCase()
-    // BMC money doesn't go through anyone else, and every test alert is its own thing
-    if (!actor || e.source === 'buymeacoffee' || e.test) return false
+  /** The event already listed that `e` is a second report of (see twins), if any. */
+  private twinOf(e: StreamEvent): StreamEvent | undefined {
     for (let i = this.events.length - 1, n = 0; i >= 0 && n < 800; i--, n++) {
-      const o = this.events[i]
-      if ((o.source ?? '') === (e.source ?? '') || o.source === 'buymeacoffee' || o.test || o.platform !== e.platform || sameKind(o.type) !== sameKind(e.type)) continue
-      if (o.actor?.toLowerCase() === actor && Math.abs(o.ts - e.ts) < TWIN_MS) return true
+      if (twins(this.events[i], e)) return this.events[i]
     }
-    return false
+    return undefined
+  }
+
+  /**
+   * The platform's own report came in after SE / SL's. The platform's version takes the old one's
+   * place, so the list shows what the platform said (e.g. "used Mute me" instead of "cheered").
+   * `replaces` tells the UI it's not new, so it doesn't pop up a second time.
+   */
+  private replaceEvent(old: StreamEvent, e: StreamEvent): void {
+    const next: StreamEvent = { ...e, history: old.history || e.history || undefined, replaces: old.id }
+    this.events = this.events.map((x) => (x === old ? next : x))
+    this.eventIds.add(next.id)
+    ;(this.pending.replacedEvents ??= []).push(next)
+    this.patchMessage(`event:${old.id}`, () => ({ event: next }))
+    this.persistSoon()
+    this.schedule()
   }
 
   /**
@@ -276,7 +318,13 @@ export class Hub {
 
   private addEvent(e: StreamEvent): void {
     // history can overlap with what's already loaded
-    if (this.eventIds.has(e.id) || this.removed.has(e.id) || youtubeExpired(e) || this.twin(e) || this.seenBefore(e) || this.inGiftBomb(e)) return
+    if (this.eventIds.has(e.id) || this.removed.has(e.id) || youtubeExpired(e) || this.seenBefore(e) || this.inGiftBomb(e)) return
+    const twin = this.twinOf(e)
+    if (twin) {
+      // the platform's own report wins over an alert service's
+      if (!e.source && twin.source && !this.removed.has(twin.id)) this.replaceEvent(twin, e)
+      return
+    }
     this.eventIds.add(e.id)
     // new stream, start the chatter list over
     if (e.type === 'stream' && !e.history && /went live/i.test(e.text)) this.seen.delete(e.platform)

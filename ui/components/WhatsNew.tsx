@@ -20,25 +20,31 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.person />,
-    title: 'Tag someone with @',
-    text: "Type @ in the message box to pick anyone from your Twitch, YouTube and Kick chats, each with their platform icon. The message goes only to that person's platform, so they see it highlighted."
-  },
-  {
-    icon: <Icon.star />,
-    title: 'A light around the window',
-    text: 'A small light now circles the edge of the window. It stays still if Windows is set to reduce animations.'
+    icon: <Icon.plug />,
+    title: 'One status pill for your stream',
+    text: "Followers, subs and your streaming app now share one small pill under the message box. Point at it for every channel's numbers, the bitrate and the live graph; click it for all the stats. The title bar is clean again."
   },
   {
     icon: <Icon.timer />,
-    title: 'Updates show up within minutes',
-    text: 'The app now looks for a new version every 5 minutes instead of every 6 hours.',
-    show: { cat: 'app' }
+    title: 'A new clock',
+    text: "Eight braille dots, like npm's spinner, fill up over each minute, and every digit that changes rolls into place. AM/PM is easier to read too."
   },
   {
-    icon: <Icon.ban />,
-    title: 'Deleted messages disappear right away',
-    text: 'Deleting a message, or timing out or banning someone, now shows [message deleted] in the app at once, on every platform.',
+    icon: <Icon.palette />,
+    title: 'Window lights, your choice',
+    text: 'Turn the light around the window and the glowing line under the tabs on or off, each with its own switch and a clearer name.',
+    show: { cat: 'appearance', target: 'window-settings' }
+  },
+  {
+    icon: <Icon.bolt />,
+    title: 'Power-ups show once',
+    text: 'A Twitch Power-up paid with Bits no longer adds a second "cheered" row next to "used Mute me" in Events.',
+    fixed: true
+  },
+  {
+    icon: <Icon.check />,
+    title: 'No more doubles from StreamElements or Streamlabs',
+    text: 'When Twitch, YouTube, Kick or TikTok already listed an event, the same event from StreamElements or Streamlabs is left out, and doubles already saved are cleaned up when the app starts.',
     fixed: true
   }
 ]

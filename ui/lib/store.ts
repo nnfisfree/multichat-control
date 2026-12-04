@@ -76,7 +76,11 @@ function apply(b: HubBatch): void {
     // earlier messages of the same stream, loaded back after a restart, get removed too
     if (history.some(hit)) history = history.map((m) => (hit(m) ? { ...m, deleted: true } : m))
   }
-  const events = incoming.events.length ? state.events.concat(incoming.events).slice(-MAX_EVENTS) : state.events
+  let events = incoming.events.length ? state.events.concat(incoming.events).slice(-MAX_EVENTS) : state.events
+  if (b.replacedEvents?.length) {
+    const swap = new Map(b.replacedEvents.map((e) => [e.replaces, e]))
+    events = events.map((e) => swap.get(e.id) ?? e)
+  }
   const statuses = { ...state.statuses }
   for (const s of b.statuses) statuses[s.platform] = s
   retireRelogin(b.statuses.map((s) => s.platform))

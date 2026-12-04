@@ -57,8 +57,22 @@ const make = (p: Palette): Record<string, string> => ({
   '--hype-bg': p.hype ?? `linear-gradient(90deg, rgba(${rgb(p.accent)}, 0.42), rgba(${rgb(p.second)}, 0.3))`
 })
 
-// The first skin is the default for new installs and the fallback for unknown ids.
+// The first skin is the default for new installs (Tokyo Moonlight since 0.7.0) and the fallback for unknown ids.
 export const SKINS: Skin[] = [
+  {
+    // Tokyo Night Day's purple and blue at night: black sky fading into Twitch purple, a moon and drifting clouds.
+    // The Day palette's dark text and deep accents are swapped for its pale and brighter tones so they read on black.
+    id: 'tokyo-moonlight', name: 'Tokyo Moonlight', by: 'Tokyo Night Day colours by enkia, after dark', effects: 'night',
+    swatch: ['#05020c', '#1c1233', '#9854f1', '#2e7de9'],
+    vars: make({
+      bg: '#0b0518', bgDeep: '#000000',
+      window: 'radial-gradient(ellipse at 50% 125%, rgba(145, 70, 255, 0.5), transparent 62%), linear-gradient(180deg, #000000 0%, #07030f 30%, #1b0b38 70%, #35166b)',
+      solid: '#0d0719', solid2: '#1c1233', accent: '#9854f1', accent2: '#b48af6', second: '#2e7de9', second2: '#6ea4f2',
+      text: '#e1e2e7', muted: '#a8aecb', onAccent: '#ffffff', warn: '#f0a04b', good: '#8fb35b', bad: '#f52a65',
+      line: 'rgba(168, 174, 203, 0.16)',
+      win: ['#f0a04b', '#8fb35b', '#f52a65', '#ffffff']
+    })
+  },
   {
     id: 'catppuccin', name: 'Catppuccin Mocha', by: 'catppuccin.com',
     swatch: ['#1e1e2e', '#313244', '#cba6f7', '#89b4fa'],
@@ -267,20 +281,6 @@ export const SKINS: Skin[] = [
       line: 'rgba(200, 225, 255, 0.14)',
       hype: 'linear-gradient(90deg, rgba(230, 57, 70, 0.7), rgba(43, 182, 115, 0.55))',
       win: ['#f4c95d', '#2bb673', '#e63946', '#08111d']
-    })
-  },
-  {
-    // Tokyo Night Day's purple and blue at night: black sky fading into Twitch purple, a moon and drifting clouds.
-    // The Day palette's dark text and deep accents are swapped for its pale and brighter tones so they read on black.
-    id: 'tokyo-moonlight', name: 'Tokyo Moonlight', by: 'Tokyo Night Day colours by enkia, after dark', effects: 'night',
-    swatch: ['#05020c', '#1c1233', '#9854f1', '#2e7de9'],
-    vars: make({
-      bg: '#0b0518', bgDeep: '#000000',
-      window: 'radial-gradient(ellipse at 50% 125%, rgba(145, 70, 255, 0.5), transparent 62%), linear-gradient(180deg, #000000 0%, #07030f 30%, #1b0b38 70%, #35166b)',
-      solid: '#0d0719', solid2: '#1c1233', accent: '#9854f1', accent2: '#b48af6', second: '#2e7de9', second2: '#6ea4f2',
-      text: '#e1e2e7', muted: '#a8aecb', onAccent: '#ffffff', warn: '#f0a04b', good: '#8fb35b', bad: '#f52a65',
-      line: 'rgba(168, 174, 203, 0.16)',
-      win: ['#f0a04b', '#8fb35b', '#f52a65', '#ffffff']
     })
   },
   {
