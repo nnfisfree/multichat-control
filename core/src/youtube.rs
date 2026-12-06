@@ -263,7 +263,7 @@ fn running() -> &'static Mutex<HashMap<u64, tauri::async_runtime::JoinHandle<()>
 fn log_close(text: &str, busy: bool) {
     static CLOSES: AtomicU64 = AtomicU64::new(0);
     let n = CLOSES.fetch_add(1, Ordering::Relaxed) + 1;
-    if n <= 10 || busy || n % 100 == 0 {
+    if n <= 10 || busy || n.is_multiple_of(100) {
         crate::storage::log("youtube", &format!("chat stream #{n} {text}"));
     }
 }
@@ -285,7 +285,7 @@ async fn stream(app: &AppHandle, id: u64, live_chat_id: String, page_token: Opti
         req.metadata_mut().insert("authorization", format!("Bearer {token}").parse().map_err(|_| (16, "Bad token.".to_string()))?);
         grpc.ready().await.map_err(|e| (14, e.to_string()))?;
         let path = PathAndQuery::from_static("/youtube.api.v3.V3DataLiveChatMessageService/StreamList");
-        let codec: tonic::codec::ProstCodec<ListRequest, ListResponse> = tonic::codec::ProstCodec::default();
+        let codec: tonic_prost::ProstCodec<ListRequest, ListResponse> = tonic_prost::ProstCodec::default();
         // Every (re)open costs 5 quota units, so how and when YouTube ends a stream matters.
         let sent = std::time::Instant::now();
         let mut s = match grpc.server_streaming(req, path, codec).await {

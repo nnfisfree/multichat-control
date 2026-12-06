@@ -30,6 +30,8 @@ export function ResizeEdges(): JSX.Element | null {
     win.onResized(check).then((un) => { if (alive) off = un; else un() }, () => {})
     return () => { alive = false; off?.() }
   }, [])
+  // Windows never rounds a maximized window, so the app's rounded edge (theme.css --win-r) goes square too
+  useEffect(() => { document.documentElement.classList.toggle('maximized', maximized) }, [maximized])
 
   if (maximized) return null
   const start = (dir: ResizeDirection) => (e: PointerEvent): void => {

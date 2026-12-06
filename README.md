@@ -6,7 +6,7 @@
 
 [![Download](https://img.shields.io/github/v/release/nnfisfree/multichat-control?label=Download&style=for-the-badge&color=34e39f&cacheSeconds=1829&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDJoMTNsNSA1djEzYTIgMiAwIDAgMS0yIDJINGEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMnptMiAydjZoMTFWNEg2em04IDFoMnY0aC0yVjV6TTYgMTR2NmgxMnYtNkg2eiIvPjwvc3ZnPg%3D%3D)](https://github.com/nnfisfree/multichat-control/releases/latest)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-5b35f0?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0yIDQuNWw4LjUtMS4ydjguMkgyem05LjUwMC0xLjMwMEwyMiAxLjgwMHY5LjcwMEgxMS41MDB6TTIgMTIuNTAwaDguNTAwdjguMjAwTDIgMTkuNTAwem05LjUwMCAwSDIydjkuNzAwbC0xMC41MDAtMS40MDB6Ii8%2BPC9zdmc%2B)
-![Size](https://img.shields.io/badge/Size-8%20MB-a838e0?style=for-the-badge)
+![Size](https://img.shields.io/badge/Size-9%20MB-a838e0?style=for-the-badge)
 [![License](https://img.shields.io/badge/License-MIT-27a9e8?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik01IDJoMTNhMiAyIDAgMCAxIDIgMnYxNEg2LjVhMS41MDAgMS41MDAgMCAwIDAgMCAzSDIwdjFINi41MDBBMi41MDAgMi41MDAgMCAwIDEgNCAxOS41MDBWM2ExIDEgMCAwIDEgMS0xem0zIDR2Mmg4VjZIOHoiLz48L3N2Zz4%3D)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/nnfisfree)
 
@@ -35,7 +35,7 @@ One small file, nothing else to install. It updates itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin, with a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window under a Hype Train, a YouTube memberships pop-up at the top, gift and redemption cards, and under the message box the status pill (OBS live timer and the connected platforms) and the braille clock" />
+<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin with its square look, a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with Kick gift subs, YouTube memberships, a Twitch follow and a Kick resub as cards between the messages, and under the message box the status pill (OBS live timer and the connected platforms) and the braille clock" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -44,8 +44,8 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.7.2
-> **Fourthwall, live in chat:** log in to your shop and its merch orders (with a **picture of each item** in the colour they picked), donations, gifts and gift draws, memberships, newsletter sign-ups, products and thank-yous show up in chat and Recent events. **Press Up** to bring back anything you sent this session, commands included. **Fixed:** updates restart the app on their own again, the window no longer flashes white or empty at launch, and fewer double events. [See what's new](#-alerts)
+> ### 🎉 New in 0.7.3
+> **Square or round, your call:** the app now has clean **square corners**, window included, and a new **Rounded Corners** slider in Settings > Window rounds everything, from barely to fully. **Under the hood:** every building block is on its newest version, including a newer encryption library for every connection.
 
 ## 🚀 Features
 
@@ -135,6 +135,7 @@ One small file, nothing else to install. It updates itself.
 - **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour
 - **A glowing frame** around the open tab, its colours circling round, gliding over when you switch
 - **A comet line** under the tabs in your platforms' colours, that turns red if one drops
+- **Square or rounded corners**: square by default, or slide **Rounded Corners** to round the window and everything in it, as much as you like
 - **Wobbly window**, inspired by KDE Plasma: it bends like jelly while you drag it
 - **Remembers its size and place**, monitor included, and its edges are easy to grab to resize it
 - **Settings opens over your chat** as a card you can resize, with **tabs along the top**, a **search box** for every setting, and sections side by side on a wide window
@@ -159,17 +160,17 @@ One small file, nothing else to install. It updates itself.
 
 <table>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Green banknotes raining down over chat for tips and Buy Me a Coffee purchases, while new events keep arriving: donations, gifted memberships, redemptions and resubs" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
+<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for gifted subs, then a shower of Bits and big emotes floating up, while new events keep arriving: redemptions, Super Chats, TikTok gifts and resubs" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a line of light running around its edge: YouTube memberships, Kick gift bombs, TikTok gifts, Buy Me a Coffee purchases and tips, with banknotes raining for a tip" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: TikTok Galaxy gifts, Kick gift subs and resubs, YouTube memberships, TikTok subs and a Kick redemption" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Kick message shows Reply, Copy and a more-actions button; its menu offers View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, while chat is paused with 5 new messages waiting" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: a Twitch timeout, a YouTube membership, TikTok subs, a Kick redemption, a Streamlabs donation and a YouTube Super Chat with their messages, and Kick follows, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Kick message shows Reply, Copy and a more-actions button; its menu offers View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, next to a Twitch clip preview and a YouTube Super Chat" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: a YouTube membership, a Kick redemption, Kick follows, a Streamlabs donation with its message, a TikTok sub and YouTube gifted memberships, each with its platform and time, while chat behind it is paused with new messages waiting" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod with Allow and Deny, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, next to a YouTube Super Chat and a Kick clip preview" /><br /><b>Held messages, suspicious users and spam bots</b></td>
+<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for a blocked term with Allow and Deny, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between Bits, donations and TikTok gifts" /><br /><b>Held messages, suspicious users and spam bots</b></td>
 <td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live for 1:42:24 with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
@@ -463,8 +464,8 @@ Built with [Tauri](https://tauri.app), [React](https://react.dev) and Rust. The 
 
 You need:
 
-- [Node.js](https://nodejs.org) 20 or newer
-- [Rust](https://rustup.rs) (stable, with the default MSVC toolchain)
+- [Node.js](https://nodejs.org) 20.19 or newer
+- [Rust](https://rustup.rs) 1.92 or newer (stable, with the default MSVC toolchain)
 - [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**
 - WebView2, which Windows 10 and 11 already have
 

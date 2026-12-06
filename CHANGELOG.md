@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.3
+
+**New**
+
+- **Rounded Corners, your way.** Settings > Appearance > Window > Rounded Corners: a slider from 0% (square) to 100% (fully rounded). It rounds everything at once, the window itself, cards, buttons, the message box, pop-ups, menus, Settings, switches and the minimize, maximize and close buttons, and pill shapes grow smoothly instead of jumping. Windows draws the window's own corners in three steps: square at 0%, small from 1%, round from 50%. The glowing 1px edge and the light circling it follow the curve, and a maximized window is always square, like any window in Windows 11. The wobbly window bends with the same corners.
+
+**Changed**
+
+- **Square by default.** The whole app now has clean square corners, window included. Real circles (status dots, avatars, logos, the moon and stars) stay round. Anyone who liked the old look can bring it back with Rounded Corners at 100%.
+- **Fresh under the hood.** Every building block is on its newest version: Tauri 2.13, Rust 1.100, Vite 8.4, React 19.3, TypeScript 7 and all the Rust libraries for web requests, WebSockets and YouTube's chat stream. Every connection now uses aws-lc-rs, the encryption library the Rust world has moved to (the old one is deprecated and has no post-quantum support). The download is about half a megabyte bigger for it.
+
 ## 0.7.2
 
 **New**

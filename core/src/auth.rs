@@ -14,7 +14,6 @@ use crate::secrets;
 use crate::storage::log;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64URL;
 use base64::Engine;
-use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -333,7 +332,7 @@ fn cancel_flag(s: Service) -> &'static AtomicBool {
 
 fn random_b64(n: usize) -> String {
     let mut bytes = vec![0u8; n];
-    rand::thread_rng().fill_bytes(&mut bytes);
+    rand::fill(&mut bytes[..]);
     B64URL.encode(bytes)
 }
 

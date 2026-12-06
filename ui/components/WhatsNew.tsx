@@ -20,38 +20,15 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.plug />,
-    title: 'Fourthwall, live in chat',
-    text: 'Log in to your Fourthwall shop and its orders, donations, gifts and gift draws, memberships, newsletter sign-ups, products and thank-yous show up in chat and Recent events. The login window closes by itself, and your API login stays encrypted on this PC.',
-    show: { cat: 'connections', target: 'fourthwall-settings' }
+    icon: <Icon.palette />,
+    title: 'Square or round, your call',
+    text: 'The app now has clean square corners, window included. Prefer it rounder? Settings > Window > Rounded Corners rounds everything, from barely to fully, as you slide.',
+    show: { cat: 'appearance', target: 'window-settings' }
   },
   {
-    icon: <Icon.gem />,
-    title: 'See the merch they bought',
-    text: 'Merch orders get a MERCH badge and a small picture of each item, in the colour they picked, with its name, colour and size. Orders with several items list the first three.'
-  },
-  {
-    icon: <Icon.send />,
-    title: 'Up arrow remembers everything',
-    text: 'Press Up in the message box to bring back anything you sent this session: messages and commands, even ones that failed, so a typo is one key away from fixed.'
-  },
-  {
-    icon: <Icon.reset />,
-    title: 'Updates restart on their own',
-    text: 'After installing an update the app comes back by itself again, instead of closing and waiting to be reopened.',
-    fixed: true
-  },
-  {
-    icon: <Icon.timer />,
-    title: 'A smoother start',
-    text: 'The window now appears when the app is ready, instead of showing a white or empty frame for a moment.',
-    fixed: true
-  },
-  {
-    icon: <Icon.check />,
-    title: 'Fewer doubles, tidier cards',
-    text: 'Power-ups with an unknown price no longer swallow a real cheer, old doubles stay gone after a restart, the platform logos stay in the status pill, and the Alerts card buttons fit again.',
-    fixed: true
+    icon: <Icon.shield />,
+    title: 'Fresh under the hood',
+    text: 'Every building block is on its newest version, including a newer encryption library for every connection. Same app, just up to date.'
   }
 ]
 

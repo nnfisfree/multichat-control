@@ -413,6 +413,8 @@ export interface Settings {
   skinEffects: boolean
   /** 0-100 */
   wobbleIntensity: number
+  /** 0-100: how rounded every corner is, window included. 0 square (the default), 100 the full rounded look. */
+  cornerRounding: number
   uiFont: string
   chatFont: string
   showPronouns: boolean
@@ -516,6 +518,7 @@ export const DEFAULT_SETTINGS: Settings = {
   edgeLight: true,
   skinEffects: true,
   wobbleIntensity: 50,
+  cornerRounding: 0,
   uiFont: 'Segoe UI',
   chatFont: 'Segoe UI',
   showPronouns: true,
@@ -754,4 +757,13 @@ export interface NnfApi {
 
 declare global {
   interface Window { nnf: NnfApi }
+}
+
+/**
+ * The window's own corner for a Rounded Corners value. Windows only has three: 0 square, 1 small
+ * (4px), 2 round (8px). The app's CSS uses the same radius so the edge line follows the curve.
+ */
+export function windowCorner(rounding: number): { level: 0 | 1 | 2; px: number } {
+  if (!(rounding > 0)) return { level: 0, px: 0 }
+  return rounding < 50 ? { level: 1, px: 4 } : { level: 2, px: 8 }
 }

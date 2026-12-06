@@ -22,6 +22,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Fourthwall', desc: 'Donations, orders, gifts, memberships and more from your Fourthwall shop', cat: 'connections', target: 'fourthwall-settings', words: 'fourthwall shop merch store orders donations gifts gift draw memberships newsletter products thank you' },
   { title: 'Animate Skin', desc: 'Snow, twinkling lights and drifting clouds for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects moon clouds night' },
   { title: 'Window Opacity', desc: 'See through the whole window', cat: 'appearance', target: 'window-settings', words: 'transparent transparency' },
+  { title: 'Rounded Corners', desc: 'How round the corners of the window and the app are', cat: 'appearance', target: 'window-settings', words: 'round radius square corner shape border' },
   { title: 'Wobbly Window', desc: 'The window bends like jelly while you drag it', cat: 'appearance', target: 'window-settings', words: 'wobble intensity jelly' },
   { title: 'Glowing Line Under the Tabs', desc: 'The connection line under the tabs keeps glowing', cat: 'appearance', target: 'window-settings', words: 'glow comet animated connection line status' },
   { title: 'Light Around the Window', desc: 'A small light travels around the window border', cat: 'appearance', target: 'window-settings', words: 'edge border comet glow animated animation frame' },
@@ -67,7 +68,7 @@ export function searchSettings(query: string): SearchEntry[] {
 
 /** Settings each page owns, for the "changed from the defaults" count on its tab. */
 const PAGE_KEYS: Partial<Record<Category, (keyof Settings)[]>> = {
-  appearance: ['theme', 'skinEffects', 'windowOpacity', 'windowWobble', 'wobbleIntensity', 'connectionLine', 'edgeLight', 'uiFont', 'chatFont', 'fontScale'],
+  appearance: ['theme', 'skinEffects', 'windowOpacity', 'cornerRounding', 'windowWobble', 'wobbleIntensity', 'connectionLine', 'edgeLight', 'uiFont', 'chatFont', 'fontScale'],
   chat: ['showTimestamps', 'keepChatHistory', 'linkPreviews', 'spamWarnings', 'showPronouns', 'emoteProviders'],
   events: ['eventPopups', 'eventPopupSeconds', 'animations'],
   app: ['closeAction', 'confirmActions', 'showClock', 'showStats', 'autoUpdate', 'updatePrereleases']

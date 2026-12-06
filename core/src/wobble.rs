@@ -425,7 +425,8 @@ mod win {
             return None;
         }
         let alpha = crate::window::alpha() as u32;
-        let radius = 8.0 * GetDpiForWindow(h) as f32 / 96.0;
+        // the same corners Windows draws for the window (Settings > Window > Rounded Corners)
+        let radius = crate::window::corner_radius() * GetDpiForWindow(h) as f32 / 96.0;
         for y in 0..hh {
             for x in 0..w {
                 let mut a = alpha;

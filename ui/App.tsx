@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useState, type JSX, type MouseEvent, useMemo } from 'react'
-import type { ActionResult, ChatMessage, Platform, UserEntry } from '../shared/types'
+import { windowCorner, type ActionResult, type ChatMessage, type Platform, type UserEntry } from '../shared/types'
 import { ActionDeck } from './components/ActionDeck'
 import { ChatList } from './components/ChatList'
 import { Composer, type Pop } from './components/Composer'
@@ -36,6 +36,16 @@ export function App(): JSX.Element {
   const edgeLight = useStore((s) => s.settings?.edgeLight ?? true)
   // off: the edge stays the plain gradient (theme.css .no-edge-light)
   useEffect(() => { document.documentElement.classList.toggle('no-edge-light', !edgeLight) }, [edgeLight])
+  // Settings > Window > Rounded Corners: scales every corner in theme.css (--round) and matches the
+  // window's own corner (--win-r, Windows draws it: window.rs)
+  const rounding = useStore((s) => s.settings?.cornerRounding ?? 0)
+  useEffect(() => {
+    const root = document.documentElement
+    const corner = windowCorner(rounding)
+    root.style.setProperty('--round', String(Math.min(100, Math.max(0, rounding)) / 100))
+    root.style.setProperty('--win-r', `${corner.px}px`)
+    root.classList.toggle('round-window', corner.px > 0)
+  }, [rounding])
   return (
     <>
       {ready ? <Main /> : <div className="app"><TitleBar demo={false} /></div>}

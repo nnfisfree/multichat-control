@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import {
   ALERT_SOURCES, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState, type SpeakerbotState, type EventType,
-  type PanelBounds, type Platform, type Settings, type UpdateState
+  type PanelBounds, type Platform, type Settings, type UpdateState, windowCorner
 } from '../shared/types'
 import { ChatLog } from './chat-log'
 import { core, onAuthChanged } from './core'
@@ -189,6 +189,7 @@ export async function startEngine(): Promise<void> {
 
   const applyOpacity = (): Promise<void> => invoke('window_opacity', { value: store.settings.windowOpacity })
   const applyWobble = (): Promise<void> => invoke('window_wobble', { enabled: store.settings.windowWobble, intensity: store.settings.wobbleIntensity })
+  const applyCorners = (): Promise<void> => invoke('window_corners', { level: windowCorner(store.settings.cornerRounding).level })
   const saveSettings = (patch: Partial<Settings>): Settings => {
     const next = store.saveSettings(patch)
     tell(settingsListeners, next)
@@ -275,6 +276,7 @@ export async function startEngine(): Promise<void> {
       const next = saveSettings(patch)
       if (patch.windowOpacity !== undefined) await applyOpacity()
       if (patch.windowWobble !== undefined || patch.wobbleIntensity !== undefined) await applyWobble()
+      if (patch.cornerRounding !== undefined) await applyCorners()
       if (patch.emoteProviders) await hub.refreshEmotes()
       // turning history off wipes the saved log as well
       if (patch.keepChatHistory === false && !demo) chatLog.clear()
@@ -413,6 +415,7 @@ export async function startEngine(): Promise<void> {
 
   await applyOpacity().catch(() => {})
   await applyWobble().catch(() => {})
+  await applyCorners().catch(() => {})
   if (demo) startDemoObs(sendObs)
   else obs.start()
   startSb()

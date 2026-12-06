@@ -40,6 +40,46 @@ fn cloak(w: &WebviewWindow, on: bool) {
 #[cfg(not(windows))]
 fn cloak(_: &WebviewWindow, _: bool) {}
 
+/// Settings > Window > Rounded Corners, as Windows draws them: 0 square, 1 small, 2 round.
+static CORNERS: AtomicU8 = AtomicU8::new(0);
+
+/// The window's corner radius in pixels at 96 DPI (what the wobble snapshot cuts its corners to).
+pub fn corner_radius() -> f32 {
+    match CORNERS.load(Ordering::Relaxed) {
+        1 => 4.0,
+        2 => 8.0,
+        _ => 0.0,
+    }
+}
+
+/// Windows 11 rounds every top-level window unless told otherwise, so this is always set.
+#[cfg(windows)]
+fn apply_corners(w: &WebviewWindow) {
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWCP_ROUNDSMALL};
+    if let Ok(h) = w.hwnd() {
+        let v: i32 = match CORNERS.load(Ordering::Relaxed) {
+            1 => DWMWCP_ROUNDSMALL,
+            2 => DWMWCP_ROUND,
+            _ => DWMWCP_DONOTROUND,
+        };
+        unsafe { DwmSetWindowAttribute(h.0 as _, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &v as *const i32 as _, 4) };
+    }
+}
+
+#[cfg(not(windows))]
+fn apply_corners(_: &WebviewWindow) {}
+
+#[tauri::command]
+pub fn window_corners(app: AppHandle, level: u8) {
+    CORNERS.store(level.min(2), Ordering::Relaxed);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(w) = main_window(&handle) {
+            apply_corners(&w);
+        }
+    });
+}
+
 /// Step 2: shown (in its saved spot) but still cloaked. Only the first call does anything.
 pub fn first_show(app: &AppHandle) {
     if FIRST_SHOWN.swap(true, Ordering::SeqCst) {
@@ -51,6 +91,7 @@ pub fn first_show(app: &AppHandle) {
             if !REVEALED.load(Ordering::SeqCst) {
                 cloak(&w, true);
             }
+            apply_corners(&w);
             let _ = w.show();
             crate::placement::shown(&w);
             apply_opacity(&w);

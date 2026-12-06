@@ -1077,6 +1077,12 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                         <input type="range" aria-label="Window opacity" min="0" max="100" step="1" value={percent} onChange={(e) => void updateSettings({ windowOpacity: Number(e.target.value) / 100 })} />
                       </div>
                     </Row>
+                    <Row title="Rounded Corners" desc="How round the corners are, on the window and everything inside it. 0% is square.">
+                      <div className="slider">
+                        <output>{s.cornerRounding}%</output>
+                        <input type="range" aria-label="Rounded corners" min="0" max="100" step="1" value={s.cornerRounding} onChange={(e) => void updateSettings({ cornerRounding: Number(e.target.value) })} />
+                      </div>
+                    </Row>
                     <Row title="Wobbly Window" desc="The window bends like jelly while you drag it by the title bar, and settles when you let go. Inspired by the Wobbly Windows effect built into KDE Plasma, the Linux desktop.">
                       <Toggle label="Wobbly window" on={s.windowWobble} onChange={(v) => void updateSettings({ windowWobble: v })} />
                     </Row>

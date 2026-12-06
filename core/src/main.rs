@@ -150,6 +150,7 @@ fn main() {
             tiktok::tiktok_connect,
             tiktok::tiktok_disconnect,
             window::window_opacity,
+            window::window_corners,
             wobble::window_wobble,
             sockets::ws_open,
             sockets::ws_send,
