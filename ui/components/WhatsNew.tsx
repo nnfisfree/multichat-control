@@ -20,15 +20,27 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.palette />,
-    title: 'Square or round, your call',
-    text: 'The app now has clean square corners, window included. Prefer it rounder? Settings > Window > Rounded Corners rounds everything, from barely to fully, as you slide.',
-    show: { cat: 'appearance', target: 'window-settings' }
+    icon: <Icon.events />,
+    title: 'Banknotes for every service',
+    text: 'Buy Me a Coffee coffees and Fourthwall donations now rain banknotes too, and StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall each get their own switch. Only the services you are logged in to show up.',
+    show: { cat: 'events', target: 'animation-settings' }
   },
   {
-    icon: <Icon.shield />,
-    title: 'Fresh under the hood',
-    text: 'Every building block is on its newest version, including a newer encryption library for every connection. Same app, just up to date.'
+    icon: <Icon.gear />,
+    title: 'Tips and TikTok, apart',
+    text: 'Events & Alerts now has a Tips and Supporters section and a TikTok LIVE section, each only there once that service is connected.',
+    show: { cat: 'events', target: 'other-events-settings' }
+  },
+  {
+    icon: <Icon.reply />,
+    title: 'Reply from any message',
+    text: 'Point at a message and click the reply arrow, now on messages from your earlier streams too. No right-click needed.'
+  },
+  {
+    icon: <Icon.plug />,
+    title: 'A tidier Alerts & Donations card',
+    text: 'Reconnect and Log out are small round buttons, blue and red, and on a narrow window everything lines up in the middle of the card.',
+    show: { cat: 'connections', target: 'alerts-settings' }
   }
 ]
 

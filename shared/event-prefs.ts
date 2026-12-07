@@ -58,13 +58,15 @@ export function eventShow(s: Pick<Settings, 'platformPrefs'>, platform: PrefPlat
 }
 
 /**
- * Whether an event shows in chat or in the Events tab (and its pop-ups). Tips from alert services and
- * TikTok keep using the general "Events in chat" switches.
+ * Whether an event shows in chat or in the Events tab (and its pop-ups). Alert services, Buy Me a
+ * Coffee and Fourthwall all follow the one "Tips and Supporters" switch (the donations group), TikTok
+ * follows its own Follows / Subs / Gifts switches.
  */
 export function eventShown(s: Pick<Settings, 'platformPrefs' | 'chatEvents'>, e: Pick<StreamEvent, 'type' | 'platform' | 'source'>, where: keyof EventShow): boolean {
-  if (standaloneSource(e) || !isPrefPlatform(e.platform)) {
+  const standalone = standaloneSource(e)
+  if (standalone || !isPrefPlatform(e.platform)) {
     if (where === 'feed') return true
-    const group = chatEventGroup(e.type)
+    const group = chatEventGroup(e.type) && (standalone ? 'donations' : chatEventGroup(e.type))
     return !!group && (s.chatEvents[group] ?? true)
   }
   return eventShow(s, e.platform, e.type)[where]

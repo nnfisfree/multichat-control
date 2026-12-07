@@ -44,8 +44,8 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.7.3
-> **Square or round, your call:** the app now has clean **square corners**, window included, and a new **Rounded Corners** slider in Settings > Window rounds everything, from barely to fully. **Under the hood:** every building block is on its newest version, including a newer encryption library for every connection.
+> ### 🎉 New in 0.7.4
+> **Banknotes for every service:** Buy Me a Coffee and Fourthwall tips now rain banknotes too, with a switch for each of StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall. **Tidier Settings:** Tips and Supporters and TikTok LIVE are now separate sections that only show once you connect that service, the reply arrow is on every message, and the Alerts & Donations card has round Reconnect and Log out buttons.
 
 ## 🚀 Features
 
@@ -83,7 +83,7 @@ One small file, nothing else to install. It updates itself.
 - **Test alerts** from Streamer.bot, StreamElements and Streamlabs tagged **TEST** and never saved
 - **Twitch Power-ups as on Twitch**: RGB Message Effects, giant emotes, On-Screen Celebrations
 - **Gift bombs in one line** with how many and which tier: **5x Tier 1**, **3x Sub** on Kick, **2x Membership** on YouTube
-- **Celebrations over chat**: confetti for a Twitch follow, **Bits** raining for a cheer, **gift boxes** for a gift bomb and **banknotes** for a StreamElements or Streamlabs tip, one after the other. Each one on or off, how long it lasts, and the smallest amount that sets it off
+- **Celebrations over chat**: confetti for a Twitch follow, **Bits** raining for a cheer, **gift boxes** for a gift bomb and **banknotes** for a StreamElements, Streamlabs, Buy Me a Coffee or Fourthwall tip, one after the other. Each one on or off (tips per service), how long it lasts, and the smallest amount that sets it off
 - Hype Train banner, and animated icons on every badge
 
 </td>

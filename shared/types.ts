@@ -478,7 +478,7 @@ export interface Settings {
 
 /**
  * The celebration animations: confetti for a Twitch follow, Bits for a cheer, gift boxes for a gift
- * bomb, banknotes for a StreamElements / Streamlabs tip.
+ * bomb, banknotes for a StreamElements / Streamlabs / Buy Me a Coffee / Fourthwall tip.
  */
 export type AnimationKind = 'follow' | 'bits' | 'gifts' | 'tips'
 export interface AnimationPref {
@@ -487,7 +487,14 @@ export interface AnimationPref {
   seconds: number
   /** Fewest Bits / gifted subs / tip amount (in the tip's own currency) that set it off. Unused for follows. */
   min: number
+  /** Tips only: which services rain banknotes. A missing service counts as on. */
+  sources?: Partial<Record<TipAnimationSource, boolean>>
 }
+/** The services whose tips can rain banknotes. */
+export type TipAnimationSource = 'streamelements' | 'streamlabs' | 'buymeacoffee' | 'fourthwall'
+export const TIP_ANIMATION_SOURCES: TipAnimationSource[] = ['streamelements', 'streamlabs', 'buymeacoffee', 'fourthwall']
+/** Whether tips from this service rain banknotes: the tips animation is on and this service isn't switched off. */
+export const tipSourceOn = (p: AnimationPref, src: TipAnimationSource): boolean => p.on && p.sources?.[src] !== false
 export const ANIMATION_KINDS: AnimationKind[] = ['follow', 'bits', 'gifts', 'tips']
 export const DEFAULT_ANIMATIONS: Record<AnimationKind, AnimationPref> = {
   follow: { on: true, seconds: 1, min: 1 },

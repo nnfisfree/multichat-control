@@ -5,7 +5,7 @@ import { setSecrets, updateSettings, useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 import { About } from './About'
 import { YoutubeTerms } from './YoutubeNotice'
-import { ChatSettings, EVENT_TARGETS, EventsSettings } from './ChatSettings'
+import { ChatSettings, EVENT_TARGETS, EventsSettings, useLinkedSources, useTiktokReady } from './ChatSettings'
 import { changedCount, searchSettings, type Category } from './settingsSearch'
 import { Row, Toggle } from './SettingsParts'
 import { statusText } from './Tabs'
@@ -211,9 +211,29 @@ function AlertsPicker(): JSX.Element {
     })
   }
   const live = st?.status === 'connected' || st?.status === 'reconnecting' || st?.status === 'connecting'
+  // when the status and buttons drop under the picker, the status starts under the picker
+  // instead of hugging the right edge, so both lines share the same left edge
+  const headRef = useRef<HTMLElement>(null)
+  const [wrapped, setWrapped] = useState(false)
+  useEffect(() => {
+    const head = headRef.current
+    if (!head) return
+    const check = (): void => {
+      const seg = head.querySelector<HTMLElement>('.seg')
+      const state = head.querySelector<HTMLElement>('.state')
+      setWrapped(!!seg && !!state && state.offsetTop > seg.offsetTop + seg.offsetHeight / 2)
+      // the status gets the buttons' width as room on its left, so its text sits in the box's true middle
+      const btns = head.querySelector<HTMLElement>('.row-btns')
+      head.style.setProperty('--btns-w', `${btns ? btns.offsetWidth : 0}px`)
+    }
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(head)
+    return () => ro.disconnect()
+  }, [choice, st?.status, st?.account])
   return (
     <article className="account alerts">
-      <header>
+      <header ref={headRef} className={wrapped ? 'wrapped' : undefined}>
         <div className="seg" role="radiogroup" aria-label="Alert service">
           {(['none', 'streamelements', 'streamlabs'] as const).map((v) => (
             <button key={v} role="radio" aria-checked={choice === v} className={choice === v ? 'on with-logo' : 'with-logo'} onClick={() => { setErr(''); void updateSettings({ alertService: v }) }}>
@@ -226,9 +246,9 @@ function AlertsPicker(): JSX.Element {
           <>
             <span className="state">{st?.account && st.status === 'connected' ? `${st.account} · ` : ''}{st ? ALERT_STATUS[st.status] : 'Starting…'}</span>
             <div className="row-btns">
-              {live && <button className="btn ghost sm" onClick={act(() => window.nnf.alerts.reconnect(choice))}>Reconnect</button>}
+              {live && <button className="round-act reconnect" title="Reconnect" aria-label="Reconnect" onClick={act(() => window.nnf.alerts.reconnect(choice))}><Icon.reconnect /></button>}
               {live
-                ? <button className="btn ghost sm" onClick={act(() => window.nnf.alerts.logout(choice))}>Log out</button>
+                ? <button className="round-act logout" title="Log out" aria-label="Log out" onClick={act(() => window.nnf.alerts.logout(choice))}><Icon.logout /></button>
                 : <button className="btn sm" disabled={st?.status === 'authorizing'} onClick={act(() => window.nnf.alerts.login(choice))}>Log in</button>}
             </div>
           </>
@@ -924,7 +944,10 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
   const [jump, setJump] = useState<SettingsFocus & { n: number }>({ cat: 'connections', n: 0 })
   const [query, setQuery] = useState('')
   const searching = !!query.trim()
-  const results = searchSettings(query)
+  // sections that are hidden until a service is connected stay out of the results too
+  const supporters = useLinkedSources().length > 0
+  const tiktokReady = useTiktokReady()
+  const results = searchSettings(query, { supporters, tiktok: tiktokReady })
   const scroll = useRef<HTMLDivElement>(null)
   const modal = useRef<HTMLDivElement>(null)
   const tabs = useRef<HTMLElement>(null)

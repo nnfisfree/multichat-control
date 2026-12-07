@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type JSX, type ReactNode } from 'react'
 import { PLATFORM_EVENTS, PREF_PLATFORMS, defaultShow, eventShow, type PrefPlatform } from '../../shared/event-prefs'
-import { ANIMATION_KINDS, PLATFORM_LABEL, animationPref, type AnimationKind, type ChatEventGroup, type EventShow, type EventType, type NameColorMode, type NameRole, type PlatformPrefs, type Settings } from '../../shared/types'
+import { ALERT_SOURCE_LABEL, ANIMATION_KINDS, PLATFORM_LABEL, TIP_ANIMATION_SOURCES, animationPref, tipSourceOn, type AlertSource, type AnimationKind, type IntegrationState, type ChatEventGroup, type EventShow, type EventType, type NameColorMode, type NameRole, type PlatformPrefs, type Settings, type TipAnimationSource } from '../../shared/types'
 import { updateSettings, useStore } from '../lib/store'
 import { NAME_ROLES, nameColor, useLightSkin } from '../lib/nameColor'
 import { Icon, PlatformIcon } from './Icons'
 import { MarkedUsers, Row, Toggle } from './SettingsParts'
 
-type FoldId = 'messages' | 'platforms' | 'popups' | 'animations' | 'other' | 'people' | 'emotes'
+type FoldId = 'messages' | 'platforms' | 'popups' | 'animations' | 'other' | 'tiktok' | 'people' | 'emotes'
 
 // which sections are open, kept while the app runs (Chat opens on Platforms, Events on Pop-ups)
 let openFolds: Set<FoldId> = new Set(['platforms', 'popups'])
@@ -22,11 +22,12 @@ const TARGET_FOLD: Record<string, FoldId> = {
   'animation-settings': 'animations',
   'people-settings': 'people',
   'emote-settings': 'emotes',
-  'other-events-settings': 'other'
+  'other-events-settings': 'other',
+  'tiktok-events-settings': 'tiktok'
 }
 
 /** Section ids that live on the Events & Alerts page, so older jumps to Chat still land there. */
-export const EVENT_TARGETS = ['popup-settings', 'animation-settings', 'other-events-settings']
+export const EVENT_TARGETS = ['popup-settings', 'animation-settings', 'other-events-settings', 'tiktok-events-settings']
 
 /** Open/closed state for the folds, opening the one a Settings jump points at. */
 function useFolds(target?: string): (id: FoldId) => { open: boolean; onToggle(): void } {
@@ -244,11 +245,10 @@ function PlatformPanel({ s }: { s: Settings }): JSX.Element {
   )
 }
 
-const OTHER_ROWS: [ChatEventGroup, string, string][] = [
-  ['donations', 'Tips', 'From StreamElements, Streamlabs and Buy Me a Coffee'],
-  ['follows', 'TikTok Follows', 'New TikTok followers'],
-  ['subs', 'TikTok Subs', 'TikTok subscriptions and Buy Me a Coffee memberships'],
-  ['gifts', 'TikTok Gifts', 'Gifts sent on TikTok LIVE']
+const TIKTOK_ROWS: [ChatEventGroup, string, string][] = [
+  ['follows', 'Follows', 'Someone follows you during your TikTok LIVE'],
+  ['subs', 'Subscriptions', 'Someone subscribes to you on TikTok'],
+  ['gifts', 'Gifts', 'Gifts viewers send during your TikTok LIVE, with how many they sent']
 ]
 
 /** Settings > Chat. Each part folds away; Platforms holds the per-platform options. */
@@ -307,6 +307,8 @@ export function ChatSettings({ target }: { target?: string }): JSX.Element {
 export function EventsSettings({ target }: { target?: string }): JSX.Element {
   const s = useStore((x) => x.settings!)
   const fold = useFolds(target)
+  const linked = useLinkedSources()
+  const tiktok = useTiktokReady()
   return (
     <>
       <Fold id="popup-settings" title="Event Pop-ups" desc="New events slide down at the top of the chat, then slide back up" {...fold('popups')}>
@@ -325,16 +327,27 @@ export function EventsSettings({ target }: { target?: string }): JSX.Element {
 
       <Fold id="animation-settings" title="Animations" desc="Confetti for Twitch follows. Bits, gift boxes and banknotes raining over chat" {...fold('animations')}>
         <p className="anim-note">They play one at a time, in the order the events came in. Drops fall behind the raid, Hype Train and pinned message bars, and nothing shows while Settings is open. Only for events the Events tab shows.</p>
-        <div className="anim-kinds">{ANIMATION_KINDS.map((kind) => <div key={kind} className="anim-kind"><AnimationRows kind={kind} s={s} /></div>)}</div>
+        <div className="anim-kinds">{ANIMATION_KINDS.filter((kind) => kind !== 'tips' || linked.some(isTipSource)).map((kind) => <div key={kind} className="anim-kind"><AnimationRows kind={kind} s={s} linked={linked} /></div>)}</div>
       </Fold>
 
-      <Fold id="other-events-settings" title="Tips and TikTok" desc="Cards in chat for tips from alert services and for TikTok LIVE" {...fold('other')}>
-        {OTHER_ROWS.map(([key, title, desc]) => (
-          <Row key={key} title={title} desc={desc}>
-            <Toggle label={`${title} in chat`} on={s.chatEvents[key] ?? true} onChange={(v) => void updateSettings({ chatEvents: { ...s.chatEvents, [key]: v } })} />
+      {linked.length > 0 && (
+        <Fold id="other-events-settings" title="Tips and Supporters" desc={`Cards in chat for money that comes through ${listOf(linked.map((x) => ALERT_SOURCE_LABEL[x]))}`} {...fold('other')}>
+          <Row title="Show in Chat" desc={`${listOf(linked.map((x) => SUPPORTER_CHAT_DESC[x]))}. Off keeps them out of chat, they still show in the Events tab.`}>
+            <Toggle label="Tips and supporters in chat" on={s.chatEvents.donations ?? true} onChange={(v) => void updateSettings({ chatEvents: { ...s.chatEvents, donations: v } })} />
           </Row>
-        ))}
-      </Fold>
+        </Fold>
+      )}
+
+      {tiktok && (
+        <Fold id="tiktok-events-settings" title="TikTok LIVE" desc="Cards in chat for follows, subscriptions and gifts on TikTok" {...fold('tiktok')}>
+          <p className="anim-note">TikTok events always show in the Events tab. These switches only choose which ones also get a card in chat.</p>
+          {TIKTOK_ROWS.map(([key, title, desc]) => (
+            <Row key={key} title={title} desc={desc}>
+              <Toggle label={`TikTok ${title.toLowerCase()} in chat`} on={s.chatEvents[key] ?? true} onChange={(v) => void updateSettings({ chatEvents: { ...s.chatEvents, [key]: v } })} />
+            </Row>
+          ))}
+        </Fold>
+      )}
     </>
   )
 }
@@ -377,14 +390,43 @@ const ANIMATION_INFO: Record<AnimationKind, { title: string; desc: string; lengt
     min: { title: 'Smallest Gift Bomb', desc: 'Gift boxes rain for a gift bomb of at least this many subs.', unit: 'subs', max: 1000 }
   },
   tips: {
-    title: 'Tips (StreamElements and Streamlabs)', desc: "Banknotes with the tip's currency sign rain down over chat. Bigger tip, heavier shower. On every tab.",
+    title: 'Tips', desc: "Banknotes with the tip's currency sign rain down over chat. Bigger tip, heavier shower. On every tab. Switch each service on or off below.",
     length: 'How long the banknotes keep raining.',
     min: { title: 'Smallest Tip', desc: "Banknotes rain for a tip of at least this much, in the tip's own currency (1 = 1 dollar, 1 euro…).", unit: 'or more', max: 100000 }
   }
 }
 
+/** Logged-in services; one that's reconnecting or erroring is still logged in, so its switches stay put. */
+const LINKED: IntegrationState['status'][] = ['connected', 'connecting', 'reconnecting', 'error']
+export function useLinkedSources(): AlertSource[] {
+  const integrations = useStore((x) => x.integrations)
+  return useMemo(() => SUPPORTER_SOURCES.filter((src) => LINKED.includes(integrations[src]?.status ?? 'off')), [integrations])
+}
+/** TikTok is set up: a username and an Euler Stream key saved (same test as its account card). */
+export const useTiktokReady = (): boolean => useStore((x) => !!x.settings?.tiktokUsername && x.secrets.tiktokKey)
+const SUPPORTER_SOURCES: AlertSource[] = ['streamelements', 'streamlabs', 'buymeacoffee', 'fourthwall']
+const isTipSource = (src: AlertSource): src is TipAnimationSource => (TIP_ANIMATION_SOURCES as AlertSource[]).includes(src)
+const SUPPORTER_CHAT_DESC: Record<AlertSource, string> = {
+  streamelements: 'Donations from StreamElements',
+  streamlabs: 'Donations from Streamlabs',
+  buymeacoffee: 'tips, memberships and shop sales from Buy Me a Coffee',
+  fourthwall: 'orders, gifts and memberships from Fourthwall'
+}
+/** "A", "A and B", "A, B and C" */
+const listOf = (items: string[]): string => {
+  const text = items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+const TIP_SOURCE_DESC: Record<TipAnimationSource, string> = {
+  streamelements: 'Donations through StreamElements',
+  streamlabs: 'Donations through Streamlabs',
+  buymeacoffee: 'Coffees bought for you on Buy Me a Coffee. Shop sales and memberships never rain.',
+  fourthwall: 'Donations to your Fourthwall shop. Merch orders, gifts and memberships never rain.'
+}
+
 /** On/off, length and smallest amount for one animation. Always all shown, even while it's off. */
-function AnimationRows({ kind, s }: { kind: AnimationKind; s: Settings }): JSX.Element {
+function AnimationRows({ kind, s, linked }: { kind: AnimationKind; s: Settings; linked: AlertSource[] }): JSX.Element {
   const info = ANIMATION_INFO[kind]
   const p = animationPref(s, kind)
   const set = (patch: Partial<typeof p>): void => {
@@ -394,9 +436,22 @@ function AnimationRows({ kind, s }: { kind: AnimationKind; s: Settings }): JSX.E
   return (
     <>
       <h4 className="pf-sub">{info.title}</h4>
-      <Row title="Show" desc={info.desc}>
-        <Toggle label={`${info.title} animation`} on={p.on} onChange={(on) => set({ on })} />
-      </Row>
+      {kind === 'tips'
+        ? <>
+          <p className="anim-note">{info.desc}</p>
+          {linked.filter(isTipSource).map((src) => (
+            <Row key={src} title={ALERT_SOURCE_LABEL[src]} desc={TIP_SOURCE_DESC[src]}>
+              <Toggle label={`${ALERT_SOURCE_LABEL[src]} tip animation`} on={tipSourceOn(p, src)} onChange={(v) => {
+                // write them all out, so an older "tips off" doesn't switch the other two back on
+                const sources = Object.fromEntries(TIP_ANIMATION_SOURCES.map((x) => [x, x === src ? v : tipSourceOn(p, x)])) as Record<TipAnimationSource, boolean>
+                set({ on: true, sources })
+              }} />
+            </Row>
+          ))}
+        </>
+        : <Row title="Show" desc={info.desc}>
+          <Toggle label={`${info.title} animation`} on={p.on} onChange={(on) => set({ on })} />
+        </Row>}
       <Row title="Length" desc={info.length}>
         <div className="slider">
           <output>{p.seconds} s</output>

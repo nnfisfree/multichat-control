@@ -77,7 +77,8 @@ function HoverActions({ m, onReply, onQuick, open }: { m: ChatMessage; onReply(m
     const t = setTimeout(() => setCopied(false), 1200)
     return () => clearTimeout(t)
   }, [copied])
-  const canReply = !m.held && !m.history && !m.deleted
+  // same as right-click > Reply: messages from earlier sessions can be replied to as well
+  const canReply = !m.held && !m.deleted
   // Speaker.bot connected: a button to hear this message
   const speaker = useStore((s) => !!s.settings?.spEnabled && s.speakerbot.status === 'connected')
   const said = speaker && !m.held ? speakable(m.parts) : ''

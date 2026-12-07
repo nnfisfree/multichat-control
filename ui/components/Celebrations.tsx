@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { animationPref, type AnimationKind, type Settings, type StreamEvent } from '../../shared/types'
+import { animationPref, tipSourceOn, type AnimationKind, type Settings, type StreamEvent, type TipAnimationSource } from '../../shared/types'
 import { inEventsTab } from '../../shared/event-prefs'
 import { firstSighting } from '../../shared/events'
 import { clearConfettiSides, confettiSides } from '../lib/confetti'
@@ -41,8 +41,12 @@ const symbolOf = (amount: string | undefined): string => {
   return !sign || sign.includes('$') ? '$' : sign.slice(0, 3)
 }
 
-const isTip = (e: StreamEvent): boolean =>
-  e.type === 'donation' && (e.source === 'streamelements' || e.source === 'streamlabs') && /^donated/i.test(e.text)
+/** A tip that rains banknotes: StreamElements / Streamlabs / Fourthwall donations and Buy Me a Coffee coffees (not shop sales or orders). */
+const tipSource = (e: StreamEvent): TipAnimationSource | undefined =>
+  e.type !== 'donation' ? undefined
+    : (e.source === 'streamelements' || e.source === 'streamlabs' || e.source === 'fourthwall') && /^donated/i.test(e.text) ? e.source
+      : e.source === 'buymeacoffee' && /^bought (a|\d+) coffees?$/i.test(e.text) ? 'buymeacoffee'
+        : undefined
 
 /** What a new event gets, if anything, from the user's Animations settings. */
 function itemFor(e: StreamEvent, s: Settings): Item | null {
@@ -51,7 +55,9 @@ function itemFor(e: StreamEvent, s: Settings): Item | null {
     if (!p.on || (kind !== 'follow' && (amount <= 0 || amount < p.min))) return null
     return { kind, seconds: p.seconds, strength: Math.max(0, Math.min(1, strength)), symbol }
   }
-  if (isTip(e)) {
+  const tip = tipSource(e)
+  if (tip) {
+    if (!tipSourceOn(animationPref(s, 'tips'), tip)) return null
     const money = moneyOf(e.amount)
     // 1 → light, 100+ → full
     return make('tips', money, Math.log10(Math.max(1, money)) / 2, symbolOf(e.amount))
@@ -82,7 +88,7 @@ const sameKey = (e: StreamEvent, kind: AnimationKind): string | null =>
  * - Twitch follow: confetti from both bottom corners of the window, meeting at the top
  * - Twitch cheer: Bits raining down over chat
  * - Twitch gift bomb: gift boxes raining down over chat
- * - StreamElements / Streamlabs tip: banknotes raining down over chat
+ * - StreamElements / Streamlabs / Buy Me a Coffee / Fourthwall tip: banknotes raining down over chat (each service has its own switch)
  * Each one is set in Settings > Chat > Animations (on/off, how long, smallest amount). Only new, live
  * events, never history or what's already there at startup, and only kinds the Events tab shows.
  *

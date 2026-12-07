@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.4
+
+**New**
+
+- **Banknotes for every support service.** Settings > Events & Alerts > Animations > Tips now has a switch per service: StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall. Coffees bought on Buy Me a Coffee and donations to your Fourthwall shop rain banknotes too, with the same Length and Smallest Tip as the others. Shop sales, merch orders, gifts and memberships never rain. Your old Tips setting carries over to every service.
+- **Reply from the hover bar on every message.** The reply arrow that shows when you point at a message is now there on messages from your earlier streams too, just like right-click > Reply.
+
+**Changed**
+
+- **Tips and TikTok are two sections.** Events & Alerts now has **Tips and Supporters** (one switch for StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall cards in chat) and **TikTok LIVE** (Follows, Subscriptions and Gifts). Buy Me a Coffee memberships and Fourthwall gifts, memberships and sign-ups used to follow the TikTok switches by mistake; they now follow Tips and Supporters, and the TikTok switches only touch TikTok.
+- **Only what you use.** The Tips and Supporters section, each service's banknote switch and the TikTok LIVE section only show once that service is logged in (or TikTok is set up), and Settings search leaves them out until then. Your choices are kept while they're hidden.
+- **A tidier Alerts & Donations card.** Reconnect and Log out are small round icon buttons, blue and red, with a tooltip. On a narrow window the service picker and the status line are centred in the card, with the buttons on the right.
+- **Faster builds.** Building the app from source now uses every processor core, including the last optimisation step. The download is about the same size.
+
 ## 0.7.3
 
 **New**

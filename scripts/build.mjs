@@ -4,7 +4,7 @@
 // (C:\Users\<name>\.cargo\...). This remaps them to neutral names at build time. The paths are
 // worked out here and never written to a committed file.
 import { spawnSync } from 'node:child_process'
-import { homedir } from 'node:os'
+import { availableParallelism, homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -24,6 +24,9 @@ const shortPath = (p) => {
 const cdirs = [...new Set(remap.flatMap(([from]) => [from, shortPath(from)]).filter(Boolean))]
 const cflags = cdirs.map((d) => `/d1trimfile:${d}\\`).join(' ')
 
+// every core: Rust crates in parallel, and C code built through CMake (aws-lc) too
+const cores = String(availableParallelism())
+
 const extra = process.argv.slice(2)
 const result = spawnSync('npx', ['tauri', 'build', '--no-bundle', ...extra], {
   cwd: root,
@@ -31,6 +34,8 @@ const result = spawnSync('npx', ['tauri', 'build', '--no-bundle', ...extra], {
   shell: true,
   env: {
     ...process.env,
+    CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS || cores,
+    CMAKE_BUILD_PARALLEL_LEVEL: process.env.CMAKE_BUILD_PARALLEL_LEVEL || cores,
     RUSTFLAGS: [process.env.RUSTFLAGS, flags].filter(Boolean).join(' '),
     CFLAGS_x86_64_pc_windows_msvc: [process.env.CFLAGS_x86_64_pc_windows_msvc, cflags].filter(Boolean).join(' ')
   }

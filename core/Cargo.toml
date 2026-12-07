@@ -1,6 +1,6 @@
 [package]
 name = "multichat-control"
-version = "0.7.3"
+version = "0.7.4"
 description = "NoName's Multichat Control: lightweight multi-platform stream chat"
 license = "MIT"
 repository = "https://github.com/nnfisfree/multichat-control"
@@ -37,6 +37,7 @@ windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Securi
 [profile.release]
 opt-level = "s"
 lto = true
-codegen-units = 1
+# 16 lets the final optimisation step run on many cores instead of one (exe a few % bigger)
+codegen-units = 16
 panic = "abort"
 strip = true

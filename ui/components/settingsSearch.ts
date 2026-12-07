@@ -7,7 +7,10 @@ export type Category = 'connections' | 'appearance' | 'chat' | 'events' | 'app' 
  * the section to jump to. `words` are extra terms people might type that aren't in the title.
  * Keep it in step with the pages when a setting is added, moved or renamed.
  */
-export interface SearchEntry { title: string; desc: string; cat: Category; target: string; words?: string }
+export interface SearchEntry { title: string; desc: string; cat: Category; target: string; words?: string; needs?: SearchNeed }
+
+/** Sections that only show once something is connected: a support service, or TikTok set up. */
+export type SearchNeed = 'supporters' | 'tiktok'
 
 export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Twitch, YouTube and Kick', desc: 'Log in, log out or reconnect your platforms', cat: 'connections', target: 'accounts-settings', words: 'account login logout reconnect google client id secret developer app' },
@@ -37,8 +40,9 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Emotes', desc: 'BetterTTV, 7TV and FrankerFaceZ', cat: 'chat', target: 'emote-settings', words: 'bttv 7tv ffz paint paints badge' },
 
   { title: 'Event Pop-ups', desc: 'New events slide down at the top of the chat', cat: 'events', target: 'popup-settings', words: 'popup duration seconds' },
-  { title: 'Animations', desc: 'Confetti, Bits, gift boxes and banknotes over chat', cat: 'events', target: 'animation-settings', words: 'confetti follow cheer bits gift bomb tip celebration rain' },
-  { title: 'Tips and TikTok', desc: 'Cards in chat for tips and for TikTok LIVE', cat: 'events', target: 'other-events-settings', words: 'donation tiktok gifts follows subs' },
+  { title: 'Animations', desc: 'Confetti, Bits, gift boxes and banknotes over chat', cat: 'events', target: 'animation-settings', words: 'confetti follow cheer bits gift bomb tip celebration rain streamelements streamlabs buy me a coffee bmc fourthwall' },
+  { title: 'Tips and Supporters', desc: 'Cards in chat for StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall', cat: 'events', target: 'other-events-settings', words: 'donation tip bmc coffee merch shop order membership', needs: 'supporters' },
+  { title: 'TikTok LIVE', desc: 'Cards in chat for TikTok follows, subscriptions and gifts', cat: 'events', target: 'tiktok-events-settings', words: 'tiktok gifts follows subs', needs: 'tiktok' },
 
   { title: 'When Closing the Window', desc: 'Exit, ask, or keep chat connected in the tray', cat: 'app', target: 'closing-settings', words: 'tray minimize exit quit' },
   { title: 'Welcome Card', desc: 'The card in chat with a Log in button per platform', cat: 'app', target: 'welcome-settings', words: 'setup' },
@@ -52,12 +56,13 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'In Memory', desc: 'The dedication', cat: 'about', target: 'memory' }
 ]
 
-/** Entries matching every word typed, best matches (title hits) first. */
-export function searchSettings(query: string): SearchEntry[] {
+/** Entries matching every word typed, best matches (title hits) first. Sections hidden right now (see `needs`) are left out. */
+export function searchSettings(query: string, has: Record<SearchNeed, boolean>): SearchEntry[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return []
   const scored: [SearchEntry, number][] = []
   for (const e of SEARCH_INDEX) {
+    if (e.needs && !has[e.needs]) continue
     const title = e.title.toLowerCase()
     const all = `${title} ${e.desc.toLowerCase()} ${e.words ?? ''}`
     if (!words.every((w) => all.includes(w))) continue
