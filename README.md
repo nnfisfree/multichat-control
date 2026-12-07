@@ -401,7 +401,7 @@ These limits come from the platforms, not the app.
 
 ## ✅ YouTube login: verified by Google
 
-<p align="center"><img src="docs/media/google-verified.webp" width="900" alt="Google's email approving MultichatControl's OAuth verification on December 5, 2026 for the youtube.force-ssl scope, with the sentence &quot;We've approved your OAuth App Verification request&quot; and the scope highlighted in green. The email address, reply token and project IDs are pixelated for privacy." /></p>
+<p align="center"><img src="docs/media/google-verified.webp" width="900" alt="Google's email approving MultichatControl's OAuth verification on December 5, 2026 for the youtube.force-ssl scope, with the sentence &quot;We've approved your OAuth App Verification request&quot; and the scope highlighted in green. The email address, reply token and project number are hidden for privacy." /></p>
 
 MultichatControl's YouTube login has been **reviewed and verified by Google**. Google checked the app, its website, its privacy policy and a video of everything it does with your YouTube account, and approved it. Its login page shows no warnings, and there's no limit on how many people can use it.
 
