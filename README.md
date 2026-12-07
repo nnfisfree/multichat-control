@@ -520,7 +520,7 @@ shared/        Types, message parsing, the name filter and the supporters list
 assets/        Icon and logos
 proto/         YouTube's live chat definition
 scripts/       The build, release and supporters-list commands
-docs/          The website, privacy policy and README images
+docs/          README images (the website and policies live at multichat.nonamefound.lol)
 ```
 
 To add a platform, implement the `Connector` interface in `engine/platforms/connector.ts` and convert its messages to the shared types. If it needs a login, add it to `core/src/auth.rs`.
