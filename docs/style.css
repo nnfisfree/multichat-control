@@ -38,6 +38,7 @@ header.top nav a { color: var(--muted); text-decoration: none; }
 header.top nav a:hover, header.top nav a[aria-current] { color: #fff; }
 
 .hero { padding: 36px 0 20px; }
+.hero .banner { display: block; width: 100%; height: auto; margin: 0 0 34px; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 60px rgba(124, 58, 237, 0.18); }
 .hero h1 { margin: 0 0 6px; font-size: clamp(30px, 6vw, 46px); line-height: 1.1; background: linear-gradient(90deg, var(--purple-2), var(--blue-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero .also { margin: 0 0 18px; color: var(--muted); }
 .hero .lead { font-size: 19px; margin: 0 0 26px; max-width: 680px; }
