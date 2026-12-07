@@ -13,7 +13,7 @@ export interface SearchEntry { title: string; desc: string; cat: Category; targe
 export type SearchNeed = 'supporters' | 'tiktok'
 
 export const SEARCH_INDEX: SearchEntry[] = [
-  { title: 'Twitch, YouTube and Kick', desc: 'Log in, log out or reconnect your platforms', cat: 'connections', target: 'accounts-settings', words: 'account login logout reconnect google client id secret developer app' },
+  { title: 'Twitch, YouTube and Kick', desc: 'Log in, log out or reconnect your platforms', cat: 'connections', target: 'accounts-settings', words: 'account login logout reconnect google verified' },
   { title: 'TikTok', desc: 'Read-only TikTok LIVE chat and gifts, with your Euler Stream key', cat: 'connections', target: 'tiktok-settings', words: 'euler key username live' },
   { title: 'Alerts & Donations', desc: 'StreamElements or Streamlabs: tips and past subs, gifts and Bits', cat: 'connections', target: 'alerts-settings', words: 'streamelements streamlabs donation tip alert' },
   { title: 'Buy Me a Coffee', desc: 'Tips, memberships and shop sales, with your token', cat: 'connections', target: 'bmc-settings', words: 'bmc token coffee membership' },
@@ -21,7 +21,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Streamer.bot', desc: 'Run your Streamer.bot actions from the message box', cat: 'connections', target: 'streamerbot-settings', words: 'sb actions commands websocket' },
   { title: 'Speaker.bot', desc: 'Hear chat and events read aloud', cat: 'connections', target: 'speakerbot-settings', words: 'tts text to speech voice read aloud speak websocket' },
 
-  { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow night everforest nord' },
+  { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow night everforest nord gruvbox material' },
   { title: 'Fourthwall', desc: 'Donations, orders, gifts, memberships and more from your Fourthwall shop', cat: 'connections', target: 'fourthwall-settings', words: 'fourthwall shop merch store orders donations gifts gift draw memberships newsletter products thank you' },
   { title: 'Animate Skin', desc: 'Snow, twinkling lights and drifting clouds for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects moon clouds night' },
   { title: 'Window Opacity', desc: 'See through the whole window', cat: 'appearance', target: 'window-settings', words: 'transparent transparency' },

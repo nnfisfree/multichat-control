@@ -20,9 +20,21 @@ export function YoutubeTerms(): JSX.Element {
 }
 
 /**
- * Shown before the YouTube login (see lib/login.ts). The app hasn't been through Google's review,
- * so Google warns "Google hasn't verified this app" and words the chat permission in its broadest
- * terms. This says why, what the app really does with it, and where to click.
+ * Google verified the app's YouTube login (youtube.force-ssl) on 2026-12-05, so its consent screen
+ * no longer warns. This round green check says so wherever the YouTube login appears.
+ */
+export function VerifiedBadge({ short = false }: { short?: boolean }): JSX.Element {
+  return (
+    <span className="verified" title="Google reviewed and verified MultichatControl's YouTube login">
+      <span className="verified-dot" aria-hidden="true"><Icon.check /></span>
+      {short ? 'Verified' : 'Verified by Google'}
+    </span>
+  )
+}
+
+/**
+ * Shown before the YouTube login (see lib/login.ts). Google words the chat permission in its
+ * broadest terms, so this says the app is verified and what it really does with it.
  */
 export function YoutubeNotice(): JSX.Element | null {
   const answer = useRef<YoutubeNoticeDetail | null>(null)
@@ -63,15 +75,12 @@ export function YoutubeNotice(): JSX.Element | null {
           <h2 id="yt-notice-title">Before you log in to YouTube</h2>
         </header>
 
-        <p className="yt-lead">
-          Google will warn you that <b>"Google hasn't verified this app"</b> and call it <b>unsafe</b>. That's expected, and your account is safe.
-        </p>
+        <div className="yt-verified">
+          <span className="verified-dot big" aria-hidden="true"><Icon.check /></span>
+          <p><b>Verified by Google.</b> Google reviewed how MultichatControl uses your YouTube account and approved it, so its login page shows no warnings. Your account is safe.</p>
+        </div>
 
         <ul className="yt-why">
-          <li>
-            <span className="wn-icon" aria-hidden="true"><Icon.info /></span>
-            <p><b>Why the warning?</b> Google shows it for any app that can use YouTube chat until the app has been through Google's review. MultichatControl is a free, open-source project made by one person, and that review isn't finished yet.</p>
-          </li>
           <li>
             <span className="wn-icon" aria-hidden="true"><Icon.shield /></span>
             <p><b>What the app does with it.</b> Google describes the permission in broad words ("see, edit and delete your YouTube videos…") because chat comes in the same package. The app only reads your channel name, live stream and viewer count, and reads, sends and moderates <b>live chat</b>. It never touches your videos, comments or settings.</p>
@@ -83,14 +92,9 @@ export function YoutubeNotice(): JSX.Element | null {
         </ul>
 
         <ol className="yt-steps" aria-label="How to continue on Google's page">
-          <li><span className="yt-num">1</span>Pick your account, then click <span className="yt-g">Advanced</span></li>
-          <li><span className="yt-num">2</span>Click <span className="yt-g link">Go to MultichatControl (unsafe)</span></li>
-          <li><span className="yt-num">3</span>Click <span className="yt-g">Continue</span> to allow chat access</li>
+          <li><span className="yt-num">1</span>Pick your account</li>
+          <li><span className="yt-num">2</span>Click <span className="yt-g">Continue</span> to allow chat access</li>
         </ol>
-
-        <p className="yt-foot">
-          Google lets an unverified app sign in only 100 people. If Google says <b>"Access blocked"</b>, that limit has been reached: use your own free Google app instead, in <b>Settings → Connections → YouTube → Advanced</b>.
-        </p>
 
         <YoutubeTerms />
 

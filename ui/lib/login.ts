@@ -6,9 +6,8 @@ export const YOUTUBE_NOTICE_EVENT = 'nnf:youtube-notice'
 export type YoutubeNoticeDetail = (go: boolean) => void
 
 /**
- * Every "Log in" button goes through here. Before the YouTube login, the app explains Google's
- * "Google hasn't verified this app" warning, which only appears with the app's built-in Google
- * client (people using their own Google app get their own screens).
+ * Every "Log in" button goes through here. Before the YouTube login the app says it's verified by
+ * Google and what it does with the permission.
  */
 export function login(platform: Platform): Promise<unknown> {
   // TikTok has no login, just a username and key in Settings
@@ -17,7 +16,7 @@ export function login(platform: Platform): Promise<unknown> {
     return Promise.resolve()
   }
   const { boot, settings } = getState()
-  const builtIn = !!boot?.builtInYoutube && !settings?.youtubeClientId
+  const builtIn = !!boot?.builtInYoutube
   if (platform !== 'youtube' || !builtIn || settings?.youtubeNoticeSeen) return window.nnf.login(platform)
   return new Promise((resolve, reject) => {
     const answer: YoutubeNoticeDetail = (go) => (go ? window.nnf.login('youtube').then(resolve, reject) : resolve(undefined))

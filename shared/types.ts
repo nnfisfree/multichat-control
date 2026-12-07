@@ -387,9 +387,6 @@ export interface PlatformPrefs {
 export interface EventFilter { platforms: Record<Platform, boolean>; hiddenTypes: EventType[]; oldestFirst?: boolean }
 
 export interface Settings {
-  twitchClientId: string
-  youtubeClientId: string
-  kickClientId: string
   /** TikTok @handle to read (no login: TikTok chat is read by username). */
   tiktokUsername: string
   sendTargets: Record<Platform, boolean>
@@ -507,9 +504,6 @@ export const animationPref = (s: Partial<Pick<Settings, 'animations'>>, kind: An
   ({ ...DEFAULT_ANIMATIONS[kind], ...s.animations?.[kind] })
 
 export const DEFAULT_SETTINGS: Settings = {
-  twitchClientId: '',
-  youtubeClientId: '',
-  kickClientId: '',
   tiktokUsername: '',
   sendTargets: { twitch: true, youtube: true, kick: true, tiktok: false },
   confirmActions: true,
@@ -568,7 +562,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 /** Secrets are write-only from the UI, it only ever learns whether one is stored. */
-export interface SecretState { youtubeSecret: boolean; kickSecret: boolean; obsPassword: boolean; sbPassword: boolean; spPassword: boolean; slToken: boolean; tiktokKey: boolean }
+export interface SecretState { obsPassword: boolean; sbPassword: boolean; spPassword: boolean; slToken: boolean; tiktokKey: boolean }
 
 /** Streaming apps we can read stats from. */
 export type StreamApp = 'obs' | 'streamlabs' | 'meld'
@@ -728,7 +722,6 @@ export interface NnfApi {
   logout(platform: Platform): Promise<void>
   reconnect(platform: Platform): Promise<void>
   saveSettings(patch: Partial<Settings>): Promise<Settings>
-  saveSecret(key: 'youtubeSecret' | 'kickSecret', value: string): Promise<SecretState>
   removeEvents(ids: string[]): Promise<void>
   users(platform: Platform): Promise<PlatformUsers>
   /** Whatever the platform shares. null when not connected. */

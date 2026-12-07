@@ -9,7 +9,6 @@
 //! sends a token to that service's own hosts. The webview never sees a token, with one exception:
 //! StreamElements needs its token inside the socket, which `socket_token` hands out on purpose.
 
-use crate::paths::data_dir;
 use crate::secrets;
 use crate::storage::log;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64URL;
@@ -152,14 +151,6 @@ fn client() -> &'static reqwest::Client {
 
 struct Creds { id: String, secret: Option<String> }
 
-fn settings() -> Value {
-    std::fs::read_to_string(data_dir().join("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null)
-}
-
-fn setting(name: &str) -> Option<String> {
-    settings().get(name).and_then(|v| v.as_str()).map(str::trim).filter(|v| !v.is_empty()).map(String::from)
-}
-
 fn built_in(s: Service) -> Option<Creds> {
     let (id, secret) = match s {
         Service::Youtube => (option_env!("NNF_YOUTUBE_CLIENT_ID"), option_env!("NNF_YOUTUBE_CLIENT_SECRET")),
@@ -173,18 +164,11 @@ fn built_in(s: Service) -> Option<Creds> {
     }
 }
 
-/// The user's own developer app wins, so they can get off the shared quota if they want.
+/// Every login uses the app's own built-in developer apps: people log in with their own accounts,
+/// never their own developer apps (developers building the app put theirs in .env.local).
 fn creds(s: Service) -> Option<Creds> {
     match s {
-        Service::Twitch => Some(Creds { id: setting("twitchClientId").unwrap_or_else(|| TWITCH_CLIENT_ID.into()), secret: None }),
-        Service::Youtube | Service::Kick => {
-            let id = setting(if s == Service::Youtube { "youtubeClientId" } else { "kickClientId" });
-            let secret = secrets::get(&format!("{}.clientSecret", s.key()));
-            match (id, secret) {
-                (Some(id), Some(secret)) => Some(Creds { id, secret: Some(secret) }),
-                _ => built_in(s),
-            }
-        }
+        Service::Twitch => Some(Creds { id: TWITCH_CLIENT_ID.into(), secret: None }),
         _ => built_in(s),
     }
 }
@@ -344,7 +328,7 @@ async fn post_form(url: &str, form: &[(&str, String)]) -> Result<(u16, Value), S
 
 /// Twitch device flow: we show a code, the user confirms it on twitch.tv.
 async fn twitch_login(app: &AppHandle) -> Result<Tokens, String> {
-    let id = creds(Service::Twitch).map(|c| c.id).unwrap_or_else(|| TWITCH_CLIENT_ID.into());
+    let id = TWITCH_CLIENT_ID.to_string();
     let (status, d) = post_form("https://id.twitch.tv/oauth2/device", &[("client_id", id.clone()), ("scopes", TWITCH_SCOPES.into())]).await?;
     if status >= 400 {
         return Err(error_text(&d, "Twitch refused the login."));
@@ -448,11 +432,7 @@ async fn loopback_login(app: &AppHandle, s: Service) -> Result<Tokens, String> {
         }
         if let Some(why) = q.get("error_description").or_else(|| q.get("error")) {
             let declined = why == "access_denied";
-            // Until Google verifies the app its consent screen shows an "unverified app" warning,
-            // and "Back to safety" there also comes back as a decline.
-            return Err(if declined && s == Service::Youtube {
-                "Login was declined in the browser. If Google said the app isn't verified, log in again and choose Advanced, then Go to MultichatControl.".into()
-            } else if declined {
+            return Err(if declined {
                 "Login was declined in the browser.".into()
             } else {
                 why.clone()

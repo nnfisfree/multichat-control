@@ -192,6 +192,18 @@ export const SKINS: Skin[] = [
     })
   },
   {
+    // sainnhe's softer take on gruvbox by morhetz, a Linux ricing classic: muted orange, teal and parchment text
+    id: 'gruvbox-material', name: 'Gruvbox Material', by: 'Gruvbox Material by sainnhe',
+    swatch: ['#282828', '#32302f', '#e78a4e', '#7daea3'],
+    vars: make({
+      bg: '#282828', bgDeep: '#1d2021', window: 'linear-gradient(135deg, #1d2021, #282828 50%, #32302f)',
+      solid: '#1d2021', solid2: '#32302f', accent: '#e78a4e', accent2: '#d8a657', second: '#7daea3', second2: '#89b482',
+      text: '#d4be98', muted: '#a89984', onAccent: '#1d2021', warn: '#d8a657', good: '#a9b665', bad: '#ea6962',
+      line: 'rgba(212, 190, 152, 0.14)',
+      win: ['#d8a657', '#a9b665', '#ea6962', '#1d2021']
+    })
+  },
+  {
     id: 'catppuccin-latte', name: 'Catppuccin Latte', by: 'catppuccin.com', light: true,
     swatch: ['#eff1f5', '#ccd0da', '#8839ef', '#1e66f5'],
     vars: {

@@ -98,6 +98,10 @@ section[id] { scroll-margin-top: 20px; }
 .steps h3 { margin: 4px 0 6px; }
 .steps p { margin: 0 0 8px; }
 .steps p:last-child { margin-bottom: 0; }
+/* "Verified by Google": a round green check */
+.verified { display: flex; width: fit-content; align-items: center; gap: 8px; margin: -8px 0 24px; padding: 4px 14px 4px 5px; border-radius: 999px; font-size: 14.5px; font-weight: 700; color: #34a853; background: rgba(52, 168, 83, 0.14); box-shadow: inset 0 0 0 1px rgba(52, 168, 83, 0.4); }
+.verified-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; font-size: 14px; font-weight: 900; line-height: 1; color: #fff; background: #34a853; box-shadow: 0 0 10px rgba(52, 168, 83, 0.5); }
+.verified-tip { display: flex; align-items: center; gap: 10px; background: rgba(52, 168, 83, 0.1); border-left-color: #34a853; }
 .tip { padding: 8px 12px; border-radius: 10px; font-size: 14.5px; color: var(--muted); background: rgba(39, 169, 232, 0.1); border-left: 3px solid var(--blue-2); }
 @media (max-width: 520px) {
   .steps > li { padding-left: 22px; padding-top: 64px; }

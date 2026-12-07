@@ -9,6 +9,7 @@
 ![Size](https://img.shields.io/badge/Size-9%20MB-a838e0?style=for-the-badge)
 [![License](https://img.shields.io/badge/License-MIT-27a9e8?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik01IDJoMTNhMiAyIDAgMCAxIDIgMnYxNEg2LjVhMS41MDAgMS41MDAgMCAwIDAgMCAzSDIwdjFINi41MDBBMi41MDAgMi41MDAgMCAwIDEgNCAxOS41MDBWM2ExIDEgMCAwIDEgMS0xem0zIDR2Mmg4VjZIOHoiLz48L3N2Zz4%3D)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/nnfisfree)
+[![Verified by Google](https://img.shields.io/badge/%E2%9C%94%20Verified%20by%20Google-YouTube%20login-34a853?style=for-the-badge&logo=google&logoColor=white)](#-youtube-login-verified-by-google)
 
 ![Twitch](https://img.shields.io/badge/Twitch-9146ff?style=flat-square&logo=twitch&logoColor=white)
 ![YouTube](https://img.shields.io/badge/YouTube-ff0033?style=flat-square&logo=youtube&logoColor=white)
@@ -130,7 +131,7 @@ One small file, nothing else to install. It updates itself.
 <td valign="top">
 
 ### 🎨 Look and feel
-- **18 skins**, dark and light, A to Z with a big live preview: Tokyo Moonlight (the default, with a moon and drifting clouds), Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Frosty Christmas Night, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Frosty Christmas, Nord Light, Tokyo Night Day
+- **19 skins**, dark and light, A to Z with a big live preview: Tokyo Moonlight (the default, with a moon and drifting clouds), Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Frosty Christmas Night, Gruvbox Material, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Frosty Christmas, Nord Light, Tokyo Night Day
 - **Animated skins**: **Frosty Christmas** and **Frosty Christmas Night** (falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then) and **Tokyo Moonlight** (Tokyo Night Day's colours on a black-to-Twitch-purple sky, with a glowing moon, drifting clouds and twinkling stars). One switch keeps them still
 - **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour
 - **A glowing frame** around the open tab, its colours circling round, gliding over when you switch
@@ -174,7 +175,7 @@ One small file, nothing else to install. It updates itself.
 <td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live for 1:42:24 with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Tokyo Moonlight skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the current skin, eighteen skin chips split into Dark and Light, and the Animate Skin switch" /><br /><b>Settings with tabs and search, eighteen skins one click each</b></td>
+<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Tokyo Moonlight skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the current skin, eighteen skin chips split into Dark and Light, and the Animate Skin switch" /><br /><b>Settings with tabs and search, nineteen skins one click each</b></td>
 </tr>
 </table>
 
@@ -222,7 +223,7 @@ New to all this? The **[step-by-step guide](https://multichat.nonamefound.lol/#g
 
 <br />
 
-Google shows *"Google hasn't verified this app"*. The app explains why before Google's page opens. **That's expected and safe:** click **Advanced**, then **Go to MultichatControl (unsafe)**. [Why it says that](#-about-the-youtube-login-warning).
+✅ **Verified by Google.** Pick your account and click **Continue**: Google's login page shows no warnings. [What that means](#-youtube-login-verified-by-google).
 
 The app connects by itself whenever you start a broadcast.
 
@@ -358,7 +359,7 @@ These limits come from the platforms, not the app.
 <br />
 
 - Chat exists only during a live broadcast. The app waits and connects by itself.
-- Each Google project gets 10,000 quota units a day, shared by everyone using that build, and each message sent costs 20. To have your own, enter your own Google app in **Settings → Connections** (click the YouTube row). Messages are limited to 200 characters.
+- Each Google project gets 10,000 quota units a day, shared by everyone using that build, and each message sent costs 20. Messages are limited to 200 characters.
 - Custom member emoji have no documented API, so they show as text. The subscriber count is rounded by YouTube.
 
 </details>
@@ -398,15 +399,13 @@ These limits come from the platforms, not the app.
 
 </details>
 
-## 🔐 About the YouTube login warning
+## ✅ YouTube login: verified by Google
 
-When you log in to YouTube, Google shows **"Google hasn't verified this app"**. Click **Advanced**, then **Go to MultichatControl (unsafe)**, and the login continues as normal.
+<p align="center"><img src="docs/media/google-verified.webp" width="900" alt="Google's email approving MultichatControl's OAuth verification on December 5, 2026 for the youtube.force-ssl scope, with the sentence &quot;We've approved your OAuth App Verification request&quot; and the scope highlighted in green. The email address, reply token and project IDs are pixelated for privacy." /></p>
 
-**Why it appears:** reading and sending live chat and moderating it needs YouTube's `youtube.force-ssl` permission. Google shows this warning for every app using it until the app passes Google's verification, a process aimed at companies (a recorded demo video and a review that can take weeks). This is a free project made by one streamer, so it hasn't been done.
+MultichatControl's YouTube login has been **reviewed and verified by Google**. Google checked the app, its website, its privacy policy and a video of everything it does with your YouTube account, and approved it. Its login page shows no warnings, and there's no limit on how many people can use it.
 
-**What it doesn't mean:** nothing is wrong with the app, and your account isn't at risk. The app only uses that permission to read your live chat, send what you write, and moderate when you choose to. It never touches your videos, comments or captions; your login stays encrypted on your PC and is sent only to Google; there's no server of its own; and the code is open for anyone to check. You can remove its access any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions), or with **Log out** in the app.
-
-**The 100-person limit:** until an app is verified, Google lets at most 100 different people use its built-in login. If Google ever says the app has reached its limit, create your own free Google app and enter it in **Settings → Connections → YouTube**. The app shows the steps, and it also gives you your own daily quota.
+**What the permission is used for:** reading and sending live chat and moderating it needs YouTube's `youtube.force-ssl` permission, which Google describes in broad words ("see, edit and delete your YouTube videos…") because chat comes in the same package. The app only uses it to read your live chat, send what you write, and moderate when you choose to. It never touches your videos, comments or captions; your login stays encrypted on your PC and is sent only to Google; there's no server of its own; and the code is open for anyone to check. You can remove its access any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions), or with **Log out** in the app.
 
 ## 🛡️ Privacy and security
 
@@ -478,7 +477,7 @@ npm run build
 
 The app lands in `core/target/release/Multichat-Control.exe`. Running it needs none of the tools above. `npm run build` keeps your PC's folder paths out of the exe; plain `tauri build` works too, but Rust then embeds your user folder in the exe's error messages.
 
-Twitch, StreamElements, Streamlabs and Fourthwall work as they are (StreamElements, Streamlabs and Fourthwall log in through their own website, no app needed). YouTube and Kick need a developer app, because their credentials aren't in this repository. Put them in your build (below); YouTube's can also be entered in the app (click the YouTube row in Settings → Connections).
+Twitch, StreamElements, Streamlabs and Fourthwall work as they are (StreamElements, Streamlabs and Fourthwall log in through their own website, no app needed). YouTube and Kick need a developer app, because their credentials aren't in this repository. Put them in your build (below).
 
 **YouTube:** in the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create a project, enable **YouTube Data API v3**, configure and **publish** the OAuth consent screen (logins from an app left in Testing expire after 7 days), and create an OAuth client ID of type **Desktop app**.
 

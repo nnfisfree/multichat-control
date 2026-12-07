@@ -4,7 +4,7 @@ import { BmcLogo, FourthwallLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotL
 import { setSecrets, updateSettings, useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 import { About } from './About'
-import { YoutubeTerms } from './YoutubeNotice'
+import { VerifiedBadge, YoutubeTerms } from './YoutubeNotice'
 import { ChatSettings, EVENT_TARGETS, EventsSettings, useLinkedSources, useTiktokReady } from './ChatSettings'
 import { changedCount, searchSettings, type Category } from './settingsSearch'
 import { Row, Toggle } from './SettingsParts'
@@ -13,22 +13,6 @@ import { EFFECT_MOTION, SKINS, skinById } from '../styles/skins'
 
 /** Platforms with a real login. TikTok is read by username instead, see TikTokAccount. */
 type LoginPlatform = Exclude<Platform, 'tiktok'>
-
-/**
- * YouTube only: the built-in Google app is unverified, so Google caps it at 100 users in total.
- * Past that, a streamer's own Google app is the way in. Twitch and Kick logins are built in for
- * everyone, so they have no such option (developers building the app use .env instead).
- */
-const YOUTUBE_GUIDE = {
-  title: 'console.cloud.google.com',
-  url: 'https://console.cloud.google.com/apis/credentials',
-  steps: [
-    'Create a project and enable "YouTube Data API v3".',
-    'Set up the OAuth consent screen, add yourself as a user, then Publish it. Apps left in Testing lose their login every 7 days.',
-    'Create an OAuth client ID of type Desktop app.',
-    'Copy the Client ID and Client secret below.'
-  ]
-}
 
 /** Arrow at the end of an account row that opens or closes its extra settings. */
 function MoreButton({ open, onClick }: { open: boolean; onClick(): void }): JSX.Element {
@@ -44,20 +28,14 @@ const rowToggle = (toggle: () => void) => (e: MouseEvent): void => {
   if (!(e.target as HTMLElement).closest('button, a, input, label')) toggle()
 }
 
-/** One platform's login row. Also used by the welcome card in chat (Welcome.tsx). */
+/**
+ * One platform's login row. Also used by the welcome card in chat (Welcome.tsx). All three logins
+ * are built in; YouTube's own-Google-app option went away once Google verified the built-in one.
+ */
 export function Account({ platform }: { platform: LoginPlatform }): JSX.Element {
-  const settings = useStore((s) => s.settings!)
-  const secrets = useStore((s) => s.secrets)
   const st = useStore((s) => s.statuses[platform])
-  const [secret, setSecret] = useState('')
   const [err, setErr] = useState('')
-  const g = YOUTUBE_GUIDE
-  const idKey = `${platform}ClientId` as const
-  const secretKey = platform === 'youtube' ? 'youtubeSecret' : null
   const live = st?.status === 'connected' || st?.status === 'waiting' || st?.status === 'reconnecting'
-  // rows start as one line; the arrow opens the "own developer app" settings
-  const [open, setOpen] = useState(false)
-  const hasMore = platform === 'youtube' && !live
 
   const act = (fn: () => Promise<unknown>) => () => {
     setErr('')
@@ -72,17 +50,17 @@ export function Account({ platform }: { platform: LoginPlatform }): JSX.Element 
   }
 
   return (
-    <article className={hasMore ? 'account has-more' : 'account'}>
-      <header onClick={hasMore ? rowToggle(() => setOpen(!open)) : undefined}>
+    <article className="account">
+      <header>
         <span className={`pf ${platform}`}><PlatformIcon platform={platform} size={18} /></span>
         <h3>{PLATFORM_LABEL[platform]}</h3>
+        {platform === 'youtube' && <VerifiedBadge short />}
         <span className="state" title={statusText(st)}>{st?.account ? `${st.account} · ` : ''}{statusText(st)}</span>
         <div className="row-btns">
           {live && <button className="btn ghost sm" onClick={act(() => window.nnf.reconnect(platform))}>Reconnect</button>}
           {live
             ? <button className="btn ghost sm" onClick={act(() => window.nnf.logout(platform))}>Log out</button>
             : <button className="btn sm" disabled={st?.status === 'connecting' || (st?.status === 'authorizing' && platform !== 'twitch')} onClick={login}>{st?.status === 'authorizing' && platform === 'twitch' ? 'New code' : 'Log in'}</button>}
-          {hasMore && <MoreButton open={open} onClick={() => setOpen(!open)} />}
         </div>
       </header>
       {st?.device && (
@@ -93,24 +71,6 @@ export function Account({ platform }: { platform: LoginPlatform }): JSX.Element 
       )}
       {platform === 'youtube' && <YoutubeTerms />}
       {err && <div className="notice bad" role="alert">{err}</div>}
-      {hasMore && open && (
-        <div className="advanced">
-          <h4>Advanced: use my own developer app</h4>
-          <ol>{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-          <p><button className="linkish" onClick={() => void window.nnf.openExternal(g.url)}>Open {g.title}</button></p>
-          <label>Client ID
-            <input defaultValue={settings[idKey]} onBlur={(e) => { if (e.target.value.trim() !== settings[idKey]) void updateSettings({ [idKey]: e.target.value.trim() }) }} />
-          </label>
-          {secretKey && (
-            <label>Client secret {secrets[secretKey] && <em>(saved)</em>}
-              <div className="row-btns">
-                <input type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={secrets[secretKey] ? 'Enter a new one to replace it' : ''} />
-                <button className="btn" disabled={!secret} onClick={act(async () => { setSecrets(await window.nnf.saveSecret(secretKey, secret.trim())); setSecret('') })}>Save</button>
-              </div>
-            </label>
-          )}
-        </div>
-      )}
     </article>
   )
 }

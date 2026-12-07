@@ -17,6 +17,9 @@ export const store = {
   }
 }
 
+/** Settings keys of the removed own-developer-app option, and the login each one was for. */
+const OWN_APP_KEYS = [['twitchClientId', 'twitch'], ['youtubeClientId', 'youtube'], ['kickClientId', 'kick']] as const
+
 export async function loadStore(): Promise<void> {
   try {
     const text = await core.readFile('settings.json')
@@ -53,7 +56,15 @@ export async function loadStore(): Promise<void> {
       }
       saved.platformPrefs = prefs
     }
+    // Until 0.7.5 a login could use the streamer's own developer app (Client ID in settings). Now every
+    // login uses the app's built-in ones. A login made with someone's own app can't be refreshed by
+    // the built-in one, so log them out of that platform once (they log in again with one click).
+    const ownApps = OWN_APP_KEYS.filter(([key]) => typeof saved[key] === 'string' && saved[key].trim() !== '').map(([, p]) => p)
+    for (const [key] of OWN_APP_KEYS) delete saved[key]
+    for (const p of ownApps) await core.logout(p).catch(() => {})
+    if (ownApps.length) for (const key of ['youtubeSecret', 'kickSecret'] as const) await core.saveSecret(key, null).catch(() => {})
     store.settings = { ...DEFAULT_SETTINGS, ...saved }
+    if (ownApps.length) store.saveSettings({})
   } catch {
     // corrupt file: fall back to defaults, it gets overwritten on the next change
   }

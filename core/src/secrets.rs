@@ -96,8 +96,6 @@ pub fn set(key: &str, value: Option<&str>) -> Result<(), String> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SecretState {
-    youtube_secret: bool,
-    kick_secret: bool,
     obs_password: bool,
     sb_password: bool,
     sp_password: bool,
@@ -109,8 +107,6 @@ pub struct SecretState {
 pub fn secret_state() -> SecretState {
     let map = { let _guard = LOCK.lock().unwrap(); load() };
     SecretState {
-        youtube_secret: map.contains_key("youtube.clientSecret"),
-        kick_secret: map.contains_key("kick.clientSecret"),
         obs_password: map.contains_key("obs.password"),
         sb_password: map.contains_key("streamerbot.password"),
         sp_password: map.contains_key("speakerbot.password"),
@@ -123,8 +119,9 @@ pub fn secret_state() -> SecretState {
 #[tauri::command]
 pub fn secret_save(key: String, value: Option<String>) -> Result<SecretState, String> {
     let name = match key.as_str() {
-        "youtubeSecret" => "youtube.clientSecret",
-        "kickSecret" => "kick.clientSecret",
+        // the old own-developer-app secrets (removed in 0.7.5) can only be deleted
+        "youtubeSecret" if value.is_none() => "youtube.clientSecret",
+        "kickSecret" if value.is_none() => "kick.clientSecret",
         "obsPassword" => "obs.password",
         "sbPassword" => "streamerbot.password",
         "spPassword" => "speakerbot.password",

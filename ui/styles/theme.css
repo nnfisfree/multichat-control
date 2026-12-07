@@ -1528,8 +1528,15 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .yt-num { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: calc(50% * var(--round)); font-size: 11.5px; font-weight: 800; color: var(--on-accent); background: linear-gradient(135deg, var(--purple), var(--blue)); }
 .yt-g { padding: 2px 8px; border-radius: calc(4px * var(--round)); font: 600 12.5px 'Segoe UI', Roboto, Arial, sans-serif; color: #1a73e8; background: #fff; box-shadow: 0 0 0 1px #dadce0; }
 .yt-g.link { text-decoration: underline; }
-.yt-foot { margin: 12px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
-.yt-foot b { color: var(--text); }
+/* "Verified by Google": a round green check (kept round on purpose, even in the square look) */
+.verified { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px 2px 3px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; color: #34a853; background: rgba(52, 168, 83, 0.14); box-shadow: inset 0 0 0 1px rgba(52, 168, 83, 0.35); }
+.verified-dot { display: grid; place-items: center; width: 16px; height: 16px; flex: none; border-radius: 50%; color: #fff; background: #34a853; box-shadow: 0 0 8px rgba(52, 168, 83, 0.45); }
+.verified-dot svg { width: 12px; height: 12px; }
+.verified-dot.big { width: 30px; height: 30px; }
+.verified-dot.big svg { width: 20px; height: 20px; }
+.yt-verified { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: calc(10px * var(--round)); background: rgba(52, 168, 83, 0.12); box-shadow: inset 0 0 0 1px rgba(52, 168, 83, 0.35); }
+.yt-verified p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.yt-verified b { color: #34a853; }
 .yt-buttons { align-items: center; }
 .yt-buttons .close-remember { margin: 0 auto 0 0; font-size: 13px; }
 .obs-tip li { display: list-item; padding: 0; border-radius: 0; background: none; box-shadow: none; }

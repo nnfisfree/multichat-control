@@ -283,16 +283,8 @@ export async function startEngine(): Promise<void> {
       if (!demo && (before.obsEnabled !== next.obsEnabled || before.obsPort !== next.obsPort || before.streamApp !== next.streamApp || before.slPort !== next.slPort || before.meldPort !== next.meldPort)) obs.start()
       if (before.sbEnabled !== next.sbEnabled || before.sbPort !== next.sbPort) startSb()
       if (before.spEnabled !== next.spEnabled || before.spPort !== next.spPort) startSp()
-      if (!demo && before.twitchClientId !== next.twitchClientId) await restart('twitch')
-      if (!demo && before.youtubeClientId !== next.youtubeClientId) await restart('youtube')
-      if (!demo && before.kickClientId !== next.kickClientId) await restart('kick')
       if (before.alertService !== next.alertService) await startAlerts()
       return next
-    },
-    saveSecret: async (key, value) => {
-      const state = await core.saveSecret(key, value.trim() || null)
-      if (!demo) await restart(key === 'youtubeSecret' ? 'youtube' : 'kick')
-      return state
     },
     removeEvents: async (ids) => hub.removeEvents(Array.isArray(ids) ? ids : []),
     users: (p) => hub.users(p),

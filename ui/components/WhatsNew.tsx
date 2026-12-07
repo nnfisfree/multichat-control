@@ -20,27 +20,22 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.events />,
-    title: 'Banknotes for every service',
-    text: 'Buy Me a Coffee coffees and Fourthwall donations now rain banknotes too, and StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall each get their own switch. Only the services you are logged in to show up.',
-    show: { cat: 'events', target: 'animation-settings' }
+    icon: <Icon.check />,
+    title: 'Verified by Google',
+    text: "Google reviewed and approved the YouTube login. No more “Google hasn't verified this app” warning: pick your account, click Continue, done. Look for the green check next to YouTube.",
+    show: { cat: 'connections', target: 'accounts-settings' }
   },
   {
-    icon: <Icon.gear />,
-    title: 'Tips and TikTok, apart',
-    text: 'Events & Alerts now has a Tips and Supporters section and a TikTok LIVE section, each only there once that service is connected.',
-    show: { cat: 'events', target: 'other-events-settings' }
+    icon: <Icon.shield />,
+    title: 'Built-in logins only',
+    text: "Twitch, YouTube and Kick always use the app's own logins now, so the own developer app fields are gone. If you used one, the app asks you to log in to that platform once more.",
+    show: { cat: 'connections', target: 'accounts-settings' }
   },
   {
-    icon: <Icon.reply />,
-    title: 'Reply from any message',
-    text: 'Point at a message and click the reply arrow, now on messages from your earlier streams too. No right-click needed.'
-  },
-  {
-    icon: <Icon.plug />,
-    title: 'A tidier Alerts & Donations card',
-    text: 'Reconnect and Log out are small round buttons, blue and red, and on a narrow window everything lines up in the middle of the card.',
-    show: { cat: 'connections', target: 'alerts-settings' }
+    icon: <Icon.palette />,
+    title: 'New skin: Gruvbox Material',
+    text: 'A warm Linux ricing classic: soft orange, teal and parchment text on a dark brown-grey.',
+    show: { cat: 'appearance', target: 'skins-settings' }
   }
 ]
 
