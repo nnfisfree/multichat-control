@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/banner.jpg" width="100%" alt="MultichatControl: one window, every stream chat. Free and open source, for Twitch, YouTube, Kick and TikTok." />
+<img src="docs/media/banner.jpg" width="100%" alt="MultichatControl: one window, every stream chat. Free, open source, for Windows. The hooded app icon sits at the centre of an orbit, with Twitch, YouTube, Kick and TikTok circling it in their own colours, and Streamlabs, StreamElements, Buy Me a Coffee and Fourthwall on the outer ring." />
 
 <br />
 
