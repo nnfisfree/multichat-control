@@ -45,8 +45,8 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.7.4
-> **Banknotes for every service:** Buy Me a Coffee and Fourthwall tips now rain banknotes too, with a switch for each of StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall. **Tidier Settings:** Tips and Supporters and TikTok LIVE are now separate sections that only show once you connect that service, the reply arrow is on every message, and the Alerts & Donations card has round Reconnect and Log out buttons.
+> ### 🎉 New in 0.7.5
+> **Verified by Google:** the YouTube login passed Google's review, so there's no more "Google hasn't verified this app" warning, and a green check shows next to YouTube ([see Google's approval](#-youtube-login-verified-by-google)). **Built-in logins only:** Twitch, YouTube and Kick always use the app's own logins; if you used your own developer app, log in to that platform once more. **New skin:** Gruvbox Material, a warm Linux ricing classic.
 
 ## 🚀 Features
 
