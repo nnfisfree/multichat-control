@@ -45,8 +45,8 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.7.5
-> **Verified by Google:** the YouTube login passed Google's review, so there's no more "Google hasn't verified this app" warning, and a green check shows next to YouTube ([see Google's approval](#-youtube-login-verified-by-google)). **Built-in logins only:** Twitch, YouTube and Kick always use the app's own logins; if you used your own developer app, log in to that platform once more. **New skin:** Gruvbox Material, a warm Linux ricing classic.
+> ### 🎉 New in 0.7.6
+> **Twitch AutoMod notices:** a held message now shows Twitch's own AutoMod notice under it, word for word, from "Hey! Your message is being checked by mods and has not been sent." to "Mods have allowed your message. Happy chatting!" once it's allowed. **A new About page:** My Story, Free & Open and In Memory got a full makeover, with a timeline of the app, where your data lives, and links to my channels.
 
 ## 🚀 Features
 

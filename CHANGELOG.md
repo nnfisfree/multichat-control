@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.6
+
+**New**
+
+- **Twitch AutoMod notices, like on Twitch.** When AutoMod holds a chatter's message, the held row now shows Twitch's own notice under it: "Hey! Your message is being checked by mods and has not been sent." When you or a mod allows it, the notice changes to "Mods have allowed your message. Happy chatting!", and a denied message shows "Mods have removed your message." Allow and Deny work as before.
+- **A new About page.** My Story has a header card, a neofetch-style terminal, a timeline of the app's versions and links to my channels. Free & Open shows the numbers (free, no trackers, no servers, MIT licence, one small file) and where your data lives. In Memory has a candle for each of my parents.
+
 ## 0.7.4
 
 **New**

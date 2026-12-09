@@ -20,22 +20,15 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.check />,
-    title: 'Verified by Google',
-    text: "Google reviewed and approved the YouTube login. No more “Google hasn't verified this app” warning: pick your account, click Continue, done. Look for the green check next to YouTube.",
-    show: { cat: 'connections', target: 'accounts-settings' }
-  },
-  {
     icon: <Icon.shield />,
-    title: 'Built-in logins only',
-    text: "Twitch, YouTube and Kick always use the app's own logins now, so the own developer app fields are gone. If you used one, the app asks you to log in to that platform once more.",
-    show: { cat: 'connections', target: 'accounts-settings' }
+    title: "Twitch AutoMod's own notices",
+    text: 'A message AutoMod holds now shows Twitch’s own notice under it, word for word: "Hey! Your message is being checked by mods and has not been sent." Once you or a mod allows it, it changes to "Mods have allowed your message. Happy chatting!"'
   },
   {
-    icon: <Icon.palette />,
-    title: 'New skin: Gruvbox Material',
-    text: 'A warm Linux ricing classic: soft orange, teal and parchment text on a dark brown-grey.',
-    show: { cat: 'appearance', target: 'skins-settings' }
+    icon: <Icon.info />,
+    title: 'A new About page',
+    text: 'My Story, Free & Open and In Memory got a full makeover: who I am, a timeline of the app, where your data lives, and links to my channels.',
+    show: { cat: 'about', target: 'story' }
   }
 ]
 

@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState, type JSX, type MouseEvent } from 'react'
 import { firstPreviewLink, plainText, speakable } from '../../shared/parts'
 import { isReloginNotice, reloginDone } from '../../shared/relogin'
-import { READ_ONLY, type ChatMessage, type MessagePart } from '../../shared/types'
+import { READ_ONLY, type ChatMessage, type HeldInfo, type MessagePart } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
 import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
@@ -101,6 +101,26 @@ function HoverActions({ m, onReply, onQuick, open }: { m: ChatMessage; onReply(m
   )
 }
 
+/**
+ * Twitch's own AutoMod notice, word for word what Twitch shows the chatter while their message
+ * waits for a mod and after a mod allows it.
+ */
+const AUTOMOD_SAYS: Record<HeldInfo['status'], string> = {
+  pending: 'Hey! Your message is being checked by mods and has not been sent.',
+  allowed: 'Mods have allowed your message. Happy chatting!',
+  denied: 'Mods have removed your message.',
+  expired: 'Hey! Your message is being checked by mods and has not been sent.'
+}
+
+function AutoModNotice({ status }: { status: HeldInfo['status'] }): JSX.Element {
+  return (
+    <div className={`automod-note am-${status}`}>
+      <span className="am-shield" aria-hidden="true"><Icon.shield /></span>
+      <span className="am-text"><b>AutoMod</b>:<br />{AUTOMOD_SAYS[status]}</span>
+    </div>
+  )
+}
+
 /** Chat text only ever goes through React text nodes, so messages can't inject markup. */
 export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu, onReply, onQuick, quickOpen }: Props): JSX.Element {
   const pronoun = useStore((s) => (s.settings?.showPronouns && m.platform === 'twitch' && m.author.login ? s.pronouns[m.author.login] : undefined))
@@ -158,6 +178,7 @@ export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu
           ? <span className="deleted" title={plainText(m.parts)}>[message deleted]</span>
           : <span className={m.kind === 'action' ? 'body action' : 'body'}><Pieces parts={parts} /></span>}
       </div>
+      {m.held && m.platform === 'twitch' && <AutoModNotice status={m.held.status} />}
       {previewUrl && <LinkPreviewFor url={previewUrl} />}
       {!READ_ONLY.includes(m.platform) && !m.held && <HoverActions m={m} onReply={onReply} onQuick={onQuick} open={quickOpen} />}
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import logo from '../../assets/logo.webp'
 import { BmcLogo } from './Icons'
 import { BMC_URL, GithubMark, SPONSOR_URL, SponsorHeart, SupportPill } from './SupportPill'
@@ -167,6 +167,60 @@ function SupporterWall(): JSX.Element {
   )
 }
 
+const REPO_URL = 'https://github.com/nnfisfree/multichat-control'
+
+// Where to find me. Colours are the platforms' own (var names from theme.css).
+const LINKS: { name: string; handle?: string; url: string; color: string }[] = [
+  { name: 'Twitch', handle: 'nonamefound', url: 'https://www.twitch.tv/nonamefound', color: 'var(--twitch)' },
+  { name: 'YouTube', handle: '@NoNameFoundTV', url: 'https://www.youtube.com/@NoNameFoundTV', color: 'var(--youtube)' },
+  { name: 'Kick', handle: 'nonameonlive', url: 'https://kick.com/nonameonlive', color: 'var(--kick)' },
+  { name: 'GitHub', handle: 'nnfisfree', url: 'https://github.com/nnfisfree', color: 'var(--text)' },
+  { name: 'nonamefound.lol', url: 'https://nonamefound.lol/', color: 'var(--blue)' }
+]
+
+// UPDATE EVERY RELEASE when a version is worth a dot: the last one is "now".
+const TIMELINE: [version: string, date: string, what: string][] = [
+  ['First release', 'Nov 7', 'NNF MultiChat'],
+  ['0.2', 'Nov 10', 'Rebuilt, lighter'],
+  ['0.4', 'Nov 20', 'TikTok LIVE'],
+  ['0.5', 'Nov 25', 'StreamElements & Streamlabs'],
+  ['0.6', 'Nov 30', 'Speaker.bot, pop‑ups'],
+  ['0.7', 'Dec 4', 'Status dock'],
+  ['0.7.5', 'Dec 7', 'Verified by Google'],
+  ['0.7.6', 'Dec 9', 'AutoMod notices']
+]
+// UPDATE EVERY RELEASE: shown on the timeline and in Free & Open.
+const RELEASES = 31
+const EXE_SIZE = '8.9 MB'
+
+function LinkButton({ name, handle, url, color }: (typeof LINKS)[number]): JSX.Element {
+  return (
+    <button className="about-link" style={{ '--c': color } as CSSProperties} title={url} onClick={open(url)}>
+      <span className="about-link-dot" aria-hidden="true" />{name}{handle && <small>{handle}</small>}
+    </button>
+  )
+}
+
+/** The neofetch box, like the terminal on nonamefound.lol. */
+function Neofetch(): JSX.Element {
+  const version = useStore((s) => s.boot?.version ?? '')
+  const rows: [string, string][] = [
+    ['OS', 'Linux, obviously'], ['Role', 'streamer · IT engineer'], ['Live on', 'Twitch · YouTube · Kick'],
+    ['Since', '2017'], ['Loves', 'coding, streaming, gaming'], ['Building', `MultichatControl ${version}`.trim()], ['Web', 'nonamefound.lol']
+  ]
+  return (
+    <div className="about-term" aria-label="About NoNameFound, terminal style">
+      <div className="about-term-bar" aria-hidden="true"><i /><i /><i /><span>kitty — nnf@nonamefound</span></div>
+      <pre>
+        <span className="t-prompt">nnf@nonamefound ~ &gt;</span> neofetch{'\n'}
+        <span className="t-head">NoNameFound</span>{'\n'}-----------{'\n'}
+        {rows.map(([k, v]) => <span key={k}><span className="t-key">{k.padEnd(10)}</span>{v}{'\n'}</span>)}
+        <span className="t-prompt">nnf@nonamefound ~ &gt;</span> <span className="t-cursor" />
+      </pre>
+    </div>
+  )
+}
+
 const FEATURES: [string, string, string][] = [
   ['🆓', '100% Free', 'No subscriptions, hidden fees, or paywalls.'],
   ['💻', 'Open Source', 'Anyone can explore the code, contribute, improve it, or learn from it.'],
@@ -181,20 +235,41 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
     label: 'My Story',
     body: () => (
       <>
-        <header className="about-hero">
+        <header className="story-hero">
           <img src={logo} alt="NoNameFound logo" />
+          <div>
+            <h2>NoNameFound</h2>
+            <div className="story-role">streamer · IT engineer</div>
+            <div className="story-chips">
+              <span>🐧 Linux, obviously</span>
+              <span>💜 On Twitch since 2017</span>
+              <span>⌨️ coding · 📡 streaming · 🎮 gaming</span>
+              <span className="fun">🌾 Korean farmer (says my Twitch bio)</span>
+            </div>
+          </div>
+        </header>
+        <div className="story-two">
           <div>
             <h3>👋 Who Am I?</h3>
             <p>Hey there! I'm <b>NoNameFound</b>, just a streamer like you, a passionate <b>Linux enthusiast</b>, and someone who loves <b>coding, streaming, and gaming</b>.</p>
             <p>I'm not a big company or a team of developers. I'm just one guy who enjoys building things, solving problems, and sharing what he creates with others.</p>
           </div>
-        </header>
+          <Neofetch />
+        </div>
         <h3>💡 Why I Created MultichatControl</h3>
         <p>The idea behind <b>MultichatControl</b> came from a simple frustration: I tried different tools and applications to manage my streaming experience, but none of them perfectly fit my needs.</p>
         <p>There was always something missing, something I wished worked differently, or a feature I really wanted.</p>
-        <p>So, one day, I thought: <b>"Why not just build my own?"</b></p>
+        <p className="story-pull">So, one day, I thought: "Why not just build my own?"</p>
         <p>And that's how MultichatControl was born.</p>
         <p>What started as a personal project became something I wanted to share with the entire streaming community. Because if I needed a tool like this, chances are someone else does too!</p>
+        <span className="about-kicker">From idea to today · one month, {RELEASES} versions</span>
+        <ol className="story-timeline">
+          {TIMELINE.map(([v, date, what], i) => (
+            <li key={v} className={i === TIMELINE.length - 1 ? 'now' : ''}><b>{v}</b><span className="tl-date">{date}</span>{what}</li>
+          ))}
+        </ol>
+        <span className="about-kicker">Come hang out in chat</span>
+        <div className="about-links">{LINKS.map((l) => <LinkButton key={l.name} {...l} />)}</div>
       </>
     )
   },
@@ -203,16 +278,49 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
     label: 'Free & Open',
     body: () => (
       <>
-        <h3>❤️ Free, Open Source, and Privacy First</h3>
-        <p>I strongly believe that useful software should be accessible to everyone.</p>
-        <p>That's why <b>MultichatControl is completely FREE and OPEN SOURCE</b>, and it always will be.</p>
+        <div className="free-head">
+          <h3>❤️ Free, Open Source, and Privacy First</h3>
+          <p>I strongly believe that useful software should be accessible to everyone.</p>
+          <p>That's why <b>MultichatControl is completely FREE and OPEN SOURCE</b>, and it always will be.</p>
+        </div>
+        <div className="free-stats">
+          {([['0 €', 'forever'], ['0', 'trackers or ads'], ['0', 'servers of mine'], ['MIT', 'licence'], ['1 file', `${EXE_SIZE}, no install`]] as const).map(([big, small]) => (
+            <div key={small}><b>{big}</b><span>{small}</span></div>
+          ))}
+        </div>
         <div className="about-cards">
           {FEATURES.map(([icon, title, text]) => (
             <div key={title} className="about-card"><span className="about-card-icon">{icon}</span><b>{title}</b><span>{text}</span></div>
           ))}
         </div>
-        <p><b>Your data belongs to you, not to me.</b> I have absolutely no interest in collecting, monitoring, or selling anyone's information.</p>
-        <p>Just a useful tool, built with passion, shared with everyone.</p>
+        <span className="about-kicker">Where your data lives</span>
+        <div className="free-data">
+          <div className="free-panel">
+            <h4>💻 Stays on your PC</h4>
+            <ul>
+              <li>Your logins, encrypted by Windows <small>(only your Windows account can open them)</small></li>
+              <li>Chat history, events and settings, in the folder next to the app</li>
+              <li>YouTube chat is deleted after 30 days by itself</li>
+              <li>Delete the folder and everything is gone</li>
+            </ul>
+          </div>
+          <div className="free-panel out">
+            <h4>🌐 The app only talks to</h4>
+            <ul>
+              <li>The platforms and services <b>you</b> connect</li>
+              <li>Emote and pronoun services, while they're on</li>
+              <li>GitHub, to check for updates</li>
+              <li>Never to me: there's no server in between</li>
+            </ul>
+          </div>
+        </div>
+        <p className="free-callout"><b>Your data belongs to you, not to me.</b> I have absolutely no interest in collecting, monitoring, or selling anyone's information.</p>
+        <p className="free-end">Just a useful tool, built with passion, shared with everyone.</p>
+        <div className="about-links center">
+          <LinkButton name="Read the code on GitHub" url={REPO_URL} color="var(--text)" />
+          <LinkButton name="Privacy policy" url="https://multichat.nonamefound.lol/privacy/" color="var(--good)" />
+          <LinkButton name="Report a bug or idea" url={`${REPO_URL}/issues`} color="var(--orange)" />
+        </div>
       </>
     )
   },
@@ -247,9 +355,16 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
     label: <>🕊️ In Memory</>,
     body: () => (
       <section className="memorial" aria-label="In Loving Memory">
-        <div className="memorial-dove" aria-hidden="true">🕊️</div>
-        <h3>In Loving Memory</h3>
+        <h3><span className="memorial-dove" aria-hidden="true">🕊️</span> In Loving Memory</h3>
         <p className="memorial-dedication"><b>This project is lovingly dedicated to my beloved Dad, Francesco, and my beloved Mum, Adriana.</b></p>
+        <div className="memorial-pair">
+          {([['Francesco', 'Dad'], ['Adriana', 'Mum']] as const).map(([name, who]) => (
+            <div key={name} className="memorial-person">
+              <div className="memorial-candle" aria-hidden="true"><i /></div>
+              <b>{name}</b><span>{who}</span>
+            </div>
+          ))}
+        </div>
         <div className="memorial-line" aria-hidden="true" />
         <p>Everything I create carries a little piece of you both.</p>
         <p>Your love, your memories, and everything you taught me will forever remain part of who I am and everything I do.</p>
