@@ -264,8 +264,43 @@ export interface HypeTrain {
   goal: number
   total: number
   expiresAt: number
-  type: 'regular' | 'golden_kappa' | 'treasure'
+  /** 'pinata': Twitch runs its Piñatas as a kind of Hype Train. Those show as a Pinata, not a train. */
+  type: 'regular' | 'golden_kappa' | 'treasure' | 'mythic' | 'pinata'
   top: { name: string; kind: string; total: number }[]
+  /** A Piñata's reward emotes, when it is one. */
+  rewards?: PinataRewards
+}
+
+/**
+ * An emote a Piñata hands out. Breaking it gives everyone in chat the channel's own Piñata emote
+ * (custom: true) or Twitch's default FeelingGoated; when time runs out, the swingers get GloatGoat.
+ */
+export interface PinataReward { name: string; url: string; custom?: boolean }
+export interface PinataRewards { win?: PinataReward; lose?: PinataReward }
+
+/** Twitch's four hit sizes, smallest first: the words chat sees are swung, whacked, SLAMMED, SMASHED. */
+export type PinataHitLevel = 'swing' | 'whack' | 'slam' | 'smash'
+export interface PinataHit { id: string; name: string; level: PinataHitLevel }
+
+/** A Twitch Piñata: the banner on top of chat while it's up, then its ending. */
+export interface Pinata {
+  platform: Platform
+  id: string
+  /** 0 healthy, 1 cracked, 2 almost broken. */
+  stage: 0 | 1 | 2
+  /** Contributions add time, so this can move later. */
+  expiresAt: number
+  outcome: 'live' | 'broken' | 'expired'
+  /** Newest last, at most the last 20. The banner plays the ones it hasn't played yet. */
+  hits: PinataHit[]
+  /** Everyone who swung. */
+  contributors: number
+  /** Who landed the final hit, once it broke. */
+  breaker?: string
+  /** What falls out when it breaks, and what the swingers get when time runs out. */
+  rewards?: PinataRewards
+  /** The break started a Hype Train. */
+  followUpTrain?: boolean
 }
 
 type ConnectionStatus =
@@ -494,9 +529,9 @@ export const TIP_ANIMATION_SOURCES: TipAnimationSource[] = ['streamelements', 's
 export const tipSourceOn = (p: AnimationPref, src: TipAnimationSource): boolean => p.on && p.sources?.[src] !== false
 export const ANIMATION_KINDS: AnimationKind[] = ['follow', 'bits', 'gifts', 'tips']
 export const DEFAULT_ANIMATIONS: Record<AnimationKind, AnimationPref> = {
-  follow: { on: true, seconds: 1, min: 1 },
-  bits: { on: true, seconds: 9, min: 1 },
-  gifts: { on: true, seconds: 9, min: 5 },
+  follow: { on: true, seconds: 6, min: 1 },
+  bits: { on: true, seconds: 9, min: 40 },
+  gifts: { on: true, seconds: 9, min: 3 },
   tips: { on: true, seconds: 9, min: 1 }
 }
 /** Settings files from before a kind (or the whole block) existed get the defaults for what's missing. */
@@ -640,6 +675,7 @@ export interface Bootstrap {
   /** "platform:userId" -> 7TV paint and badge. */
   cosmetics: Record<string, SevenTvLook>
   hype: HypeTrain | null
+  pinata: Pinata | null
   integrations: IntegrationState[]
   pinned: PinnedMessage | null
   raid: RaidInfo | null
@@ -673,6 +709,8 @@ export interface HubBatch {
   cosmetics?: Record<string, SevenTvLook>
   /** null ends the train, undefined = no change. */
   hype?: HypeTrain | null
+  /** null = gone, undefined = no change. */
+  pinata?: Pinata | null
   /** Platforms whose quick actions changed, e.g. a reward got enabled. */
   actionsChanged?: Platform[]
   integrations?: IntegrationState[]
@@ -680,6 +718,8 @@ export interface HubBatch {
   pinned?: PinnedMessage | null
   /** null = sent or cancelled, undefined = no change. */
   raid?: RaidInfo | null
+  /** The streamer just triggered one of their own rewards or Power-ups (time it happened). */
+  selfRedeem?: number
 }
 
 /** Skin colours, so Twitch's rewards panel can match the app. */

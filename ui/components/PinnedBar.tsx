@@ -9,11 +9,12 @@ const left = (ms: number): string => {
 
 /**
  * Twitch's pinned message, at the top of chat. Steps aside while a Hype Train banner is up and
- * comes back after. During a raid it always shows, under the raid bar.
+ * comes back after, and the same for a Piñata. During a raid it always shows, under the raid bar.
  */
 export function PinnedBar(): JSX.Element | null {
   const pinned = useStore((s) => s.pinned)
   const hype = useStore((s) => s.hype)
+  const pinata = useStore((s) => s.pinata)
   const raid = useStore((s) => s.raid)
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(false)
@@ -22,7 +23,7 @@ export function PinnedBar(): JSX.Element | null {
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [pinned?.endsAt])
-  if (!pinned || (hype && !raid) || (pinned.endsAt && pinned.endsAt <= now)) return null
+  if (!pinned || ((hype || pinata) && !raid) || (pinned.endsAt && pinned.endsAt <= now)) return null
   return (
     <div className="pinned-bar" role="status">
       <span className="pinned-icon" aria-hidden="true"><Icon.pin /></span>

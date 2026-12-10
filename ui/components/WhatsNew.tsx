@@ -20,15 +20,14 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.shield />,
-    title: "Twitch AutoMod's own notices",
-    text: 'A message AutoMod holds now shows Twitch’s own notice under it, word for word: "Hey! Your message is being checked by mods and has not been sent." Once you or a mod allows it, it changes to "Mods have allowed your message. Happy chatting!"'
+    icon: <Icon.star />,
+    title: 'Twitch Piñatas, right on top of chat',
+    text: 'When Twitch drops a Piñata on your channel, it swings at the top of chat just like on Twitch: the same goat, colours, cracks, hits and timer, then the break and what fell out, with your channel’s Piñata emote. Subs, Bits and gifts swing at it, and your pop-ups stay right under its feet.'
   },
   {
-    icon: <Icon.info />,
-    title: 'A new About page',
-    text: 'My Story, Free & Open and In Memory got a full makeover: who I am, a timeline of the app, where your data lives, and links to my channels.',
-    show: { cat: 'about', target: 'story' }
+    icon: <Icon.train />,
+    title: 'Mythic Trains get their name',
+    text: 'Twitch’s new Mythic Hype Trains now show as Mythic Train in the Hype Train bar, with their own colours.'
   }
 ]
 

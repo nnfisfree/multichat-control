@@ -2,12 +2,26 @@ import { parseText } from '../../../shared/parts'
 import type { EmoteLookup } from '../../../shared/parts'
 import type { Badge, ChatMessage, HypeTrain, MessagePart, StreamEvent } from '../../../shared/types'
 import { log } from '../../log'
+import { isPinataType } from '../../pinata'
 
 export type BadgeMap = ReadonlyMap<string, Badge>
 /** Cheermote prefix (lowercase) -> tiers, lowest first. */
 export type CheerMap = ReadonlyMap<string, { minBits: number; url: string }[]>
 
 const NO_CHEERS: CheerMap = new Map()
+
+// chat notice types this file doesn't know, already logged once
+const unknownNotices = new Set<string>()
+
+/**
+ * One line per Hype Train start and end: its type and the field names Twitch sent. Piñatas
+ * (Dec 2026) have no documented event yet, and a break can start a train, so a new type or field
+ * here is how one would show. Field names and numbers only, no user names.
+ */
+export function logTrain(stage: 'begin' | 'end', e: any): void {
+  const keys = Object.keys(e ?? {}).sort().join(',')
+  log('twitch', `hype train ${stage}: type=${e?.type} level=${e?.level} total=${e?.total} shared=${e?.is_shared_train} fields=${keys}`)
+}
 
 export function cheermoteUrl(cheers: CheerMap, prefix: string, bits: number): string | undefined {
   let url: string | undefined
@@ -117,6 +131,11 @@ export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { me
     case 'charity_donation':
       return { event: event(id, { type: 'paid', actor: who, text: `donated to ${e.charity_donation?.charity_name}` }) }
     default:
+      // Twitch adds notice types without documenting them (Piñatas, Dec 2026): log the type once
+      if (e.notice_type && !unknownNotices.has(e.notice_type)) {
+        unknownNotices.add(e.notice_type)
+        log('twitch', `unknown chat notice: ${e.notice_type}`)
+      }
       return {}
   }
 }
@@ -138,7 +157,7 @@ const minutes = (seconds: number): string => (seconds >= 60 ? `${Math.round(seco
 
 /** Twitch's docs aren't consistent about `top_contributions`, so accept one or many. */
 export function hypeTrain(e: any): HypeTrain {
-  const type = e.type === 'golden_kappa' || e.type === 'treasure' ? e.type : 'regular'
+  const type = isPinataType(e.type) ? 'pinata' : e.type === 'golden_kappa' || e.type === 'treasure' || e.type === 'mythic' ? e.type : 'regular'
   return {
     platform: 'twitch', level: e.level ?? 1, progress: e.progress ?? 0, goal: e.goal ?? 0, total: e.total ?? 0, type,
     expiresAt: Date.parse(e.expires_at) || Date.now() + 300000,
@@ -211,8 +230,10 @@ export function eventFromSub(type: string, id: string, e: any, manageable: Reado
     case 'channel.shoutout.create':
       return mk({ type: 'shoutout', actor: e.moderator_user_name, text: `shouted out ${e.to_broadcaster_user_name}` })
     case 'channel.hype_train.begin':
+      if (isPinataType(e.type)) return mk({ type: 'hypetrain', big: true, text: 'A Piñata appeared!' })
       return mk({ type: 'hypetrain', big: true, text: 'Hype Train started!', amount: `Level ${e.level ?? 1}` })
     case 'channel.hype_train.end':
+      if (isPinataType(e.type)) return mk({ type: 'hypetrain', text: 'The Piñata is over' })
       return mk({ type: 'hypetrain', big: true, text: 'Hype Train ended', amount: `Level ${e.level ?? '?'}`, details: { Total: String(e.total ?? '') } })
     case 'channel.poll.begin':
       return mk({ type: 'poll', text: `Poll started: ${e.title}`, details: Object.fromEntries((e.choices ?? []).map((c: any, i: number) => [`Choice ${i + 1}`, c.title])) })

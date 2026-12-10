@@ -36,7 +36,7 @@ One small file, nothing else to install. It updates itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin with its square look, a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with Kick gift subs, YouTube memberships, a Twitch follow and a Kick resub as cards between the messages, and under the message box the status pill (OBS live timer and the connected platforms) and the braille clock" />
+<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin with its square look, a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a TikTok Galaxy gift, a Twitch raid, a YouTube membership and Kick gift subs as cards between the messages, a spam warning with Delete and Ban, and under the message box the status pill (OBS live timer and the connected platforms) and the braille clock" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -45,8 +45,10 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.7.6
-> **Twitch AutoMod notices:** a held message now shows Twitch's own AutoMod notice under it, word for word, from "Hey! Your message is being checked by mods and has not been sent." to "Mods have allowed your message. Happy chatting!" once it's allowed. **A new About page:** My Story, Free & Open and In Memory got a full makeover, with a timeline of the app, where your data lives, and links to my channels.
+> ### 🎉 New in 0.8.1
+> **🪅 Twitch Piñatas, right on top of chat.** When Twitch drops a Piñata on your channel, it swings above your chat just like on Twitch: the same goat, colours, cracks, hits and timer. Subs, Bits and gifts swing at it, your pop-ups stay right under its hooves, and when it breaks you see who landed the final swing, how many swung together and what fell out, with your channel's Piñata emote. **🚂 Mythic Trains** now show with their own name and colours.
+>
+> <img src="docs/media/pinata.webp" width="100%" alt="A Twitch Piñata at the top of MultichatControl: a cardboard goat on a rope swings over a teal-to-blue bar as subs, Bits and gift bombs hit it (swung, whacked, SLAMMED, SMASHED), the bar turns yellow and then orange as it cracks, the timer gains 15 seconds, then the goat bursts and panels say NovaRush_ landed the final swing, 6 Viewers swung together and Look what fell out, with the channel's emote for everyone for 24 hours, while event pop-ups sit right under the goat's hooves" />
 
 ## 🚀 Features
 
@@ -85,7 +87,8 @@ One small file, nothing else to install. It updates itself.
 - **Twitch Power-ups as on Twitch**: RGB Message Effects, giant emotes, On-Screen Celebrations
 - **Gift bombs in one line** with how many and which tier: **5x Tier 1**, **3x Sub** on Kick, **2x Membership** on YouTube
 - **Celebrations over chat**: confetti for a Twitch follow, **Bits** raining for a cheer, **gift boxes** for a gift bomb and **banknotes** for a StreamElements, Streamlabs, Buy Me a Coffee or Fourthwall tip, one after the other. Each one on or off (tips per service), how long it lasts, and the smallest amount that sets it off
-- Hype Train banner, and animated icons on every badge
+- **Twitch Piñatas** swing at the top of chat like on Twitch, with the hits, cracks, timer, break and your channel's Piñata emote
+- Hype Train banner (Golden Kappa, Treasure and Mythic Trains too), and animated icons on every badge
 
 </td>
 </tr>
@@ -161,21 +164,24 @@ One small file, nothing else to install. It updates itself.
 
 <table>
 <tr>
+<td align="center" colspan="2"><img src="docs/media/pinata.webp" width="800" alt="A Twitch Piñata swinging at the top of chat while subs, Bits and gift bombs hit it, cracking from teal to yellow to orange, then bursting and showing who landed the final swing, how many swung together and the emote that fell out" /><br /><b>Twitch Piñatas swing right on top of chat, just like on Twitch</b></td>
+</tr>
+<tr>
 <td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for gifted subs, then a shower of Bits and big emotes floating up, while new events keep arriving: redemptions, Super Chats, TikTok gifts and resubs" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: TikTok Galaxy gifts, Kick gift subs and resubs, YouTube memberships, TikTok subs and a Kick redemption" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a Twitch test redemption, a Twitch gift bomb of 50 subs, Kick follows, YouTube Super Chats, a Twitch sub and TikTok Galaxy gifts" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Kick message shows Reply, Copy and a more-actions button; its menu offers View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, next to a Twitch clip preview and a YouTube Super Chat" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: a YouTube membership, a Kick redemption, Kick follows, a Streamlabs donation with its message, a TikTok sub and YouTube gifted memberships, each with its platform and time, while chat behind it is paused with new messages waiting" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Kick message shows Reply, Copy and a more-actions button; its menu offers View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between YouTube Super Chats, Kick gift subs and TikTok gifts" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: YouTube memberships, a Twitch gift bomb, a Kick redemption, TikTok Galaxy gifts, Kick gift subs and a Twitch raid, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for a blocked term with Allow and Deny, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between Bits, donations and TikTok gifts" /><br /><b>Held messages, suspicious users and spam bots</b></td>
-<td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live for 1:42:24 with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
+<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for bullying with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat and a Kick resub, with chat paused on one new message" /><br /><b>Held messages, suspicious users and spam bots</b></td>
+<td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Tokyo Moonlight skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the current skin, eighteen skin chips split into Dark and Light, and the Animate Skin switch" /><br /><b>Settings with tabs and search, nineteen skins one click each</b></td>
+<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Tokyo Moonlight skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the current skin, nineteen skin chips split into Dark and Light, and the Animate Skin switch" /><br /><b>Settings with tabs and search, nineteen skins one click each</b></td>
 </tr>
 </table>
 

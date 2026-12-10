@@ -19,6 +19,7 @@ import { ObsTip } from './components/ObsTip'
 import { PinnedBar } from './components/PinnedBar'
 import { RaidBar } from './components/RaidBar'
 import { HypeBanner } from './components/HypeBanner'
+import { PinataBanner } from './components/PinataBanner'
 import { ResizeEdges } from './components/ResizeEdges'
 import { Celebrations } from './components/Celebrations'
 import { RewardsPanel } from './components/RewardsPanel'
@@ -177,9 +178,10 @@ function Main(): JSX.Element {
         <Tabs tab={tab} eventsOpen={events} usersOpen={users} onUsers={() => openUsers(!users)} onTab={(t) => { setTab(t); openEvents(false); openUsers(false) }} onEvents={() => openEvents(!events)} onSettings={() => setSettingsOpen(true)} />
         <main className="stage">
           {(tab === 'all' || tab === 'twitch') && <RaidBar />}
+          <PinataBanner tab={tab} />
           <HypeBanner tab={tab} />
           {(tab === 'all' || tab === 'twitch') && <PinnedBar />}
-          {/* inside the chat area, so pop-ups always stay below the raid / Hype Train / pinned bars */}
+          {/* inside the chat area, so pop-ups always stay below the raid / Piñata / Hype Train / pinned bars */}
           <div className="chat-area">
             <Welcome onSettings={() => setSettingsOpen({ cat: 'connections' })} />
             <ChatList key={tab} messages={shown} showPlatform={tab === 'all'} showTime={settings.showTimestamps} onMenu={onMenu} onReply={setReplyTo} onQuick={onQuick} quickId={quick?.m.id} />

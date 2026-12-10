@@ -20,6 +20,8 @@ export interface ConnectorContext {
   pinned?(p: PinnedMessage | null): void
   /** Our raid started, went out, or got cancelled. */
   raid?(r: RaidInfo | null): void
+  /** The streamer triggered one of their own rewards or Power-ups (closes the Rewards window). */
+  selfRedeem?(): void
   status(s: Omit<ConnectionState, 'platform'>): void
 }
 

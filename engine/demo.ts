@@ -259,11 +259,31 @@ export class DemoConnector implements Connector {
       top: [{ name: 'PixelNomad', kind: 'bits', total: 1200 }, { name: 'NovaRush_', kind: 'subscription', total: 2500 }]
     }
     this.ctx.hype(train)
-    let ticks = 0
+    let ticks = 0, round = 0
+    // stand-ins for the channel's Piñata emote and Twitch's GloatGoat: two well-known global emotes
+    const emote = (id: string): string => `https://static-cdn.jtvnw.net/emoticons/v2/${id}/static/dark/3.0`
+    const pinata: HypeTrain = {
+      platform: 'twitch', level: 1, progress: 0, goal: 3000, total: 0, expiresAt: 0, type: 'pinata', top: [],
+      rewards: { win: { name: 'SeemsGood', url: emote('64138'), custom: true }, lose: { name: 'NotLikeThis', url: emote('58765') } }
+    }
     this.timers.push(setInterval(() => {
-      // like a real one, the train ends after a while (40s here) and a new one starts 40s later
-      ticks = (ticks + 1) % 40
+      // every 2 minutes: a train for 40 s, then a Piñata (Twitch sends those as a kind of train). Every
+      // other one breaks 8 s before the next train (so that train is the one the break kicked off),
+      // the rest run out of time. The demo's cheers, subs and gifts are its swings.
+      ticks = (ticks + 1) % 60
       if (ticks === 20) return this.ctx.hype(null)
+      if (ticks === 24) {
+        round++
+        Object.assign(pinata, { progress: 0, expiresAt: Date.now() + (round % 2 ? 80_000 : 40_000) })
+        return this.ctx.hype({ ...pinata })
+      }
+      if (ticks > 24 && ticks < 56) {
+        pinata.progress += round % 2 ? 110 : 60
+        // a contribution added time, like Twitch does
+        if (ticks === 34) pinata.expiresAt += 15_000
+        return this.ctx.hype({ ...pinata })
+      }
+      if (ticks === 56) return this.ctx.hype(null)
       if (ticks > 20) return
       if (ticks === 0) { train.level = 2; train.progress = 300 }
       train.progress += 180

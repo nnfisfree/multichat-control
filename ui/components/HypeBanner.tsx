@@ -3,7 +3,7 @@ import { Icon } from './Icons'
 import { useStore } from '../lib/store'
 import type { Tab } from './Tabs'
 
-const TITLE = { regular: 'Hype Train', golden_kappa: 'Golden Kappa Train', treasure: 'Treasure Train' }
+const TITLE = { regular: 'Hype Train', golden_kappa: 'Golden Kappa Train', treasure: 'Treasure Train', mythic: 'Mythic Train', pinata: 'Piñata' }
 
 const clock = (ms: number): string => {
   const s = Math.max(0, Math.ceil(ms / 1000))
@@ -13,6 +13,8 @@ const clock = (ms: number): string => {
 /** Pinned above chat while a train is running, gone when its timer runs out. */
 export function HypeBanner({ tab }: { tab: Tab }): JSX.Element | null {
   const train = useStore((s) => s.hype)
+  // a Piñata takes the top spot while it's up
+  const pinata = useStore((s) => s.pinata)
   const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export function HypeBanner({ tab }: { tab: Tab }): JSX.Element | null {
     return () => clearInterval(t)
   }, [train])
 
-  if (!train || now > train.expiresAt || (tab !== 'all' && tab !== train.platform)) return null
+  if (!train || pinata || now > train.expiresAt || (tab !== 'all' && tab !== train.platform)) return null
   const percent = train.goal ? Math.min(100, Math.round((train.progress / train.goal) * 100)) : 0
 
   return (

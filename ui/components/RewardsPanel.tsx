@@ -19,6 +19,12 @@ export function RewardsPanel({ onClose }: { onClose(): void }): JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const skin = useStore((s) => s.settings?.theme)
+  // the streamer used one of their rewards or Power-ups: done here, close the window
+  const redeemed = useStore((s) => s.selfRedeemAt)
+  const openedAt = useRef(redeemed)
+  useEffect(() => {
+    if (redeemed !== openedAt.current) onClose()
+  }, [redeemed, onClose])
 
   useEffect(() => {
     const el = host.current!

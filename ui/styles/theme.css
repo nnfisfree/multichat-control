@@ -388,6 +388,7 @@ a.lp:hover .lp-play { opacity: 1; }
 .hype { flex: none; display: flex; align-items: center; gap: 12px; padding: 7px 14px; background: var(--hype-bg); border-bottom: 1px solid var(--purple-2); }
 .hype-golden_kappa { background: linear-gradient(90deg, rgba(190, 140, 20, 0.85), rgba(120, 80, 10, 0.65)); border-bottom-color: #ffd24a; }
 .hype-treasure { background: linear-gradient(90deg, rgba(14, 140, 120, 0.8), rgba(20, 90, 150, 0.6)); border-bottom-color: #2dd4bf; }
+.hype-mythic { background: linear-gradient(90deg, rgba(150, 40, 200, 0.85), rgba(200, 50, 120, 0.6)); border-bottom-color: #e879f9; }
 .hype-level { flex: none; width: 46px; height: 46px; display: grid; place-content: center; text-align: center; font-size: 20px; font-weight: 700; line-height: 1; border-radius: calc(50% * var(--round)); background: rgba(0, 0, 0, 0.3); border: 2px solid var(--blue-2); }
 .hype-level small { font-size: 8px; letter-spacing: 0.05em; color: var(--muted); }
 .hype-main { flex: 1; min-width: 0; }
@@ -1930,3 +1931,66 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .replying.tagging span { flex: 1 1 auto; }
 .popover.mentions .pf, .replying.tagging .pf { margin: 0; }
 .targets.overridden .pf-toggle { opacity: 0.35; }
+
+/* ---------- Twitch Piñata (PinataBanner.tsx). Sizes, colours and timings from twitch.tv ---------- */
+.pinata { position: relative; z-index: 6; flex: none; margin: 8px 10px 4px; transition: padding-bottom 0.3s ease; }
+/* just enough room for the goat's hooves under the band: the pop-ups sit right under its feet */
+.pinata.with-goat { padding-bottom: 16px; }
+/* appears and goes like the event pop-ups: its height grows while the banner slides down from the top,
+   and the other way round when it leaves. Clipped at its top edge so it slides out from under the tabs. */
+/* above the pop-ups (19) so the goat's legs hang over the event under it; the drawers (20, later in the page) still cover it */
+.pinata-slot { position: relative; z-index: 20; flex: none; display: grid; grid-template-rows: 1fr; clip-path: inset(0 -1000px -1000px -1000px); animation: evpop-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pinata-slot-inner { min-height: 0; }
+.pinata-slot .pinata { animation: evpop-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.pinata-slot.leaving { pointer-events: none; animation: evpop-shrink 0.5s cubic-bezier(0.64, 0, 0.78, 0) 0.12s both; }
+.pinata-slot.leaving .pinata { animation: evpop-out 0.5s cubic-bezier(0.64, 0, 0.78, 0) 0.12s both; }
+@media (prefers-reduced-motion: reduce) { .pinata-slot, .pinata-slot .pinata { animation: none; } }
+.pinata-band { position: relative; overflow: hidden; height: 75px; border-radius: calc(6px * var(--round)); transition: height 0.25s ease; }
+.pinata.healthy .pinata-band { background: radial-gradient(50% 1111.22% at 50% 50%, #94FFD4 50%, #57BEE6 100%); }
+.pinata.deteriorated .pinata-band { background: radial-gradient(50% 1111.22% at 50% 50%, #FAFA19 50%, #FDB210 100%); }
+.pinata.almost .pinata-band { background: radial-gradient(50% 1111.22% at 50% 50%, #FF6905 50.48%, #EA7078 100%); }
+.pinata.collapsed .pinata-band { height: 32px; }
+.pinata-pulse { position: absolute; top: 50%; left: 50%; border-radius: 50%; background: #fff; filter: blur(30px); pointer-events: none; animation: pinata-pulse 1000ms ease-out both; }
+@keyframes pinata-pulse { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 15% { opacity: var(--op); transform: translate(-50%, -50%) scale(1); } 45% { opacity: var(--op); transform: translate(-50%, -50%) scale(1.05); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
+.pinata-cracks { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: pinata-cracks 2000ms ease-out both; }
+@keyframes pinata-cracks { 0% { opacity: 0; } 8% { opacity: 1; } 55% { opacity: 1; } to { opacity: 0; } }
+/* cut at the band's top edge only: the goat hangs below it and swings past its sides */
+.pinata-goat-clip { position: absolute; top: 0; left: 0; right: 0; height: 75px; pointer-events: none; clip-path: inset(0 -1000px -1000px -1000px); }
+.pinata-goat-lift { position: absolute; inset: 0; }
+.pinata-goat-swing { position: absolute; left: 0; right: 0; width: 180px; height: 190px; margin: 0 auto; top: -27.5px; transform-origin: top center; }
+.pinata-goat-swing[hidden] { display: none; }
+.pinata-goat { position: absolute; left: 0; right: 0; width: 180px; height: 180px; margin: 0 auto; top: 10px; }
+.pinata-goat img, .pinata-goat video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pinata-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.pinata-marker { position: absolute; transform: translate(-50%, -50%); pointer-events: none; animation: pinata-marker 900ms linear both; }
+@keyframes pinata-marker { 0%, 74% { opacity: 1; } to { opacity: 0; } }
+.pinata-bit { position: absolute; left: 50%; top: 37px; pointer-events: none; animation: pinata-bit var(--d) cubic-bezier(0.15, 0.7, 0.3, 1) both; }
+@keyframes pinata-bit { 0% { opacity: 0; transform: translate(-50%, -50%) translate(0, var(--oy)) rotate(0); } 18% { opacity: var(--o); transform: translate(-50%, -50%) translate(var(--mx), var(--my)) rotate(calc(var(--rot) * 0.3)); } 72% { opacity: var(--o); } to { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--rot)); } }
+.pinata-head { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; min-height: 32px; display: flex; align-items: center; padding: 4px 4px 4px 8px; border-radius: calc(6px * var(--round)) calc(6px * var(--round)) 0 0; background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); transition: opacity 0.3s; }
+.pinata.collapsed .pinata-head { border-radius: calc(6px * var(--round)); }
+.pinata-head.gone { opacity: 0; pointer-events: none; }
+.pinata-line { flex: 1; min-width: 0; color: #0e0e10; font: 600 14px/1.25 var(--chat-font), 'Segoe UI', sans-serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; transition: opacity 0.15s; }
+.pinata-line.swap { opacity: 0; }
+.pinata-timer { position: relative; margin-left: auto; flex: none; display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 4px; border-radius: calc(4px * var(--round)); background: #26262c; color: #efeff1; font: 600 13px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
+.pinata-extend { position: absolute; right: calc(100% + 6px); color: #00c274; font-weight: 700; white-space: nowrap; pointer-events: none; animation: pinata-extend 0.9s cubic-bezier(0.2, 1.6, 0.3, 1) both, pinata-extend-out 0.4s ease 1.6s forwards; }
+@keyframes pinata-extend { 0% { transform: scale(1); } 24% { transform: scale(1.42) rotate(-3deg); } 48% { transform: scale(1.16) rotate(2deg); } to { transform: scale(1); } }
+@keyframes pinata-extend-out { to { opacity: 0; } }
+.pinata-chev { flex: none; display: flex; padding: 5px; margin-left: 2px; color: #0e0e10; border-radius: calc(4px * var(--round)); }
+.pinata-chev:hover { background: rgba(0, 0, 0, 0.1); }
+.pinata-chev svg { transition: transform 0.25s; }
+.pinata-ending { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: 75px; overflow: hidden; border-radius: calc(6px * var(--round)); display: flex; align-items: center; justify-content: center; padding: 0 12px; background-image: linear-gradient(#00fafa 0%, #9147ff 100%); box-shadow: 0 0 0 1px rgba(173, 173, 184, 0.35), 0 4px 8px rgba(0, 0, 0, 0.6), 0 0 4px rgba(0, 0, 0, 0.4); color: #0e0e10; text-align: center; animation: pinata-fade 0.3s ease-out both; }
+.pinata-aura { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: screen; pointer-events: none; }
+.pinata-ending-body { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; font-family: var(--chat-font), 'Segoe UI', sans-serif; }
+.pinata-ending-body > * { animation: pinata-up 0.45s ease-out both; }
+/* the reward emote, left of the words, popping in like the words rise */
+.pinata-reward { position: relative; flex: none; width: 52px; height: 52px; margin-right: 12px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)); animation: pinata-reward-in 0.6s cubic-bezier(0.2, 1.6, 0.3, 1) 0.1s both; }
+.pinata-reward + .pinata-ending-body { width: auto; flex: 0 1 auto; }
+@keyframes pinata-reward-in { from { opacity: 0; transform: scale(0.3) rotate(-12deg); } }
+@media (prefers-reduced-motion: reduce) { .pinata-reward { animation: none; } }
+.pinata-e-name, .pinata-e-big { font-size: 24px; font-weight: 500; line-height: 1.15; }
+.pinata-e-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pinata-e-action { font-size: 18px; font-weight: 600; line-height: 1.2; }
+.pinata-e-sub { font-size: 14px; font-weight: 600; line-height: 1.3; }
+@keyframes pinata-fade { from { opacity: 0; } }
+@keyframes pinata-up { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .pinata-bit, .pinata-marker { display: none; } }

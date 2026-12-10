@@ -1,5 +1,5 @@
 import type { EmoteLookup } from '../../../shared/parts'
-import type { ActionDef, ActionResult, Badge, ChannelStats, RaidInfo, Emote, LinkPreview, MessageFlag, ModerationRequest, CommandOutcome, StreamEvent, UserEntry, UserGroups, UserProfile, UsersInfo } from '../../../shared/types'
+import type { ActionDef, ActionResult, Badge, ChannelStats, HypeTrain, PinataRewards, RaidInfo, Emote, LinkPreview, MessageFlag, ModerationRequest, CommandOutcome, StreamEvent, UserEntry, UserGroups, UserProfile, UsersInfo } from '../../../shared/types'
 import { core, onDeviceCode } from '../../core'
 import { loadEmoteCache, saveEmoteCache } from '../../emotes/cache'
 import { loadTwitchExtras, toLookup } from '../../emotes/third-party'
@@ -11,12 +11,16 @@ import { store } from '../../store'
 import type { Connector, ConnectorContext } from '../connector'
 import { buildActions, runTwitchAction } from './actions'
 import { runTwitchCommand } from './commands'
-import { buildEmoteList, fetchOwners, smallAvatar } from './emotes'
+import { buildEmoteList, fetchOwners, learnPinataEmotes, pinataRewards, smallAvatar, type LearnedEmotes } from './emotes'
 import { EventSub } from './eventsub'
 import { heldMessage, heldRowId, heldStatus, suspiciousFlag, suspiciousMessage } from './moderation'
-import { chatMessage, customPowerUp, eventFromSub, hypeTrain, notification, type CheerMap } from './normalize'
+import { chatMessage, customPowerUp, eventFromSub, hypeTrain, logTrain, notification, type CheerMap } from './normalize'
 
 const HELIX = 'https://api.twitch.tv/helix'
+// in emote-cache/, one of the folders the app may write to; nothing clears it
+// a channel-points reward (custom or Twitch's own) or a custom Power-up; Bits Power-ups come as channel.bits.use
+const SELF_REDEEMS = new Set(['channel.channel_points_custom_reward_redemption.add', 'channel.channel_points_automatic_reward_redemption.add', 'channel.custom_power_up_redemption.add'])
+const PINATA_EMOTES_FILE = 'emote-cache/pinata-emotes.json'
 // Scopes for AutoMod holds and suspicious-user warnings. Older logins won't have them.
 const MOD_SCOPES = ['moderator:manage:automod', 'moderator:read:suspicious_users']
 // How long a suspicious-user warning waits for the matching chat message before showing it on its own.
@@ -70,6 +74,11 @@ export class TwitchConnector implements Connector {
   private pronouns: Pronouns
   private cheers: CheerMap = new Map()
   private hypeLevel = 0
+  // the train on screen right now, so a Piñata can get its reward emotes once they're looked up
+  private train: HypeTrain | null = null
+  private rewards: PinataRewards | undefined
+  // FeelingGoated / GloatGoat as seen in chat, kept in pinata-emotes.json (their ids aren't published)
+  private learned: LearnedEmotes = {}
   private checkTimer: ReturnType<typeof setInterval> | null = null
   private pinTimer: ReturnType<typeof setInterval> | null = null
   private pinState = ''
@@ -138,6 +147,8 @@ export class TwitchConnector implements Connector {
     this.avatar = smallAvatar(users.data?.[0]?.profile_image_url)
     this.emoteCache = await loadEmoteCache(`twitch-${who.user_id}`)
     await Promise.all([this.loadBadges(), this.loadThirdParty(), this.loadManageable(), this.loadCheers()])
+    this.learned = await core.readFile(PINATA_EMOTES_FILE).then((t) => (t ? JSON.parse(t) : {})).catch(() => ({}))
+    void this.loadPinataRewards()
     // logins from before AutoMod support don't have these scopes
     const missing = MOD_SCOPES.filter((s) => !who.scopes?.includes(s))
     this.relogin = missing.length ? 'Log in to Twitch again to see messages AutoMod holds for review and warnings about suspicious users.' : undefined
@@ -530,9 +541,17 @@ export class TwitchConnector implements Connector {
   }
 
   private onEvent(type: string, id: string, e: any): void {
+    // the streamer used one of their own rewards or Power-ups (from the Rewards & Power-ups window)
+    if (e?.user_id && e.user_id === this.userId && (SELF_REDEEMS.has(type) || (type === 'channel.bits.use' && e.type === 'power_up'))) this.ctx.selfRedeem?.()
     switch (type) {
       case 'channel.chat.message': {
         if (store.settings.showPronouns) this.pronouns.request(e.chatter_user_login)
+        const learnt = learnPinataEmotes(e.message?.fragments, this.learned)
+        if (learnt.length) {
+          log('twitch', `learned the piñata emote ${learnt.join(', ')} from chat`)
+          void core.writeFile(PINATA_EMOTES_FILE, JSON.stringify(this.learned)).catch(() => {})
+          void this.loadPinataRewards()
+        }
         const m = chatMessage(e, this.badges, this.third, this.cheers)
         // its suspicious-user warning may have arrived first
         if (m.effect === 'message-effect') m.effectId = this.pairEffect(e.chatter_user_id, e.message.text, { messageId: m.id })
@@ -582,9 +601,17 @@ export class TwitchConnector implements Connector {
         return this.ctx.deleted(e.message_id)
       case 'channel.hype_train.begin':
       case 'channel.hype_train.progress': {
+        if (type.endsWith('begin')) logTrain('begin', e)
         const train = hypeTrain(e)
+        if (train.type === 'pinata') {
+          train.rewards = this.rewards
+          // look again each time one starts: the streamer may have changed their Piñata emote
+          if (type.endsWith('begin')) void this.loadPinataRewards()
+        }
+        this.train = train
         this.ctx.hype(train)
-        if (type.endsWith('begin') || train.level <= this.hypeLevel) {
+        // a Piñata has no levels to announce
+        if (type.endsWith('begin') || train.level <= this.hypeLevel || train.type === 'pinata') {
           this.hypeLevel = train.level
           break
         }
@@ -596,6 +623,8 @@ export class TwitchConnector implements Connector {
         if (e.from_broadcaster_user_id === this.userId) this.setRaid(null)
         break
       case 'channel.hype_train.end':
+        logTrain('end', e)
+        this.train = null
         this.ctx.hype(null)
         this.hypeLevel = 0
         break
@@ -732,6 +761,32 @@ export class TwitchConnector implements Connector {
     // don't let a failed refresh wipe a good cached list
     if (!native.length && this.emoteCache) return this.emoteCache
     return [...native, ...this.thirdList]
+  }
+
+  /** The channel's Piñata emote (or Twitch's default) and the consolation one. */
+  private async loadPinataRewards(): Promise<void> {
+    const [channel, global] = await Promise.all([
+      this.helix('GET', '/chat/emotes', { broadcaster_id: this.userId }).catch(() => null),
+      this.helix('GET', '/chat/emotes/global').catch(() => null)
+    ])
+    if (!channel && !global) return
+    const own: any[] = []
+    let cursor: string | undefined
+    do {
+      const r = await this.helix('GET', '/chat/emotes/user', { user_id: this.userId, after: cursor }).catch(() => null)
+      own.push(...(r?.data ?? []))
+      cursor = r?.pagination?.cursor
+    } while (cursor)
+    const rewards = pinataRewards(channel?.data ?? [], [...(global?.data ?? []), ...own], this.learned)
+    const was = JSON.stringify(this.rewards)
+    this.rewards = rewards
+    if (was === JSON.stringify(rewards)) return
+    log('twitch', `piñata emotes: break=${rewards.win?.custom ? `custom ${rewards.win.name}` : rewards.win?.name || 'default (not found)'} time's up=${rewards.lose?.name ?? 'not found'}`)
+    // one already up gets them now
+    if (this.train?.type === 'pinata') {
+      this.train = { ...this.train, rewards }
+      this.ctx.hype(this.train)
+    }
   }
 
   async actions(): Promise<ActionDef[]> {

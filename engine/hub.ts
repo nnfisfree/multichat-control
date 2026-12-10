@@ -9,6 +9,7 @@ import type {
 import { PLATFORMS } from '../shared/types'
 import { isReloginNotice, reloginDone } from '../shared/relogin'
 import { log } from './log'
+import { PinataTracker } from './pinata'
 import { SevenTvCosmetics } from './emotes/seventv-cosmetics'
 import { message } from './net'
 import { store } from './store'
@@ -90,6 +91,11 @@ export class Hub {
     this.schedule()
   })
   private hype: HypeTrain | null = null
+  // Twitch Piñatas arrive as a kind of Hype Train; this turns them into the Piñata banner's state
+  private pinata = new PinataTracker((p) => {
+    this.pending.pinata = p
+    this.schedule()
+  })
   private pinned: PinnedMessage | null = null
   private raid: RaidInfo | null = null
   private pending: HubBatch = emptyBatch()
@@ -347,6 +353,7 @@ export class Hub {
     this.schedule()
     const card = eventToMessage(e)
     if (card) this.addMessage(card)
+    this.pinata.event(e)
   }
 
   /** Test alert from Streamer.bot. */
@@ -392,6 +399,7 @@ export class Hub {
         this.schedule()
       },
       hype: (train) => {
+        if (this.pinata.train(train)) return
         this.hype = train
         this.pending.hype = train
         this.schedule()
@@ -404,6 +412,10 @@ export class Hub {
       raid: (r) => {
         this.raid = r
         this.pending.raid = r
+        this.schedule()
+      },
+      selfRedeem: () => {
+        this.pending.selfRedeem = Date.now()
         this.schedule()
       },
       actionsChanged: () => {
@@ -450,6 +462,7 @@ export class Hub {
       pronouns: { ...this.pronouns },
       cosmetics: { ...this.cosmetics },
       hype: this.hype,
+      pinata: this.pinata.state,
       integrations: [...this.integrations.values()],
       pinned: this.pinned,
       raid: this.raid

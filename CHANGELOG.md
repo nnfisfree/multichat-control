@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.1
+
+**New**
+
+- **Twitch Piñatas, right on top of chat.** Twitch's new Piñatas show at the top of chat the way twitch.tv draws them: the same cardboard goat on its rope, the teal, yellow and orange bar as it cracks, the timer and the time each contribution adds. Every sub, gift and Bits cheer swings at it and the goat swings back as hard as it was hit (swung, whacked, SLAMMED, SMASHED). When it breaks you see the burst, who landed the final swing, how many people swung together and what fell out, with your channel's Piñata emote (or Twitch's FeelingGoated) for everyone for 24 hours. When time runs out it shows "Time's up" and GloatGoat, the emote the swingers get. The Hype Train and pinned message bars step aside while it's up, and the event pop-ups sit right under the goat's hooves. The goat, its cracks and the break are Twitch's own pictures, loaded from Twitch like emotes are.
+- **Mythic Trains.** Twitch's Mythic Hype Trains now show as Mythic Train, with their own colours.
+
+**Fixed**
+
+- **A Piñata no longer shows as a Hype Train.** Twitch runs Piñatas as a kind of Hype Train, so before this version one could show up as a Hype Train bar with level-up cards.
+
 ## 0.7.6
 
 **New**
