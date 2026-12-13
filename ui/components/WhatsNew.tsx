@@ -20,14 +20,20 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.star />,
-    title: 'Twitch Piñatas, right on top of chat',
-    text: 'When Twitch drops a Piñata on your channel, it swings at the top of chat just like on Twitch: the same goat, colours, cracks, hits and timer, then the break and what fell out, with your channel’s Piñata emote. Subs, Bits and gifts swing at it, and your pop-ups stay right under its feet.'
+    icon: <Icon.search />,
+    title: 'Search your chat',
+    text: 'Click the magnifier next to Users, or press Ctrl+F, to search this stream and your last 5. Type words or from:name, pick platforms, and click a result to jump right to it in chat.'
   },
   {
-    icon: <Icon.train />,
-    title: 'Mythic Trains get their name',
-    text: 'Twitch’s new Mythic Hype Trains now show as Mythic Train in the Hype Train bar, with their own colours.'
+    icon: <Icon.copy />,
+    title: 'Back up your settings',
+    text: 'Save your skin, fonts, chat and event choices and the people you ignore or highlight to one small file, and load it on another PC or after a fresh install. Never your logins.',
+    show: { cat: 'app', target: 'backup-settings' }
+  },
+  {
+    icon: <Icon.shield />,
+    title: 'Signed updates',
+    text: 'From now on an update only installs if it carries the app’s own release signature, on top of GitHub’s checksum. A fake update can’t get in, even through GitHub.'
   }
 ]
 

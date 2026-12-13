@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.2
+
+**New**
+
+- **Search your chat.** A magnifier next to the Users button (or Ctrl+F) opens a search bar under the tabs. It searches this stream and your last 5 saved streams as you type, ignoring upper and lower case. Every word has to be in the message or the name, and `from:name` finds what one person wrote. Platform filters narrow it down, matches are highlighted, and results show as chat rows grouped by stream. Click one and chat jumps right to it with the message flashing, loading the older stream by itself if needed, and switching to All if it's on another platform. Ignored chatters and events you keep out of chat stay out of the results. Esc closes it.
+- **Back up your settings.** Settings > App > Backup saves your skin, fonts, window look, chat and event choices, pop-ups, celebrations, OBS, Streamer.bot and Speaker.bot settings and the people you ignore or highlight to one small file, and loads it back on this PC or another one. Loading asks first. Logins, connected accounts and the chat history switch are never in a backup. Backups from older or newer versions work too: anything a version doesn't know is skipped.
+
+**Changed**
+
+- **Signed updates.** Every release now carries a signature made with the app's own release key, which never goes near GitHub. From this version on, the app only installs an update whose signature checks out, on top of GitHub's checksum, so a fake update can't get in even through the GitHub account. The download page and the update banner work as before.
+
 ## 0.8.1
 
 **New**

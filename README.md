@@ -45,10 +45,14 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.8.1
-> **🪅 Twitch Piñatas, right on top of chat.** When Twitch drops a Piñata on your channel, it swings above your chat just like on Twitch: the same goat, colours, cracks, hits and timer. Subs, Bits and gifts swing at it, your pop-ups stay right under its hooves, and when it breaks you see who landed the final swing, how many swung together and what fell out, with your channel's Piñata emote. **🚂 Mythic Trains** now show with their own name and colours.
+> ### 🎉 New in 0.8.2
+> **🔍 Search your chat.** Press Ctrl+F or click the magnifier to search this stream and your last 5: words, `from:name` and platform filters, with every match highlighted. Click a result and chat jumps right to it.
 >
-> <img src="docs/media/pinata.webp" width="100%" alt="A Twitch Piñata at the top of MultichatControl: a cardboard goat on a rope swings over a teal-to-blue bar as subs, Bits and gift bombs hit it (swung, whacked, SLAMMED, SMASHED), the bar turns yellow and then orange as it cracks, the timer gains 15 seconds, then the goat bursts and panels say NovaRush_ landed the final swing, 6 Viewers swung together and Look what fell out, with the channel's emote for everyone for 24 hours, while event pop-ups sit right under the goat's hooves" />
+> **💾 Back up your settings.** Settings > App > Backup saves your skin, fonts, chat and event choices and the people you ignore or highlight to one small file, to load on another PC or after a fresh install. Never your logins.
+>
+> **🔏 Signed updates.** Updates now only install with the app's own release signature on top of GitHub's checksum, so a fake update can't get in.
+>
+> <img src="docs/media/search.webp" width="100%" alt="MultichatControl's search bar under the tabs with the word stream typed in and 28 found: matching messages from Kick, TikTok, YouTube and Twitch shown as chat rows with every stream highlighted, including a spam bot flagged with Delete and Ban buttons, and platform filters for Twitch, YouTube, Kick and TikTok under the search box" />
 
 ## 🚀 Features
 
