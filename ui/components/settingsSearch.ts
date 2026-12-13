@@ -49,6 +49,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Confirm Big Actions', desc: 'Ask before an ad, raid or chat clear', cat: 'app', target: 'safety-settings', words: 'safety confirm ad raid clear' },
   { title: 'Clock and Channel Stats', desc: 'The clock and the status pill under the message box', cat: 'app', target: 'stats-settings', words: 'followers subscribers time' },
   { title: 'Updates', desc: 'Check for new versions, test versions', cat: 'app', target: 'updates-settings', words: 'version update pre-release beta github' },
+  { title: 'Backup', desc: 'Save your settings to a file, or load them on another PC', cat: 'app', target: 'backup-settings', words: 'backup export import save load restore move new pc file transfer' },
 
   { title: 'My Story', desc: 'Who made the app, and why', cat: 'about', target: 'story', words: 'about author' },
   { title: 'Free & Open', desc: 'Free, open source, privacy first', cat: 'about', target: 'free', words: 'privacy open source' },

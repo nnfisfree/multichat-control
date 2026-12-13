@@ -30,6 +30,8 @@ interface Props {
   onTab(t: Tab): void
   onEvents(): void
   onSettings(): void
+  searchOpen: boolean
+  onSearch(): void
 }
 
 /** Colours running round the selected tab's frame: the platform's own, or every connected one on All. */
@@ -111,7 +113,7 @@ function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): numb
   return fit
 }
 
-export function Tabs({ tab, eventsOpen, usersOpen, onUsers, onTab, onEvents, onSettings }: Props): JSX.Element {
+export function Tabs({ tab, eventsOpen, usersOpen, onUsers, onTab, onEvents, onSettings, searchOpen, onSearch }: Props): JSX.Element {
   const nav = useRef<HTMLElement>(null)
   const statuses = useStore((s) => s.statuses)
   const watching = useStore((s) => PLATFORMS.reduce((n, p) => n + (connected(s.statuses, p) ? s.users[p]?.viewers ?? 0 : 0), 0))
@@ -141,6 +143,7 @@ export function Tabs({ tab, eventsOpen, usersOpen, onUsers, onTab, onEvents, onS
       </button>
       <div className="grow" />
       <ConnectionsMenu />
+      <button className={searchOpen ? 'icon-btn search-btn on' : 'icon-btn search-btn'} aria-label="Search chat" aria-expanded={searchOpen} title="Search chat (Ctrl+F)" onClick={onSearch}><Icon.search /></button>
       <button className={usersOpen ? 'icon-btn users-btn on' : 'icon-btn users-btn'} aria-label="Users in chat" aria-expanded={usersOpen}
         title={watching ? `Users in chat · ${watching.toLocaleString()} watching` : 'Users in chat'} onClick={onUsers}>
         <Icon.users />

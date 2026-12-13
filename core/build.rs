@@ -1,6 +1,6 @@
 //! Official builds can bake in our own developer app credentials, so people can just log in to
 //! YouTube and Kick. Values come from the private `.env.local` in the project
-//! root (never committed). See .env.example for the names.
+//! root (never committed). The names are in README.md, "Build it from source".
 
 fn main() {
     let env_file = std::path::Path::new("../.env.local");

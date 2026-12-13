@@ -509,18 +509,20 @@ KICK_CLIENT_SECRET=
 
 Never commit `.env.local` (it's git-ignored). Anything built into an exe can be extracted from it, so only use apps made for this purpose.
 
-**Publishing your own builds?** Register your own Twitch app as a **Public** client and set its Client ID as `TWITCH_CLIENT_ID` in `core/src/auth.rs` (a Confidential app's logins drop after about 4 hours). Then set `UPDATE_REPO` in `core/src/updater.rs` to your repository, so your users get your updates.
+**Publishing your own builds?** Register your own Twitch app as a **Public** client and set its Client ID as `TWITCH_CLIENT_ID` in `core/src/auth.rs` (a Confidential app's logins drop after about 4 hours). Then set `UPDATE_REPO` in `core/src/updater.rs` to your repository, so your users get your updates, and make your own update signing key with `node scripts/update-key.mjs --new` and put its public key in `UPDATE_KEYS` in the same file: the app only installs updates signed with a key it knows.
 
 </details>
 
 | Command | Purpose |
 |---|---|
 | `npm run demo` | Run with simulated platforms |
+| `npm run demo:shots` | The same, plus Hype Trains and Piñatas (for screenshots) |
 | `npm run dev` | Run with real connections |
 | `npm run typecheck` | Type checking |
 | `npm run build` | Build `core/target/release/Multichat-Control.exe` |
 | `npm run release -- --dry` | Build the download into `release/` and check it for personal data, without publishing |
-| `npm run release -- --notes notes.md` | Build, check, and publish a GitHub release (`--pre` for a test version) |
+| `npm run release -- --notes notes.md` | Build, check, sign and publish a GitHub release (`--pre` for a test version) |
+| `npm run release -- --notes notes.md --from-run <id>` | The same, with the code-signed exe from a "Release build" run on GitHub |
 
 ```text
 ui/            The interface (React): components, skins and styles
@@ -531,10 +533,10 @@ core/          The Rust side (Tauri): window, logins and tokens, encrypted secre
   src/         YouTube's live chat, TikTok's LIVE connection, Twitch's rewards panel and
                Raid Now, updater, tray
 shared/        Types, message parsing, the name filter and the supporters list
-.github/       The Action that rebuilds the supporters list from GitHub Sponsors
+.github/       The Actions that build and code-sign releases, and rebuild the supporters list
 assets/        Icon and logos
 proto/         YouTube's live chat definition
-scripts/       The build, release and supporters-list commands
+scripts/       The build, release, update-key and supporters-list commands
 docs/          README images (the website and policies live at multichat.nonamefound.lol)
 ```
 

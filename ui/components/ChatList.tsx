@@ -6,6 +6,7 @@ import { loadOlderHistory, setHoldHistory, useStore } from '../lib/store'
 import { ChatRow } from './ChatRow'
 
 const AT_BOTTOM_PX = 40
+let handledFocus = 0
 
 interface Props {
   messages: ChatMessage[]
@@ -16,9 +17,11 @@ interface Props {
   onQuick(m: ChatMessage, anchor: DOMRect): void
   /** Message whose quick menu is open. */
   quickId?: string
+  /** Search results are showing instead: stay mounted (scroll place, pause) but out of sight. */
+  hidden?: boolean
 }
 
-export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, onQuick, quickId }: Props): JSX.Element {
+export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, onQuick, quickId, hidden }: Props): JSX.Element {
   const scroller = useRef<HTMLDivElement>(null)
   const [paused, setPaused] = useState(false)
   const pausedRef = useRef(false)
@@ -86,6 +89,28 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
     return () => cancelAnimationFrame(raf)
   }, [messages[0]?.id])
 
+  // a search result was picked: hold chat there, bring the message to the middle and flash it
+  const focus = useStore((s) => s.focus)
+  const [flash, setFlash] = useState<string | null>(null)
+  useEffect(() => {
+    // each jump is used once, not again when a later tab switch remounts the list
+    if (!focus || focus.n === handledFocus) return
+    const i = messages.findIndex((m) => m.id === focus.id)
+    if (i < 0) return
+    handledFocus = focus.n
+    setPause(true)
+    programmatic.current = true
+    v.scrollToIndex(i, { align: 'center' })
+    // rows above get measured as they come into view, so aim again once they have
+    const again = [60, 160, 320].map((ms, k, all) => setTimeout(() => {
+      v.scrollToIndex(i, { align: 'center' })
+      if (k === all.length - 1) requestAnimationFrame(() => { programmatic.current = false })
+    }, ms))
+    setFlash(focus.id)
+    const off = setTimeout(() => setFlash(null), 2200)
+    return () => { again.forEach(clearTimeout); clearTimeout(off); programmatic.current = false }
+  }, [focus?.n])
+
   const resume = (): void => {
     setPause(false)
     toBottom()
@@ -107,7 +132,7 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
   })()
 
   return (
-    <div className="chat-wrap">
+    <div className="chat-wrap" hidden={hidden}>
       <div className="chat" ref={scroller} onScroll={onScroll} role="log" aria-live="off">
         {older && (
           <button className="history-older" onClick={loadOlder}>
@@ -117,7 +142,7 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
         {messages.length === 0 && <div className="empty">Waiting for chat…</div>}
         <div style={{ height: v.getTotalSize(), position: 'relative' }}>
           {v.getVirtualItems().map((it) => (
-            <div key={it.key} data-index={it.index} ref={v.measureElement} className="row-slot" style={{ transform: `translateY(${it.start}px)` }}>
+            <div key={it.key} data-index={it.index} ref={v.measureElement} className={flash === it.key ? 'row-slot found' : 'row-slot'} style={{ transform: `translateY(${it.start}px)` }}>
               <ChatRow m={messages[it.index]} showPlatform={showPlatform} showTime={showTime} onMenu={onMenu} onReply={onReply} onQuick={onQuick} quickOpen={quickId === messages[it.index].id} />
             </div>
           ))}

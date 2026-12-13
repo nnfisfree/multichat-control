@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type JSX, type MouseEvent, type ReactNode } from 'react'
 import { ALERT_SOURCE_LABEL, BMC_TOKEN_URL, EULER_KEY_URL, PLATFORM_LABEL, type CloseAction, type IntegrationState, type Platform, STREAM_APPS, type StreamApp } from '../../shared/types'
 import { BmcLogo, FourthwallLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
-import { setSecrets, updateSettings, useStore } from '../lib/store'
+import { getState, setSecrets, updateSettings, useStore } from '../lib/store'
+import { makeBackup, openFile, readBackup, saveFile, type ReadBackup } from '../lib/backup'
 import { login as startLogin } from '../lib/login'
 import { About } from './About'
 import { VerifiedBadge, YoutubeTerms } from './YoutubeNotice'
@@ -692,6 +693,58 @@ function UpdatesRow(): JSX.Element {
   )
 }
 
+/** Save the settings to a file, or load them from one (ui/lib/backup.ts). Loading asks first. */
+function BackupRows(): JSX.Element {
+  const version = useStore((s) => s.boot!.version)
+  const [saved, setSaved] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState<string | null>(null)
+  const [pending, setPending] = useState<ReadBackup | null>(null)
+  const [error, setError] = useState<{ row: 'save' | 'load'; text: string } | null>(null)
+  const save = async (): Promise<void> => {
+    setError(null)
+    setSaved(null)
+    try {
+      const { name, text } = makeBackup(getState().settings!, version)
+      if (await saveFile(name, text)) setSaved('Saved. Keep the file somewhere safe, like a USB stick or cloud folder.')
+    } catch (e) {
+      setError({ row: 'save', text: `Couldn't save: ${(e as Error).message}` })
+    }
+  }
+  const pick = async (): Promise<void> => {
+    setError(null)
+    setLoaded(null)
+    setPending(null)
+    try {
+      const text = await openFile()
+      if (text !== null) setPending(readBackup(text))
+    } catch (e) {
+      setError({ row: 'load', text: (e as Error).message })
+    }
+  }
+  const apply = async (): Promise<void> => {
+    if (!pending) return
+    await updateSettings(pending.patch)
+    setLoaded(`Loaded ${pending.count} settings.`)
+    setPending(null)
+  }
+  const from = pending?.savedAt ? pending.savedAt.toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null
+  return (
+    <>
+      <Row title="Save a Backup" desc={error?.row === 'save' ? error.text : saved ?? 'Your skin, fonts, chat and event choices, pop-ups, celebrations and the people you ignore or highlight, in one small file. Never your logins.'}>
+        <button className="btn" onClick={() => void save()}>Save…</button>
+      </Row>
+      <Row title="Load a Backup" desc={error?.row === 'load' ? error.text : pending ? `Replace your current settings with the ${pending.count} in this backup${from ? ` from ${from}` : ''}? Your logins and connections stay as they are.` : loaded ?? 'Bring your settings back from a backup file, on this PC or another one.'}>
+        {pending ? (
+          <span className="backup-confirm">
+            <button className="btn" onClick={() => void apply()}>Load</button>
+            <button className="btn ghost" onClick={() => setPending(null)}>Cancel</button>
+          </span>
+        ) : <button className="btn" onClick={() => void pick()}>Load…</button>}
+      </Row>
+    </>
+  )
+}
+
 const BUNDLED_FONTS = ['Segoe UI', 'Inter', 'Rajdhani', 'Orbitron']
 
 /** Installed fonts where the OS lets us list them. The bundled fonts always work. */
@@ -1144,6 +1197,9 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                     <Row title="Include Test Versions" desc="Also offer pre-releases, which may be less stable">
                       <Toggle label="Include test versions" on={s.updatePrereleases} onChange={(v) => void updateSettings({ updatePrereleases: v })} />
                     </Row>
+                  </Section>
+                  <Section id="backup-settings" title="Backup" desc="Take your settings to another PC or a fresh install">
+                    <BackupRows />
                   </Section>
                   <p className="fine">Data is stored in {boot.dataDir}. Keep that folder private: it holds your logins.</p>
                 </>}

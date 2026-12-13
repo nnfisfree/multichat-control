@@ -1,8 +1,9 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useState, type JSX, type MouseEvent, useMemo } from 'react'
-import { windowCorner, type ActionResult, type ChatMessage, type Platform, type UserEntry } from '../shared/types'
+import { PLATFORMS, windowCorner, type ActionResult, type ChatMessage, type Platform, type UserEntry } from '../shared/types'
 import { ActionDeck } from './components/ActionDeck'
 import { ChatList } from './components/ChatList'
+import { SearchBar, SearchResults, useChatSearch } from './components/ChatSearch'
 import { Composer, type Pop } from './components/Composer'
 import { ContextMenu } from './components/ContextMenu'
 import { QuickMenu } from './components/QuickMenu'
@@ -29,7 +30,7 @@ import { TitleBar } from './components/TitleBar'
 import { UpdateBanner } from './components/UpdateBanner'
 import { applySkin } from './styles/skins'
 import { SkinEffects } from './components/SkinEffects'
-import { setEventsOpen, updateSettings, useFiltered, useInit, useStore } from './lib/store'
+import { jumpTo, setEventsOpen, updateSettings, useFiltered, useInit, useStore } from './lib/store'
 
 export function App(): JSX.Element {
   useInit()
@@ -87,6 +88,29 @@ function Main(): JSX.Element {
   const all = useMemo(() => (history.length ? [...history, ...messages] : messages), [history, messages])
   const shown = useFiltered(all, tab, settings)
 
+  // search in chat history (ChatSearch.tsx): a bar under the tabs, matches shown in place of chat
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [searchPlatforms, setSearchPlatforms] = useState<Set<Platform>>(() => new Set(PLATFORMS))
+  const [searchFocus, setSearchFocus] = useState(0)
+  const search = useChatSearch(searchOpen, query, searchPlatforms, settings)
+  const searching = searchOpen && query.trim() !== ''
+  const present = useMemo(() => PLATFORMS.filter((p) => search.all?.some((h) => h.m.platform === p)), [search.all])
+  const openSearch = useCallback(() => {
+    setSearchOpen(true)
+    setSearchFocus((n) => n + 1)
+  }, [])
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false)
+    setQuery('')
+    setSearchPlatforms(new Set(PLATFORMS))
+  }, [])
+  const pickResult = useCallback((m: ChatMessage) => {
+    closeSearch()
+    if (tab !== 'all' && tab !== m.platform) setTab('all')
+    void jumpTo(m.id).then((ok) => { if (!ok) setToast({ ok: false, message: "That message isn't in chat any more." }) })
+  }, [tab, closeSearch])
+
   // lets things outside App (the Connections menu) jump to a Settings section
   useEffect(() => {
     const open = (e: Event): void => setSettingsOpen((e as CustomEvent<SettingsFocus>).detail ?? true)
@@ -116,16 +140,22 @@ function Main(): JSX.Element {
         void updateSettings({ windowOpacity: 1 })
         return
       }
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        openSearch()
+        return
+      }
       if (e.key !== 'Escape') return
       if (menu) setMenu(null)
       else if (card) setCard(null)
       else if (pop) setPop(null)
       else if (events) openEvents(false)
       else if (users) openUsers(false)
+      else if (searchOpen) closeSearch()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [events, users, menu, card, pop, openEvents, openUsers])
+  }, [events, users, menu, card, pop, openEvents, openUsers, searchOpen, openSearch, closeSearch])
 
   // Click outside closes the open popup / user card. Clicks inside any popup don't count, and
   // neither does the button that opened it (it toggles itself).
@@ -175,8 +205,10 @@ function Main(): JSX.Element {
       <TitleBar demo={boot.demo} />
       <UpdateBanner />
       <div className="shell">
-        <Tabs tab={tab} eventsOpen={events} usersOpen={users} onUsers={() => openUsers(!users)} onTab={(t) => { setTab(t); openEvents(false); openUsers(false) }} onEvents={() => openEvents(!events)} onSettings={() => setSettingsOpen(true)} />
+        <Tabs tab={tab} eventsOpen={events} usersOpen={users} onUsers={() => openUsers(!users)} onTab={(t) => { setTab(t); openEvents(false); openUsers(false) }} onEvents={() => openEvents(!events)} onSettings={() => setSettingsOpen(true)} searchOpen={searchOpen} onSearch={() => (searchOpen ? closeSearch() : openSearch())} />
         <main className="stage">
+          {searchOpen && <SearchBar query={query} setQuery={setQuery} platforms={searchPlatforms} setPlatforms={setSearchPlatforms} present={present}
+            count={searching && search.all ? search.total : null} focusKey={searchFocus} onClose={closeSearch} />}
           {(tab === 'all' || tab === 'twitch') && <RaidBar />}
           <PinataBanner tab={tab} />
           <HypeBanner tab={tab} />
@@ -184,8 +216,9 @@ function Main(): JSX.Element {
           {/* inside the chat area, so pop-ups always stay below the raid / Piñata / Hype Train / pinned bars */}
           <div className="chat-area">
             <Welcome onSettings={() => setSettingsOpen({ cat: 'connections' })} />
-            <ChatList key={tab} messages={shown} showPlatform={tab === 'all'} showTime={settings.showTimestamps} onMenu={onMenu} onReply={setReplyTo} onQuick={onQuick} quickId={quick?.m.id} />
-            <EventPopups covered={events || users || !!pop || !!settingsOpen} />
+            {searching && <SearchResults hits={search.hits} total={search.total} loading={!search.all} query={query} showTime={settings.showTimestamps} onPick={pickResult} />}
+            <ChatList key={tab} hidden={searching} messages={shown} showPlatform={tab === 'all'} showTime={settings.showTimestamps} onMenu={onMenu} onReply={setReplyTo} onQuick={onQuick} quickId={quick?.m.id} />
+            <EventPopups covered={events || users || !!pop || !!settingsOpen || searching} />
           </div>
           {/* Bits / gift / banknote drops: over the chat list, under the bars above it and the pop-ups */}
           <Celebrations twitchVisible={tab === 'all' || tab === 'twitch'} covered={!!settingsOpen} />

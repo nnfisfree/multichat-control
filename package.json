@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "tauri dev",
     "demo": "tauri dev -- -- --demo",
+    "demo:shots": "tauri dev -- -- --demo --hype",
     "dev:ui": "vite",
     "build:ui": "vite build",
     "build": "node scripts/build.mjs",

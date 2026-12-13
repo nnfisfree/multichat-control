@@ -32,6 +32,8 @@ export interface State {
   historySessions: HistorySession[]
   /** How many saved streams are loaded, counting back from the newest. */
   historyShown: number
+  /** A message chat should scroll to and flash (from the search). n changes on every jump. */
+  focus: { id: string; n: number } | null
   /** Refreshed every minute, and more often while the Users drawer is open. */
   users: Partial<Record<Platform, PlatformUsers>>
   obs: ObsState
@@ -43,7 +45,7 @@ export interface State {
   selfRedeemAt: number
 }
 
-let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, spPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, speakerbot: { status: 'off' }, pinned: null, raid: null, selfRedeemAt: 0 }
+let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, spPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, focus: null, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, speakerbot: { status: 'off' }, pinned: null, raid: null, selfRedeemAt: 0 }
 const listeners = new Set<() => void>()
 let eventsOpen = false
 // while the user is scrolled up reading, keep old rows so their scroll position doesn't jump
@@ -167,6 +169,31 @@ export async function loadOlderHistory(): Promise<void> {
   set({ history: [...rows, ...state.history, ...now], historyShown: state.historyShown + 1 })
 }
 
+/**
+ * Everything the search looks through: every saved stream plus this session's chat, oldest first,
+ * each with the stream it belongs to. Saved streams are read from the engine's memory, not disk.
+ */
+export async function searchable(): Promise<{ m: ChatMessage; stream: string }[]> {
+  const sessions = await window.nnf.history.sessions().catch((): HistorySession[] => [])
+  const byId = new Map<string, { m: ChatMessage; stream: string }>()
+  for (const s of sessions) {
+    const label = `Stream of ${when(s.start)}`
+    for (const m of await window.nnf.history.load(s.id).catch((): ChatMessage[] => [])) byId.set(m.id, { m, stream: label })
+  }
+  // live copies are newer (deletions), but keep the stream they were saved under
+  for (const m of state.messages) byId.set(m.id, { m, stream: byId.get(m.id)?.stream ?? 'This session' })
+  return [...byId.values()].filter(({ m }) => !m.divider && !m.deleted).sort((a, b) => a.m.ts - b.m.ts)
+}
+
+/** Scrolls chat to a message, first loading older streams until it's in the list. */
+export async function jumpTo(id: string): Promise<boolean> {
+  const has = (): boolean => state.messages.some((m) => m.id === id) || state.history.some((m) => m.id === id)
+  while (!has() && state.historyShown < state.historySessions.length) await loadOlderHistory()
+  if (!has()) return false
+  set({ focus: { id, n: (state.focus?.n ?? 0) + 1 } })
+  return true
+}
+
 let usersBusy = false
 export async function refreshUsers(): Promise<void> {
   if (usersBusy) return
@@ -185,7 +212,7 @@ export async function refreshUsers(): Promise<void> {
 /** Clears chat in the app and deletes saved history. Doesn't touch the actual platform chat. */
 export async function clearHistory(): Promise<void> {
   await window.nnf.history.clear()
-  set({ history: [], historySessions: [], historyShown: 0, messages: [] })
+  set({ history: [], historySessions: [], historyShown: 0, messages: [], focus: null })
 }
 
 /** Removes events for good, in the UI and in the saved list. */

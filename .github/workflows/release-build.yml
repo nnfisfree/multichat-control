@@ -36,7 +36,7 @@ jobs:
 
       - run: npm ci
 
-      # The built-in login apps for YouTube and Kick (see .env.example). Kept in repository secrets,
+      # The built-in login apps for YouTube and Kick (README, "Build it from source"). Kept in repository secrets,
       # written only for this build and never uploaded.
       - name: Built-in login apps
         shell: bash

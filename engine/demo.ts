@@ -142,7 +142,8 @@ export class DemoConnector implements Connector {
   private toggles: Record<string, boolean> = { slow: false, subonly: false }
   private lookup = new Map<string, { name: string; url: string }>()
 
-  constructor(readonly platform: Platform, private ctx: ConnectorContext, private ratePerMinute: number) {
+  /** `hype`: also run Hype Trains and Piñatas. Off by default, they get in the way when testing; on for README screenshots (npm run demo:shots). */
+  constructor(readonly platform: Platform, private ctx: ConnectorContext, private ratePerMinute: number, private hype = false) {
     void this.refreshEmotes()
   }
 
@@ -228,7 +229,7 @@ export class DemoConnector implements Connector {
     }
     this.timers.push(setInterval(() => this.tickChat(), 60000 / this.ratePerMinute))
     this.timers.push(setInterval(() => this.tickEvent(), 5000 + Math.random() * 2000))
-    if (this.platform === 'twitch') this.startHype()
+    if (this.platform === 'twitch' && this.hype) this.startHype()
     for (let i = 0; i < 12; i++) this.tickChat()
     for (let i = 0; i < 4; i++) this.tickEvent()
     // one of each mod warning shortly after start, then every so often

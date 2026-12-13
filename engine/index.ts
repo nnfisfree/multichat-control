@@ -33,7 +33,7 @@ import { speakable } from '../shared/parts'
 const SPOKEN_EVENTS: EventType[] = ['follow', 'sub', 'gift', 'cheer', 'bits', 'redemption', 'powerup', 'raid', 'paid', 'donation']
 
 /** Passed in from Rust on startup. */
-interface AppInfo { demo: boolean; version: string; dataDir: string }
+interface AppInfo { demo: boolean; demoHype: boolean; version: string; dataDir: string }
 
 /** The UI listens for this to show the close / keep-in-tray prompt. */
 export const CLOSE_ASK_EVENT = 'nnf:close-ask'
@@ -73,7 +73,7 @@ export async function startEngine(): Promise<void> {
   const connectors = new Map<Platform, Connector>()
   for (const p of PLATFORMS) {
     const ctx = hub.context(p)
-    const c: Connector = demo ? new DemoConnector(p, ctx, 20)
+    const c: Connector = demo ? new DemoConnector(p, ctx, 20, info.demoHype)
       : p === 'twitch' ? (twitch = new TwitchConnector(ctx))
       : p === 'youtube' ? new YouTubeConnector(ctx)
       : p === 'kick' ? new KickConnector(ctx)

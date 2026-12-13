@@ -46,6 +46,8 @@ pub fn browser_args() -> String {
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
     demo: bool,
+    /// `--hype`: the demo also runs Hype Trains and Piñatas (only for README screenshots).
+    demo_hype: bool,
     version: String,
     data_dir: String,
 }
@@ -54,6 +56,7 @@ struct AppInfo {
 fn app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
         demo: std::env::args().any(|a| a == "--demo"),
+        demo_hype: std::env::args().any(|a| a == "--hype"),
         version: app.package_info().version.to_string(),
         data_dir: paths::data_dir().to_string_lossy().into_owned(),
     }
