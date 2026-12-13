@@ -1,0 +1,101 @@
+# Builds the release exe on GitHub's own machines and has SignPath sign it (Windows code signing).
+# Started by hand (Actions tab or `gh workflow run release-build.yml`), never by pushes or pull
+# requests. scripts/release.mjs --from-run <run id> then takes the signed exe from this run, adds the
+# update signature (that key never leaves the maintainer's PC) and publishes the release.
+#
+# Until the SignPath project is set up (repository variable SIGNPATH_ORGANIZATION_ID), the run only
+# builds and keeps the unsigned exe.
+name: Release build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+
+      - run: npm ci
+
+      # The built-in login apps for YouTube and Kick (see .env.example). Kept in repository secrets,
+      # written only for this build and never uploaded.
+      - name: Built-in login apps
+        shell: bash
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          KICK_CLIENT_ID: ${{ secrets.KICK_CLIENT_ID }}
+          KICK_CLIENT_SECRET: ${{ secrets.KICK_CLIENT_SECRET }}
+        run: |
+          for k in YOUTUBE_CLIENT_ID YOUTUBE_CLIENT_SECRET KICK_CLIENT_ID KICK_CLIENT_SECRET; do
+            if [ -z "${!k}" ]; then echo "::error::Repository secret $k is missing"; exit 1; fi
+            echo "$k=${!k}" >> .env.local
+          done
+
+      - run: npx tsc --noEmit
+
+      - run: node scripts/build.mjs
+
+      - name: Collect the exe
+        shell: bash
+        run: |
+          mkdir out
+          cp core/target/release/Multichat-Control.exe out/
+          rm -f .env.local
+
+      - name: Upload unsigned exe
+        id: unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned
+          path: out/Multichat-Control.exe
+          if-no-files-found: error
+
+      # Each signing request waits for a maintainer to approve it on signpath.io.
+      - name: Sign with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+
+      - name: Check the signature
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature signed/Multichat-Control.exe
+          "$($s.Status): $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne 'Valid') { throw 'The signed exe has no valid signature' }
+
+      - name: Upload signed exe
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed
+          path: signed/Multichat-Control.exe
+          if-no-files-found: error

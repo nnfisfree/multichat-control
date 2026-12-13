@@ -421,10 +421,19 @@ MultichatControl's YouTube login has been **reviewed and verified by Google**. G
 | 🔑 **Logins are encrypted** | With Windows' own protection for your Windows user. They never reach the app's window: the Rust side adds them to each request and only sends each one to its own service. |
 | 👀 **Read-only where it should be** | OBS, Streamlabs Desktop and Meld are only read, never controlled. Streamer.bot only runs what you send with `/sb`, and Speaker.bot only says what you send it or turn on. |
 | 🧱 **Chat can't run code** | Messages are plain text, links open only in your browser, and Twitch's panel is isolated from the app. |
-| ✅ **Verified updates** | Only a download matching GitHub's checksum is installed, and `user-data` is never touched. |
+| ✅ **Verified updates** | An update is only installed if it matches GitHub's checksum **and** carries the project's release signature, made with a key that never leaves the maintainer's PC. `user-data` is never touched. |
 | 🌍 **Who the app talks to** | The platforms and services you connect (TikTok through [Euler Stream](https://www.eulerstream.com)), GitHub for updates and the supporters list, and BetterTTV, 7TV (emotes, name paints and badges), FrankerFaceZ and pronouns.alejo.io for the features you leave on. |
 
 The full **[privacy policy](https://multichat.nonamefound.lol/privacy/)** has every detail.
+
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **What gets signed:** only the release exe, built by GitHub Actions ([Release build](.github/workflows/release-build.yml)) straight from this repository's source code. Nothing built anywhere else is signed.
+- **Committers and reviewers:** [nnfisfree](https://github.com/nnfisfree). Changes from anyone else (pull requests) are reviewed before they're merged.
+- **Approvers:** [nnfisfree](https://github.com/nnfisfree) approves every signing request by hand.
+- **Privacy:** what the app sends, to whom and when is in the [privacy policy](https://multichat.nonamefound.lol/privacy/) and the table above. It has no server of its own; besides the services you connect, it only checks GitHub for updates (can be turned off in Settings) and the supporters list.
 
 ## 💜 Support the project
 

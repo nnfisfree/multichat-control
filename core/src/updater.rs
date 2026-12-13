@@ -1,5 +1,7 @@
 //! Updates from the project's GitHub releases. Only GitHub is contacted, and a download only gets
-//! installed if it matches the SHA-256 GitHub publishes for it.
+//! installed if it matches the SHA-256 GitHub publishes for it AND carries a signature made with the
+//! release key (UPDATE_KEYS). The key never goes near GitHub, so even someone who gets into the
+//! GitHub account can't push a fake update.
 //!
 //! The app is a single exe, so "installing" means: download the new exe next to the old one, swap
 //! them (Windows lets you rename a running exe), start the new one and exit. The old exe gets
@@ -23,7 +25,28 @@ const FIRST_CHECK: Duration = Duration::from_secs(20);
 const CHECK_EVERY: Duration = Duration::from_secs(5 * 60);
 const EXE: &str = "Multichat-Control.exe";
 
-struct Found { url: String, sha256: String }
+/// Public halves of the Ed25519 keys that sign releases (scripts/update-key.mjs). More than one so a
+/// new key can be added a release before the old one is retired.
+const UPDATE_KEYS: &[&str] = &["s0Dc6htv+xFvTVQSrwwdHXDJTuvoWpSHueWIODv3iSQ="];
+
+/// What a release signature covers: the version and the exe's SHA-256. Signing the version too
+/// means an old signed exe can't be passed off as a newer release.
+fn signed_message(version: &str, sha256: &str) -> String {
+    format!("MultichatControl update\n{version}\n{sha256}")
+}
+
+/// Checks a base64 signature (the release's .sig asset) against the built-in keys.
+fn signature_ok(version: &str, sha256: &str, sig_b64: &str) -> bool {
+    use aws_lc_rs::signature::{UnparsedPublicKey, ED25519};
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let Ok(sig) = b64.decode(sig_b64.trim()) else { return false };
+    let msg = signed_message(version, sha256);
+    UPDATE_KEYS.iter().filter_map(|k| b64.decode(k).ok())
+        .any(|k| UnparsedPublicKey::new(&ED25519, k).verify(msg.as_bytes(), &sig).is_ok())
+}
+
+struct Found { url: String, sha256: String, sig_url: String, version: String }
 
 struct Updater {
     state: Value,
@@ -133,15 +156,20 @@ async fn check(app: &AppHandle, manual: bool) -> Value {
         let asset = r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"].as_str().is_some_and(|n| n.to_ascii_lowercase().ends_with("-portable.exe")))).cloned();
         let sha = asset.as_ref().and_then(|a| a["digest"].as_str()).and_then(|d| d.strip_prefix("sha256:")).map(str::to_ascii_lowercase).filter(|s| s.len() == 64);
         let url = asset.as_ref().and_then(|a| a["browser_download_url"].as_str()).map(String::from);
+        // the signature sits next to the exe as <exe name>.sig
+        let sig_name = asset.as_ref().and_then(|a| a["name"].as_str()).map(|n| format!("{n}.sig").to_ascii_lowercase());
+        let sig_url = r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"].as_str().map(str::to_ascii_lowercase) == sig_name))
+            .and_then(|x| x["browser_download_url"].as_str()).map(String::from);
+        let version = r["tag_name"].as_str().unwrap_or("").trim_start_matches(['v', 'V']).to_string();
         let info = json!({
-            "version": r["tag_name"].as_str().unwrap_or("").trim_start_matches(['v', 'V']),
+            "version": version,
             "notes": r["body"].as_str().unwrap_or("").chars().take(20000).collect::<String>(),
             "page": r["html_url"],
-            // only assets with a GitHub checksum are allowed to auto-install
-            "canInstall": url.is_some() && sha.is_some(),
+            // only signed assets with a GitHub checksum are allowed to auto-install
+            "canInstall": url.is_some() && sha.is_some() && sig_url.is_some(),
             "size": asset.as_ref().map(|a| a["size"].clone()).unwrap_or(Value::Null),
         });
-        Ok(Some((info, Found { url: url.unwrap_or_default(), sha256: sha.unwrap_or_default() })))
+        Ok(Some((info, Found { url: url.unwrap_or_default(), sha256: sha.unwrap_or_default(), sig_url: sig_url.unwrap_or_default(), version })))
     }.await;
     match result {
         Ok(None) => set(app, json!({ "status": "none", "info": null, "checkedAt": now_ms() })),
@@ -194,11 +222,12 @@ fn fail(app: &AppHandle, msg: &str) -> Result<(), String> {
     Err(msg.to_string())
 }
 
-/// Downloads the new exe next to the current one and verifies it against GitHub's checksum.
+/// Downloads the new exe next to the current one and verifies it against GitHub's checksum and the
+/// release signature.
 #[tauri::command]
 pub async fn update_download(app: AppHandle) -> Result<(), String> {
-    let found = { updater().lock().unwrap().found.as_ref().map(|f| (f.url.clone(), f.sha256.clone())) };
-    let Some((url, sha)) = found.filter(|(u, s)| !u.is_empty() && !s.is_empty()) else {
+    let found = { updater().lock().unwrap().found.as_ref().map(|f| (f.url.clone(), f.sha256.clone(), f.sig_url.clone(), f.version.clone())) };
+    let Some((url, sha, sig_url, version)) = found.filter(|(u, s, g, _)| !u.is_empty() && !s.is_empty() && !g.is_empty()) else {
         return fail(&app, "This update has to be installed from the download page.");
     };
     let target = exe_dir().join(format!("{EXE}.new"));
@@ -207,6 +236,13 @@ pub async fn update_download(app: AppHandle) -> Result<(), String> {
     }
     set(&app, json!({ "status": "downloading", "progress": 0 }));
     let result: Result<(), String> = async {
+        // the signature first: it's tiny, and without a good one there's no point downloading
+        let sig = http().get(&sig_url).timeout(Duration::from_secs(60)).send().await.map_err(|e| e.to_string())?;
+        if !sig.status().is_success() { return Err(format!("Download failed ({}).", sig.status().as_u16())); }
+        let sig = sig.text().await.map_err(|e| e.to_string())?;
+        if !signature_ok(&version, &sha, &sig) {
+            return Err("This update isn't signed with the app's release key, so it wasn't installed.".into());
+        }
         let mut res = http().get(&url).timeout(Duration::from_secs(600)).send().await.map_err(|e| e.to_string())?;
         if !res.status().is_success() { return Err(format!("Download failed ({}).", res.status().as_u16())); }
         let total = res.content_length().unwrap_or(0);
@@ -226,7 +262,7 @@ pub async fn update_download(app: AppHandle) -> Result<(), String> {
     match result {
         Ok(()) => {
             updater().lock().unwrap().ready = Some(target);
-            log("update", "downloaded and verified");
+            log("update", "downloaded; checksum and signature verified");
             set(&app, json!({ "status": "ready", "progress": 100 }));
             Ok(())
         }
@@ -316,5 +352,26 @@ pub fn wait_for_previous() {
 pub fn remove_old_exe() {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(exe.with_extension("exe.old"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::signature_ok;
+
+    // made with the real release key (scripts/update-key.mjs) over version 1.2.3 and sha "a"×64
+    const SIG: &str = "QetSFWi4aTRS+TOaACTTw99KPYlNZbRZCTTaSQq/wqdVvwpyazeX+nqh5CsyUYsbHIkVxNHsXK7a0i4apzQ6Ag==";
+
+    #[test]
+    fn accepts_a_release_signature() {
+        assert!(signature_ok("1.2.3", &"a".repeat(64), SIG));
+    }
+
+    #[test]
+    fn rejects_other_versions_files_and_junk() {
+        assert!(!signature_ok("1.2.4", &"a".repeat(64), SIG));
+        assert!(!signature_ok("1.2.3", &"b".repeat(64), SIG));
+        assert!(!signature_ok("1.2.3", &"a".repeat(64), "not base64!"));
+        assert!(!signature_ok("1.2.3", &"a".repeat(64), ""));
     }
 }

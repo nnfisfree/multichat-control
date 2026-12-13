@@ -2304,6 +2304,7 @@ dependencies = [
 name = "multichat-control"
 version = "0.8.1"
 dependencies = [
+ "aws-lc-rs",
  "base64 0.23.1",
  "flate2",
  "futures-util",
