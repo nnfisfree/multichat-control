@@ -448,7 +448,9 @@ MultichatControl is free and open source, and it always will be. It's built in m
 
 <br />
 
-No GitHub account? &nbsp;<a href="https://buymeacoffee.com/nnfisfree"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="32" align="absmiddle"></a>
+<a href="https://buymeacoffee.com/nnfisfree"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
+
+<sub>No GitHub account? A coffee works too.</sub>
 
 </div>
 
