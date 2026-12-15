@@ -20,7 +20,7 @@ const MAX_SHOWN = 8
  * Twitch highlights @login, Kick @username, YouTube @handle (its display name is the handle,
  * already starting with @). TikTok is read-only, so nobody there can be tagged.
  */
-function handleFor(platform: Platform, u: { name: string; login?: string }): string {
+export function handleFor(platform: Platform, u: { name: string; login?: string }): string {
   const raw = platform === 'twitch' ? u.login ?? u.name : u.name
   return raw.replace(/^@/, '').trim()
 }

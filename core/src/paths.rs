@@ -1,4 +1,6 @@
-//! Data lives in `user-data` next to the exe, so the app stays portable.
+//! Data lives in `user-data` next to the exe, so the app stays portable. The Microsoft Store copy
+//! is the exception: Windows installs it read-only, so its data goes in the folder Windows keeps
+//! for that app (removed again when it's uninstalled).
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -6,6 +8,35 @@ use std::sync::OnceLock;
 const DATA_FOLDER: &str = "user-data";
 
 static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
+static STORE: OnceLock<Option<String>> = OnceLock::new();
+
+/// The package family name when this copy was installed from the Microsoft Store (or any MSIX
+/// package), None for the portable exe. The same exe ships both ways; this is how it tells.
+pub fn store_package() -> Option<&'static str> {
+    STORE
+        .get_or_init(|| {
+            #[cfg(windows)]
+            {
+                use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
+                let mut buf = [0u16; 256];
+                let mut len = buf.len() as u32;
+                // fails with APPMODEL_ERROR_NO_PACKAGE for a plain exe
+                if unsafe { GetCurrentPackageFamilyName(&mut len, buf.as_mut_ptr()) } == 0 {
+                    let end = buf.iter().position(|&c| c == 0).unwrap_or(len as usize);
+                    return Some(String::from_utf16_lossy(&buf[..end]));
+                }
+            }
+            None
+        })
+        .as_deref()
+}
+
+/// The Store copy's data folder: the package's LocalState, which only this app can see by default.
+fn store_data_dir(family: &str) -> Option<PathBuf> {
+    let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Packages").join(family).join("LocalState");
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir)
+}
 
 /// Folder the exe lives in. Dev builds use the project folder instead of core/target.
 pub fn exe_dir() -> PathBuf {
@@ -32,6 +63,9 @@ fn writable(dir: &PathBuf) -> bool {
 /// read-only (e.g. a locked USB stick) we fall back to AppData.
 pub fn data_dir() -> &'static PathBuf {
     DATA_DIR.get_or_init(|| {
+        if let Some(dir) = store_package().and_then(store_data_dir) {
+            return dir;
+        }
         let hidden = if cfg!(debug_assertions) { "." } else { "" };
         let base = exe_dir();
         let dir = base.join(format!("{hidden}{DATA_FOLDER}"));

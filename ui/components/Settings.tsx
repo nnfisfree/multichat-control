@@ -678,6 +678,9 @@ function UpdatesRow(): JSX.Element {
   const u = useStore((s) => s.update)
   const boot = useStore((s) => s.boot!)
   const busy = u?.status === 'checking' || u?.status === 'downloading'
+  if (boot.store) {
+    return <Row title={`Version ${boot.version}`} desc="Installed from the Microsoft Store, which keeps it up to date.">{null}</Row>
+  }
   const text = boot.demo ? 'Updates are off in demo mode.'
     : u?.status === 'checking' ? 'Checking…'
     : u?.status === 'none' ? 'You have the latest version.'
@@ -1189,14 +1192,16 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                       <Toggle label="Show channel stats" on={s.showStats ?? true} onChange={(v) => void updateSettings({ showStats: v })} />
                     </Row>
                   </Section>
-                  <Section id="updates-settings" title="Updates" desc="New versions come from the project's GitHub page">
+                  <Section id="updates-settings" title="Updates" desc={boot.store ? 'New versions come from the Microsoft Store' : "New versions come from the project's GitHub page"}>
                     <UpdatesRow />
+                    {!boot.store && <>
                     <Row title="Check Automatically" desc="Look for a new version at start and every 5 minutes, so a new release shows up right away. Only GitHub is contacted.">
                       <Toggle label="Check for updates automatically" on={s.autoUpdate} onChange={(v) => void updateSettings({ autoUpdate: v })} />
                     </Row>
                     <Row title="Include Test Versions" desc="Also offer pre-releases, which may be less stable">
                       <Toggle label="Include test versions" on={s.updatePrereleases} onChange={(v) => void updateSettings({ updatePrereleases: v })} />
                     </Row>
+                    </>}
                   </Section>
                   <Section id="backup-settings" title="Backup" desc="Take your settings to another PC or a fresh install">
                     <BackupRows />

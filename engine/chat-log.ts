@@ -145,6 +145,26 @@ export class ChatLog {
     }
   }
 
+  /** Deletes everything saved from one platform (logging out of YouTube, as its API policy requires). */
+  forget(platform: Platform): void {
+    for (const id of this.ids()) {
+      const lines = this.streams.get(id)!
+      if (!lines.some((l) => 'm' in l && l.m.platform === platform)) continue
+      const keep = this.messages(lines).filter((m) => m.platform !== platform)
+      if (this.current?.id === id) {
+        this.current.count = keep.length
+        // the rewrite below already has the unsaved lines, a late append would bring the old ones back
+        this.buffer = []
+      } else if (!keep.length) {
+        this.streams.delete(id)
+        void core.removeFile(fileOf(id)).catch(() => {})
+        continue
+      }
+      this.streams.set(id, keep.map((m) => ({ m })))
+      void core.writeFile(fileOf(id), keep.map((m) => JSON.stringify({ m: compact(m) }) + '\n').join('')).catch(() => {})
+    }
+  }
+
   /** Replays logged deletions and bans over the stored messages. */
   private messages(lines: Line[]): ChatMessage[] {
     const out: ChatMessage[] = []

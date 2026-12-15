@@ -50,6 +50,8 @@ struct AppInfo {
     demo_hype: bool,
     version: String,
     data_dir: String,
+    /// Installed from the Microsoft Store: the Store does the updates.
+    store: bool,
 }
 
 #[tauri::command]
@@ -59,6 +61,7 @@ fn app_info(app: tauri::AppHandle) -> AppInfo {
         demo_hype: std::env::args().any(|a| a == "--hype"),
         version: app.package_info().version.to_string(),
         data_dir: paths::data_dir().to_string_lossy().into_owned(),
+        store: paths::store_package().is_some(),
     }
 }
 

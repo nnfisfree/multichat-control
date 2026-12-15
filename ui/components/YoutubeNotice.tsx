@@ -5,6 +5,7 @@ import { Icon, PlatformIcon } from './Icons'
 
 const REPO = 'https://github.com/nnfisfree/multichat-control'
 const YOUTUBE_TERMS = 'https://www.youtube.com/t/terms'
+const APP_PRIVACY = 'https://multichat.nonamefound.lol/privacy/'
 const GOOGLE_PRIVACY = 'https://policies.google.com/privacy'
 
 /** YouTube's API policies require users to agree to the YouTube Terms of Service before they log in. */
@@ -13,7 +14,8 @@ export function YoutubeTerms(): JSX.Element {
   return (
     <p className="yt-terms">
       Uses YouTube API Services. By logging in you agree to the{' '}
-      <button className="linkish" onClick={open(YOUTUBE_TERMS)}>YouTube Terms of Service</button>. See also the{' '}
+      <button className="linkish" onClick={open(YOUTUBE_TERMS)}>YouTube Terms of Service</button> and
+      MultichatControl's <button className="linkish" onClick={open(APP_PRIVACY)}>Privacy Policy</button>. See also the{' '}
       <button className="linkish" onClick={open(GOOGLE_PRIVACY)}>Google Privacy Policy</button>.
     </p>
   )

@@ -81,11 +81,18 @@ function apply(b: HubBatch): void {
     // earlier messages of the same stream, loaded back after a restart, get removed too
     if (history.some(hit)) history = history.map((m) => (hit(m) ? { ...m, deleted: true } : m))
   }
+  if (b.forgotten?.length) {
+    const gone = new Set(b.forgotten)
+    const keep = (m: ChatMessage): boolean => !!m.divider || !gone.has(m.platform)
+    messages = messages.filter(keep)
+    history = history.filter(keep)
+  }
   let events = incoming.events.length ? state.events.concat(incoming.events).slice(-MAX_EVENTS) : state.events
   if (b.replacedEvents?.length) {
     const swap = new Map(b.replacedEvents.map((e) => [e.replaces, e]))
     events = events.map((e) => swap.get(e.id) ?? e)
   }
+  if (b.forgotten?.length) events = events.filter((e) => e.source || !b.forgotten!.includes(e.platform))
   const statuses = { ...state.statuses }
   for (const s of b.statuses) statuses[s.platform] = s
   retireRelogin(b.statuses.map((s) => s.platform))

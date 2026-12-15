@@ -394,7 +394,8 @@ export interface UpdateInfo {
 }
 
 export interface UpdateState {
-  status: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'error'
+  /** 'store': installed from the Microsoft Store, which does the updates */
+  status: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'error' | 'store'
   current: string
   info?: UpdateInfo
   progress?: number
@@ -506,7 +507,15 @@ export interface Settings {
   ignoredUsers: Record<string, string>
   /** Chatters whose messages stand out in chat, "platform:userId" -> name. */
   highlightedUsers: Record<string, string>
+  /** Ready-made lines for the chat box (Discord link, schedule, rules…), in the order they're listed and numbered. */
+  savedMessages: SavedMessage[]
 }
+
+export interface SavedMessage { id: string; name: string; text: string }
+
+/** The saved messages that are usable, so a hand-edited settings file or an odd backup can't break the list. */
+export const savedMessages = (v: unknown): SavedMessage[] =>
+  Array.isArray(v) ? v.filter((m): m is SavedMessage => !!m && typeof m.id === 'string' && typeof m.name === 'string' && typeof m.text === 'string' && m.text.trim() !== '') : []
 
 /**
  * The celebration animations: confetti for a Twitch follow, Bits for a cheer, gift boxes for a gift
@@ -592,6 +601,7 @@ export const DEFAULT_SETTINGS: Settings = {
   platformPrefs: {},
   ignoredUsers: {},
   highlightedUsers: {},
+  savedMessages: [],
   // all event types on by default, each one can be turned off in Settings
   chatEvents: { subs: true, gifts: true, cheers: true, raids: true, redemptions: true, powerups: true, follows: true, paid: true, donations: true, hype: true }
 }
@@ -690,6 +700,8 @@ export interface Bootstrap {
   builtInKick: boolean
   dataDir: string
   version: string
+  /** Installed from the Microsoft Store: no self-updates, the Store does them */
+  store: boolean
 }
 
 export interface HubBatch {
@@ -702,6 +714,8 @@ export interface HubBatch {
   updated?: ChatMessage[]
   /** Wipes one user's messages (ban) or a whole platform's (chat clear). */
   purged: { platform: Platform; userId?: string }[]
+  /** Logged out: everything received from these platforms is gone, rows included. */
+  forgotten?: Platform[]
   statuses: ConnectionState[]
   /** Twitch login -> display label, sent as lookups finish. */
   pronouns: Record<string, string>

@@ -33,7 +33,7 @@ import { speakable } from '../shared/parts'
 const SPOKEN_EVENTS: EventType[] = ['follow', 'sub', 'gift', 'cheer', 'bits', 'redemption', 'powerup', 'raid', 'paid', 'donation']
 
 /** Passed in from Rust on startup. */
-interface AppInfo { demo: boolean; demoHype: boolean; version: string; dataDir: string }
+interface AppInfo { demo: boolean; demoHype: boolean; version: string; dataDir: string; store?: boolean }
 
 /** The UI listens for this to show the close / keep-in-tray prompt. */
 export const CLOSE_ASK_EVENT = 'nnf:close-ask'
@@ -249,6 +249,7 @@ export async function startEngine(): Promise<void> {
       builtInKick: builtIn.kick,
       dataDir: info.dataDir,
       version: info.version,
+      store: !!info.store,
       update,
       obs: obsState,
       streamerbot: sbState,
@@ -269,7 +270,14 @@ export async function startEngine(): Promise<void> {
     actions: (p) => hub.get(p).actions(),
     runAction: (p, id, args) => hub.runAction(p, id, args),
     login: (p) => hub.get(p).login(),
-    logout: (p) => hub.get(p).logout(),
+    logout: async (p) => {
+      await hub.get(p).logout()
+      // YouTube's API policy: once access is taken back, everything stored through it has to go too
+      if (p === 'youtube' && !demo) {
+        hub.forget(p)
+        chatLog.forget(p)
+      }
+    },
     reconnect: (p) => restart(p),
     saveSettings: async (patch) => {
       const before = store.settings
@@ -412,8 +420,8 @@ export async function startEngine(): Promise<void> {
   else obs.start()
   startSb()
   startSp()
-  // demo builds never self-update
-  if (!demo) void invoke('update_start').catch(() => {})
+  // demo builds never self-update; the Store copy is updated by the Store
+  if (!demo && !info.store) void invoke('update_start').catch(() => {})
   log('app', `started ${info.version}${demo ? ' in demo mode' : ''}`)
   void Promise.all([hub.startAll(), startAlerts()])
 }

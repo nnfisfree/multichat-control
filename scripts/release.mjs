@@ -8,9 +8,11 @@
 //                                                exact commit instead of building here
 // Version comes from package.json. Everything gets checked before anything is uploaded.
 //
-// Two assets get published: Multichat-Control-<v>-portable.exe, the whole app in one file, and its
-// .sig, the release-key signature the in-app updater insists on (see scripts/update-key.mjs). New
-// users download the exe and the in-app updater installs it.
+// Three assets get published: Multichat-Control-<v>-portable.exe, the whole app in one file, its
+// .sig, the release-key signature the in-app updater insists on (see scripts/update-key.mjs), and
+// SHA256SUMS.txt, the exe's SHA-256 for people who want to check their download by hand. The same
+// checksum and how to check it are added to the end of the release notes. New users download the
+// exe and the in-app updater installs it.
 import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import { createHash, createPrivateKey, sign } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -34,7 +36,7 @@ const version = pkg.version
 const tag = `v${version}`
 const out = join(root, 'release')
 const EXE = 'Multichat-Control.exe'
-const files = { exe: `Multichat-Control-${version}-portable.exe`, sig: `Multichat-Control-${version}-portable.exe.sig` }
+const files = { exe: `Multichat-Control-${version}-portable.exe`, sig: `Multichat-Control-${version}-portable.exe.sig`, sums: 'SHA256SUMS.txt' }
 
 const step = (text) => console.log(`\n▸ ${text}`)
 const stop = (text) => {
@@ -129,6 +131,8 @@ if (fromRun) {
 step('Signing the update')
 const exeSha = createHash('sha256').update(readFileSync(join(out, files.exe))).digest('hex')
 writeFileSync(join(out, files.sig), sign(null, Buffer.from(`MultichatControl update\n${version}\n${exeSha}`), signingKey).toString('base64'))
+// The usual sha256sum format (two spaces, then the name), so `sha256sum -c SHA256SUMS.txt` works too.
+writeFileSync(join(out, files.sums), `${exeSha}  ${files.exe}\n`)
 console.log(`  sha256 ${exeSha}`)
 
 // 3. Privacy audit of exactly what gets uploaded, plus the UI bundled into the exe.
@@ -144,7 +148,7 @@ step('Checking the release for personal data')
     const hit = needles.find((n) => text.includes(n))
     if (hit) stop(`A file contains a local path from this PC: ${relative(root, f)}`)
   }
-  const sizes = Object.values(files).map((f) => `${f} (${(statSync(join(out, f)).size / 1048576).toFixed(1)} MB)`)
+  const sizes = [files.exe, files.sig].map((f) => `${f} (${(statSync(join(out, f)).size / 1048576).toFixed(1)} MB)`)
   console.log(`  ${all.length} files checked: no local paths, logins or test files.\n  ${sizes.join('\n  ')}`)
 }
 
@@ -155,9 +159,26 @@ if (dry) {
 
 // 4. Publish. The updaters only install assets that have GitHub's SHA-256 checksum.
 step(`Publishing ${tag}${pre ? ' as a test version' : ''}`)
+const verifyNotes = [
+  '### Verify your download',
+  '',
+  `SHA-256 of \`${files.exe}\`:`,
+  '',
+  '```',
+  exeSha,
+  '```',
+  '',
+  'In PowerShell, in the folder you downloaded it to:',
+  '',
+  '```powershell',
+  `(Get-FileHash .\\${files.exe} -Algorithm SHA256).Hash`,
+  '```',
+  '',
+  'The result must match the line above (capital letters don\'t matter). The same checksum is in `SHA256SUMS.txt` below and next to the exe in the asset list.'
+].join('\n')
 const made = await api('POST', '/releases', {
   tag_name: tag, target_commitish: git('rev-parse', 'HEAD'), name: `MultichatControl ${version}`,
-  body: readFileSync(notesFile, 'utf8'), prerelease: pre, draft: false
+  body: `${readFileSync(notesFile, 'utf8').trimEnd()}\n\n${verifyNotes}`, prerelease: pre, draft: false
 })
 if (made.status !== 201) stop(`GitHub refused the release: ${made.json?.message}`)
 for (const f of Object.values(files)) {
@@ -167,7 +188,7 @@ for (const f of Object.values(files)) {
   })
   const asset = await r.json()
   if (r.status !== 201 || asset.size !== data.length) stop(`Upload failed for ${f}. The release exists but is incomplete; delete it on GitHub and try again.`)
-  console.log(`  uploaded ${f} (${(data.length / 1048576).toFixed(1)} MB)`)
+  console.log(`  uploaded ${f} (${data.length < 1048576 ? `${data.length} bytes` : `${(data.length / 1048576).toFixed(1)} MB`})`)
 }
 // GitHub computes each asset's checksum shortly after upload
 await new Promise((r) => setTimeout(r, 3000))

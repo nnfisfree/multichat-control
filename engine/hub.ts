@@ -174,6 +174,23 @@ export class Hub {
     this.messages = []
   }
 
+  /**
+   * Logged out of a platform: drops its chat, events and chatters, here and in the UI. Events another
+   * service (Streamlabs, StreamElements) reported stay, they belong to that login. Not remembered as
+   * removed, so logging in again can show the platform's own history.
+   */
+  forget(platform: Platform): void {
+    this.messages = this.messages.filter((m) => m.platform !== platform)
+    this.events = this.events.filter((e) => e.platform !== platform || e.source)
+    this.eventIds = new Set(this.events.map((e) => e.id))
+    this.seen.delete(platform)
+    this.pending.messages = this.pending.messages.filter((m) => m.platform !== platform)
+    this.pending.events = this.pending.events.filter((e) => e.platform !== platform || e.source)
+    this.pending.forgotten = [...(this.pending.forgotten ?? []), platform]
+    this.persistSoon()
+    this.schedule()
+  }
+
   private noteChatter(m: ChatMessage): void {
     if (m.kind === 'event' || m.kind === 'system' || !m.author.id) return
     let list = this.seen.get(m.platform)

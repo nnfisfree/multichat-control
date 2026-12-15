@@ -14,7 +14,7 @@ const SKIP = new Set<keyof Settings>([
 ])
 
 /** Lists of people: a backup's list replaces the one here instead of being mixed in. */
-const REPLACE = new Set<keyof Settings>(['ignoredUsers', 'highlightedUsers'])
+const REPLACE = new Set<keyof Settings>(['ignoredUsers', 'highlightedUsers', 'savedMessages'])
 
 const KIND = 'MultichatControl settings backup'
 

@@ -20,20 +20,25 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.search />,
-    title: 'Search your chat',
-    text: 'Click the magnifier next to Users, or press Ctrl+F, to search this stream and your last 5. Type words or from:name, pick platforms, and click a result to jump right to it in chat.'
+    icon: <Icon.saved />,
+    title: 'Saved messages',
+    text: 'Keep the messages you send all the time, like your Discord link or rules, behind the new speech bubble button next to the message box. Click one to put it in the box, or hold Shift to send it right away. Drag them into any order.'
   },
   {
-    icon: <Icon.copy />,
-    title: 'Back up your settings',
-    text: 'Save your skin, fonts, chat and event choices and the people you ignore or highlight to one small file, and load it on another PC or after a fresh install. Never your logins.',
-    show: { cat: 'app', target: 'backup-settings' }
+    icon: <Icon.timer />,
+    title: 'A tidier bottom row',
+    text: 'Your stream status is on the left, the clock and the support buttons on the right, all in one bar. The old menu button is gone: everything in it already had its own button.'
+  },
+  {
+    icon: <Icon.reply />,
+    title: 'YouTube replies reach the right person',
+    text: 'Replying to a YouTube message now starts with their @name, so YouTube highlights it for them.',
+    fixed: true
   },
   {
     icon: <Icon.shield />,
-    title: 'Signed updates',
-    text: 'From now on an update only installs if it carries the app’s own release signature, on top of GitHub’s checksum. A fake update can’t get in, even through GitHub.'
+    title: 'Logging out of YouTube cleans up',
+    text: 'Log out of YouTube and the YouTube chat and events saved on your PC are deleted right away. The viewer number at the top also keeps YouTube’s count apart from the other platforms’.'
   }
 ]
 

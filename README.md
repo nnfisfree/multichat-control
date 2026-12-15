@@ -20,7 +20,9 @@
 
 **Read and write Twitch, YouTube and Kick chat together, read TikTok LIVE right next to them,<br />see every event as it happens, and run your channel in one click.**
 
-One small file, nothing else to install. It updates itself.
+Install it from the Microsoft Store, or grab one small portable file. It stays up to date by itself.
+
+<a href="https://apps.microsoft.com/detail/9P44D18BMHPX?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft" /></a>
 
 💪 *Inspired by [Streamer.bot](https://streamer.bot)'s [chat](https://docs.streamer.bot/guide/extra-features/chat), but on steroids.*
 
@@ -36,7 +38,7 @@ One small file, nothing else to install. It updates itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin with its square look, a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a TikTok Galaxy gift, a Twitch raid, a YouTube membership and Kick gift subs as cards between the messages, a spam warning with Delete and Ban, and under the message box the status pill (OBS live timer and the connected platforms) and the braille clock" />
+<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin with its square look, a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a Kick follow, gifted YouTube memberships, a TikTok gift and a Buy Me a Coffee tip as cards between the messages, a spam warning with Delete and Ban, and under the message box one bar with the stream status (OBS live timer and the connected platforms) on the left and the braille clock on the right" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -45,14 +47,14 @@ One small file, nothing else to install. It updates itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.8.2
-> **🔍 Search your chat.** Press Ctrl+F or click the magnifier to search this stream and your last 5: words, `from:name` and platform filters, with every match highlighted. Click a result and chat jumps right to it.
+> ### 🎉 New in 0.8.3
+> **💬 Saved messages.** Keep your Discord link, your rules or a thank-you one click away: put one in the box, or hold Shift to send it at once. Press 1 to 9 for the first nine, and drag them into any order.
 >
-> **💾 Back up your settings.** Settings > App > Backup saves your skin, fonts, chat and event choices and the people you ignore or highlight to one small file, to load on another PC or after a fresh install. Never your logins.
+> **🛍️ On the Microsoft Store.** [Install it from the Store](https://apps.microsoft.com/detail/9P44D18BMHPX?mode=direct): signed by Microsoft, no Windows warning, always up to date.
 >
-> **🔏 Signed updates.** Updates now only install with the app's own release signature on top of GitHub's checksum, so a fake update can't get in.
+> **🧹 A tidier bottom row.** Stream status on the left, the clock on the right, all in one bar.
 >
-> <img src="docs/media/search.webp" width="100%" alt="MultichatControl's search bar under the tabs with the word stream typed in and 28 found: matching messages from Kick, TikTok, YouTube and Twitch shown as chat rows with every stream highlighted, including a spam bot flagged with Delete and Ban buttons, and platform filters for Twitch, YouTube, Kick and TikTok under the search box" />
+> <img src="docs/media/saved.webp" width="100%" alt="MultichatControl's Saved messages window open above the message box: a search box and six numbered messages (Discord, Schedule, Rules, Setup, Thank you and Lurk), with buttons to add a new one or save what's in the box" />
 
 ## 🚀 Features
 
@@ -67,10 +69,12 @@ One small file, nothing else to install. It updates itself.
 - **Chat from your last 5 streams**, so you can read what you missed
 - **Messages that tag you stand out** in the colour of their platform: purple Twitch, red YouTube, green Kick, cyan TikTok
 - **Click any name for a user card**: account age, follow and sub, badges and everything they said in your channel, 25 messages at a time with **Show more**. It always opens with as much room as the window has
-- **Users in Chat** for every platform, grouped Broadcaster · Moderators · VIPs · Users, with live viewer counts
+- **Users in Chat** for every platform, grouped Broadcaster · Moderators · VIPs · Users, with live viewer counts for each
 - **Previews for videos and clips**: YouTube links and Twitch, Kick or YouTube clips get a card with picture, length, title and channel
 - **Point at a message** for Reply, Copy, Read aloud (with Speaker.bot) and a ⋮ menu: pin, user card, Twitch's viewer card, timeout, ban, delete
 - **Press Up** in the message box to bring back anything you sent this session (messages and commands, even ones that failed), Down to go forward again
+- **Saved messages**: the ones you send all the time, one click or one number key away, in the order you like
+- **Search this stream and your last 5** with Ctrl+F: words, `from:name` and platform filters, and a click jumps right to the message
 - **Ignore** someone to hide their messages, or **highlight** them in gold, on this PC only
 - **Username colours per platform**: their own, the platform colour, random per person or one colour, plus colours per role
 - Right-click for more: time out for 1 second (clears their messages), 1 or 10 minutes, or shout out
@@ -171,17 +175,17 @@ One small file, nothing else to install. It updates itself.
 <td align="center" colspan="2"><img src="docs/media/pinata.webp" width="800" alt="A Twitch Piñata swinging at the top of chat while subs, Bits and gift bombs hit it, cracking from teal to yellow to orange, then bursting and showing who landed the final swing, how many swung together and the emote that fell out" /><br /><b>Twitch Piñatas swing right on top of chat, just like on Twitch</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for gifted subs, then a shower of Bits and big emotes floating up, while new events keep arriving: redemptions, Super Chats, TikTok gifts and resubs" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
+<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for 50 gifted subs, then a shower of Bits for a 500 Bits cheer, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
 <td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a Twitch test redemption, a Twitch gift bomb of 50 subs, Kick follows, YouTube Super Chats, a Twitch sub and TikTok Galaxy gifts" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Kick message shows Reply, Copy and a more-actions button; its menu offers View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between YouTube Super Chats, Kick gift subs and TikTok gifts" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: YouTube memberships, a Twitch gift bomb, a Kick redemption, TikTok Galaxy gifts, Kick gift subs and a Twitch raid, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Kick message shows Reply, Copy and a more-actions button; its menu offers View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a tip, a Kick follow, a YouTube Super Chat and a TikTok subscription" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: TikTok and Kick follows, a tip, a YouTube Super Chat, Kick gift subs, a Twitch cheer and an On-Screen Celebration, each with its platform and time, and the supporters' messages" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for bullying with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat and a Kick resub, with chat paused on one new message" /><br /><b>Held messages, suspicious users and spam bots</b></td>
+<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for swearing with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, a Kick redemption and gifted YouTube memberships" /><br /><b>Held messages, suspicious users and spam bots</b></td>
 <td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
@@ -196,13 +200,15 @@ One small file, nothing else to install. It updates itself.
 <td width="33%" valign="top">
 
 ### 1️⃣ Download
-Grab **`Multichat-Control-x.y.z-portable.exe`** from **[Releases](https://github.com/nnfisfree/multichat-control/releases/latest)**. Put it in its own folder: it keeps its data in a `user-data` folder next to itself.
+Easiest: **[get it from the Microsoft Store](https://apps.microsoft.com/detail/9P44D18BMHPX?mode=direct)**. It installs like any other app and the Store keeps it up to date.
+
+Or grab the portable **`Multichat-Control-x.y.z-portable.exe`** from **[Releases](https://github.com/nnfisfree/multichat-control/releases/latest)** and put it in its own folder: it keeps its data in a `user-data` folder next to itself. Each release lists the exe's **SHA-256 checksum** (and a `SHA256SUMS.txt`), so you can check your copy is exactly the one published.
 
 </td>
 <td width="33%" valign="top">
 
 ### 2️⃣ Run
-Windows SmartScreen may warn on the first run because the exe isn't code-signed: choose **More info**, then **Run anyway**. Future versions arrive through the app's own update banner.
+The Store version just starts. The portable exe isn't code-signed, so Windows SmartScreen may warn on its first run: choose **More info**, then **Run anyway**. Its future versions arrive through the app's own update banner.
 
 </td>
 <td width="33%" valign="top">
@@ -421,23 +427,14 @@ MultichatControl's YouTube login has been **reviewed and verified by Google**. G
 
 | | |
 |---|---|
-| 📁 **Your data stays with you** | Settings, logins, saved events and chat history live in the `user-data` folder beside the exe. There's no server. **Keep that folder private: it holds your logins.** |
+| 📁 **Your data stays with you** | Settings, logins, saved events and chat history live in the `user-data` folder beside the exe (the Store version keeps them in its own app folder). There's no server. **Keep that folder private: it holds your logins.** |
 | 🔑 **Logins are encrypted** | With Windows' own protection for your Windows user. They never reach the app's window: the Rust side adds them to each request and only sends each one to its own service. |
 | 👀 **Read-only where it should be** | OBS, Streamlabs Desktop and Meld are only read, never controlled. Streamer.bot only runs what you send with `/sb`, and Speaker.bot only says what you send it or turn on. |
 | 🧱 **Chat can't run code** | Messages are plain text, links open only in your browser, and Twitch's panel is isolated from the app. |
-| ✅ **Verified updates** | An update is only installed if it matches GitHub's checksum **and** carries the project's release signature, made with a key that never leaves the maintainer's PC. `user-data` is never touched. |
+| ✅ **Verified updates** | An update is only installed if it matches GitHub's checksum **and** carries the project's release signature, made with a key that never leaves the maintainer's PC. `user-data` is never touched. The Store version is signed by Microsoft and updated by the Store. |
 | 🌍 **Who the app talks to** | The platforms and services you connect (TikTok through [Euler Stream](https://www.eulerstream.com)), GitHub for updates and the supporters list, and BetterTTV, 7TV (emotes, name paints and badges), FrankerFaceZ and pronouns.alejo.io for the features you leave on. |
 
 The full **[privacy policy](https://multichat.nonamefound.lol/privacy/)** has every detail.
-
-### Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- **What gets signed:** only the release exe, built by GitHub Actions ([Release build](.github/workflows/release-build.yml)) straight from this repository's source code. Nothing built anywhere else is signed.
-- **Committers and reviewers:** [nnfisfree](https://github.com/nnfisfree). Changes from anyone else (pull requests) are reviewed before they're merged.
-- **Approvers:** [nnfisfree](https://github.com/nnfisfree) approves every signing request by hand.
-- **Privacy:** what the app sends, to whom and when is in the [privacy policy](https://multichat.nonamefound.lol/privacy/) and the table above. It has no server of its own; besides the services you connect, it only checks GitHub for updates (can be turned off in Settings) and the supporters list.
 
 ## 💜 Support the project
 
@@ -527,6 +524,7 @@ Never commit `.env.local` (it's git-ignored). Anything built into an exe can be 
 | `npm run release -- --dry` | Build the download into `release/` and check it for personal data, without publishing |
 | `npm run release -- --notes notes.md` | Build, check, sign and publish a GitHub release (`--pre` for a test version) |
 | `npm run release -- --notes notes.md --from-run <id>` | The same, with the code-signed exe from a "Release build" run on GitHub |
+| `npm run store` | Pack the release exe as `release/Multichat-Control-x.y.z.msix` for the Microsoft Store (see [store/README.md](store/README.md)) |
 
 ```text
 ui/            The interface (React): components, skins and styles

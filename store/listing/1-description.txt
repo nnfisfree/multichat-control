@@ -1,0 +1,31 @@
+One window. Every stream chat.
+
+MultichatControl puts your Twitch, YouTube and Kick chat in one window, with TikTok LIVE right next to them. Read and write everywhere at once, see every sub, gift, raid and tip as it happens, and run your channel in one click.
+
+UNIFIED CHAT
+• All, Twitch, YouTube, Kick and TikTok tabs, and you choose exactly where each message goes
+• Tag anyone with @: the message goes only to that person's platform, so they see it highlighted
+• Click any name for a user card: account age, follow and sub, badges and everything they said in your channel
+• Search this stream and your last 5 with Ctrl+F
+• Save the messages you send all the time and send them with one click
+• Previews for YouTube videos and Twitch, Kick and YouTube clips
+• Ignore someone to hide their messages, or highlight them in gold
+
+EVENTS AND ALERTS
+• Subs, gifts, raids, redemptions, follows and donations as cards in chat, in each platform's own colour
+• Event pop-ups, recent events from every platform, and celebrations over chat for follows, cheers, gift bombs and tips
+• Twitch Power-ups, Hype Trains and Piñatas, TikTok gifts with their value
+• StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall tips and merch orders, with the supporter's message always shown
+
+MODERATION
+• Messages held by Twitch's AutoMod with Allow and Deny
+• Suspicious users and "buy followers" spam bots flagged, with Delete and Ban one click away
+• Timeouts, bans, pins, shoutouts, raids, polls and every Twitch chat command from the message box
+
+FOR STREAMERS
+• Streamer.bot actions and Speaker.bot text-to-speech from the message box
+• OBS, Streamlabs Desktop and Meld live status and uptime
+• Many skins, your own fonts, square or rounded corners
+• Your data stays on your PC. Logins go only to the platforms themselves, through their own login pages
+
+Free and open source under the MIT license.

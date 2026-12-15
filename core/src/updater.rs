@@ -6,6 +6,9 @@
 //! The app is a single exe, so "installing" means: download the new exe next to the old one, swap
 //! them (Windows lets you rename a running exe), start the new one and exit. The old exe gets
 //! deleted on the next start.
+//!
+//! The Microsoft Store copy never updates itself: the Store does that, and Windows wouldn't let it
+//! replace its own files anyway. There every command here answers "store" and does nothing.
 
 use crate::paths::{data_dir, exe_dir};
 use crate::storage::log;
@@ -57,7 +60,7 @@ struct Updater {
 fn updater() -> &'static Mutex<Updater> {
     static U: std::sync::OnceLock<Mutex<Updater>> = std::sync::OnceLock::new();
     U.get_or_init(|| Mutex::new(Updater {
-        state: json!({ "status": "idle", "current": env!("CARGO_PKG_VERSION") }),
+        state: json!({ "status": if crate::paths::store_package().is_some() { "store" } else { "idle" }, "current": env!("CARGO_PKG_VERSION") }),
         found: None,
         ready: None,
     }))
@@ -137,6 +140,9 @@ fn http() -> reqwest::Client {
 }
 
 async fn check(app: &AppHandle, manual: bool) -> Value {
+    if crate::paths::store_package().is_some() {
+        return set(app, json!({ "status": "store" }));
+    }
     {
         let u = updater().lock().unwrap();
         let status = u.state["status"].as_str().unwrap_or("");
@@ -204,7 +210,7 @@ pub async fn update_check(app: AppHandle, manual: Option<bool>) -> Value {
 #[tauri::command]
 pub fn update_start(app: AppHandle) {
     static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    if STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
+    if STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) || crate::paths::store_package().is_some() { return; }
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
         loop {
@@ -226,6 +232,9 @@ fn fail(app: &AppHandle, msg: &str) -> Result<(), String> {
 /// release signature.
 #[tauri::command]
 pub async fn update_download(app: AppHandle) -> Result<(), String> {
+    if crate::paths::store_package().is_some() {
+        return Err("The Microsoft Store keeps this copy up to date.".into());
+    }
     let found = { updater().lock().unwrap().found.as_ref().map(|f| (f.url.clone(), f.sha256.clone(), f.sig_url.clone(), f.version.clone())) };
     let Some((url, sha, sig_url, version)) = found.filter(|(u, s, g, _)| !u.is_empty() && !s.is_empty() && !g.is_empty()) else {
         return fail(&app, "This update has to be installed from the download page.");
@@ -276,6 +285,9 @@ pub async fn update_download(app: AppHandle) -> Result<(), String> {
 /// Swaps in the new exe, starts it and exits. The engine flushes pending writes first.
 #[tauri::command]
 pub fn update_install(app: AppHandle) -> Result<(), String> {
+    if crate::paths::store_package().is_some() {
+        return Err("The Microsoft Store keeps this copy up to date.".into());
+    }
     let Some(new) = updater().lock().unwrap().ready.clone() else { return Err("No update is ready.".into()) };
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let old = exe.with_extension("exe.old");

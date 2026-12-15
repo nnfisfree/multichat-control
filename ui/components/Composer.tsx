@@ -3,11 +3,12 @@ import { PLATFORMS, PLATFORM_LABEL, READ_ONLY, type ChatMessage, type Platform, 
 import { composerPlaceholder, plainText } from '../../shared/parts'
 import { allCommands, COMMAND_GROUPS, findCommand, findSbAction, isSbCommand, isSpCommand, isTwitchCommand, matchCommands, parseSp, SB_PREFIX, type CommandGroup, type CommandInfo } from '../lib/commands'
 import { StatusDock } from './StatusDock'
+import { SavedMessages } from './SavedMessages'
 import { Clock } from './Clock'
 import { SupportIcons } from './SupportPill'
 import { AppLogo, Icon, PlatformIcon, SpeakerbotLogo, StreamerbotLogo } from './Icons'
 import { connected, updateSettings, useStore } from '../lib/store'
-import { activeToken, candidates, stillTagged, type MentionUser, type PickedMention } from '../lib/tagging'
+import { activeToken, candidates, handleFor, stillTagged, type MentionUser, type PickedMention } from '../lib/tagging'
 import type { Tab } from './Tabs'
 
 const GROUP_HEAD: Record<CommandGroup, { label: string; icon: ReactNode }> = {
@@ -32,7 +33,7 @@ function remember(body: string): void {
 
 const NO_MESSAGES: ChatMessage[] = []
 
-export type Pop ='emotes' | 'actions' | 'rewards' | 'menu' | 'commands' | null
+export type Pop = 'emotes' | 'actions' | 'rewards' | 'commands' | 'saved' | null
 
 interface Props {
   tab: Tab
@@ -42,13 +43,12 @@ interface Props {
   clearReply(): void
   /** Set by the emote picker, consumed once. */
   insert: { text: string; n: number } | null
-  onSettings(): void
   onObsSettings(): void
   /** "/user name" opens their user card. */
   onOpenUser(user: UserEntry): void
 }
 
-export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSettings, onObsSettings, onOpenUser }: Props): JSX.Element {
+export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsSettings, onOpenUser }: Props): JSX.Element {
   const input = useRef<HTMLTextAreaElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -65,8 +65,8 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
   const sp = useStore((s) => s.speakerbot)
   const spEnabled = useStore((s) => s.settings!.spEnabled)
   const showClock = useStore((s) => s.settings!.showClock)
-  // Row under the message box: support pill on the left, OBS stats in the middle, clock on the right.
-  // The support pill is always there, so the row always shows.
+  // Bar under the message box: stream stats on the left, clock and support icons on the right.
+  // The support icons are always there, so the bar always shows.
 
   // TikTok is read-only: never a destination, and on its tab (or replying to it) sending is off
   const readOnly = (replyTo && READ_ONLY.includes(replyTo.platform)) || (tab !== 'all' && READ_ONLY.includes(tab))
@@ -89,11 +89,13 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
   const tagged = stillTagged(text, picked).filter((t) => mentionable.includes(t.platform))
   const taggedPlatforms = [...new Set(tagged.map((t) => t.platform))]
 
-  const destinations: Platform[] = readOnly ? []
+  // A saved message sent straight from its list ignores the @-tags in the box: they belong to the draft.
+  const destinationsFor = (useTags: boolean): Platform[] => readOnly ? []
     : replyTo ? [replyTo.platform]
-    : taggedPlatforms.length ? taggedPlatforms
+    : useTags && taggedPlatforms.length ? taggedPlatforms
     : tab === 'all' ? PLATFORMS.filter((p) => !READ_ONLY.includes(p) && targets[p] && connected(statuses, p))
     : [tab]
+  const destinations = destinationsFor(true)
 
   // the platforms' own chatter lists (Twitch has one), loaded once each time the list opens
   useEffect(() => {
@@ -120,24 +122,36 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
     requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(at, at) })
   }
 
-  useEffect(() => {
-    if (!insert) return
+  // Puts text in at the caret (replacing a selection), with a space on either side where needed.
+  const putIn = (piece: string): void => {
     const el = input.current
     const at = el?.selectionStart ?? text.length
     const end = el?.selectionEnd ?? text.length
     const pre = text.slice(0, at)
-    const piece = `${pre && !pre.endsWith(' ') ? ' ' : ''}${insert.text} `
+    const add = `${pre && !pre.endsWith(' ') ? ' ' : ''}${piece} `
     browse.current = null
-    setText(pre + piece + text.slice(end))
+    setText(pre + add + text.slice(end))
     requestAnimationFrame(() => {
       el?.focus()
-      el?.setSelectionRange(at + piece.length, at + piece.length)
+      el?.setSelectionRange(at + add.length, at + add.length)
     })
+  }
+
+  useEffect(() => {
+    if (insert) putIn(insert.text)
     // only a new pick should insert; reads the text as it is at that moment
   }, [insert?.n])
 
+  // YouTube's API can't attach a message to the one it answers, so a reply there starts with the
+  // person's @handle, in the box where it can be seen and edited. Cancelling takes it out again.
   useEffect(() => {
-    if (replyTo) input.current?.focus()
+    if (!replyTo) return
+    input.current?.focus()
+    const handle = replyTo.platform === 'youtube' ? handleFor('youtube', replyTo.author) : ''
+    if (!handle) return
+    const tag = `@${handle} `
+    setText((t) => (t.startsWith(tag) ? t : tag + t))
+    return () => setText((t) => (t.startsWith(tag) ? t.slice(tag.length) : t))
   }, [replyTo])
 
   // opening the command list starts a fresh search, focused and ready to type
@@ -159,8 +173,11 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
     return () => clearTimeout(t)
   }, [results])
 
-  const send = async (): Promise<void> => {
-    const body = text.trim()
+  // Sends what's in the box, or `other` (a saved message) without touching the box's draft.
+  const send = async (other?: string): Promise<void> => {
+    const fromBox = other === undefined
+    const body = (other ?? text).trim()
+    const clear = (): void => { if (fromBox) setText('') }
     // remembered before anything can fail: a typo'd command or a message that couldn't go out is
     // exactly what Up should bring back to fix
     if (body && !busy) {
@@ -170,7 +187,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
     // app commands run locally and never reach a platform
     const command = findCommand(body)
     if (command) {
-      setText('')
+      clear()
       setPop(null)
       setNote(await command.run().then((t) => ({ ok: true, text: t }), (e) => ({ ok: false, text: String(e?.message ?? e) })))
       input.current?.focus()
@@ -189,7 +206,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
       setBusy(false)
       setPop(null)
       setNote({ ok: r.ok, text: r.message ?? (r.ok ? 'Done.' : 'Failed.') })
-      if (r.ok) setText('')
+      if (r.ok) clear()
       input.current?.focus()
       return
     }
@@ -210,7 +227,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
       setBusy(false)
       setPop(null)
       setNote({ ok: r.ok, text: r.message ?? (r.ok ? 'Done.' : 'Failed.') })
-      if (r.ok) setText('')
+      if (r.ok) clear()
       input.current?.focus()
       return
     }
@@ -222,7 +239,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
       setPop(null)
       if ('openUser' in r && r.openUser) onOpenUser(r.openUser)
       if (r.message) setNote({ ok: r.ok, text: r.message })
-      if (r.ok) setText('')
+      if (r.ok) clear()
       input.current?.focus()
       return
     }
@@ -230,15 +247,18 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
       setNote({ ok: false, text: `Unknown command: ${body.split(/\s+/)[0]}. Click the / button to see the list.` })
       return
     }
-    if (!body || busy || !destinations.length) return
+    const to = destinationsFor(fromBox)
+    if (!body || busy || !to.length) return
     setBusy(true)
-    const r = await window.nnf.send(destinations, body, replyTo ? { platform: replyTo.platform, messageId: replyTo.id } : undefined)
+    const r = await window.nnf.send(to, body, replyTo ? { platform: replyTo.platform, messageId: replyTo.id } : undefined)
     setBusy(false)
     setResults(r)
     // keep the text if nothing went out, so a failed send doesn't eat it
     if (r.some((x) => x.ok)) {
-      setText('')
-      setPicked([])
+      if (fromBox) {
+        setText('')
+        setPicked([])
+      }
       clearReply()
     }
     input.current?.focus()
@@ -368,9 +388,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
         </div>
       )}
       <div className="composer">
-        <button className={pop === 'menu' ? 'icon-btn on' : 'icon-btn'} aria-label="Menu" data-pop-toggle onClick={() => setPop(pop === 'menu' ? null : 'menu')}><Icon.menu /></button>
         <button className={pop === 'commands' ? 'icon-btn on' : 'icon-btn'} aria-label="Commands" title="Commands" data-pop-toggle onClick={() => setPop(pop === 'commands' ? null : 'commands')}><Icon.slash /></button>
         <button className={pop === 'rewards' ? 'icon-btn on' : 'icon-btn'} aria-label="Twitch rewards and Power-ups" title="Twitch Rewards & Power-ups" data-pop-toggle onClick={() => setPop(pop === 'rewards' ? null : 'rewards')}><Icon.gem /></button>
+        <button className={pop === 'saved' ? 'icon-btn on' : 'icon-btn'} aria-label="Saved messages" title="Saved messages" data-pop-toggle onClick={() => setPop(pop === 'saved' ? null : 'saved')}><Icon.saved /></button>
         <textarea ref={input} rows={1} aria-label="Message" placeholder={placeholder} value={text}
           onChange={(e) => { browse.current = null; setText(e.target.value); setCaret(e.target.selectionStart); setDismissedAt(null) }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onKeyDown={onKey} />
@@ -390,9 +410,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
         <button className="send" aria-label="Send" disabled={!text.trim() || (!findCommand(text) && (busy || (!isSbCommand(text) && !destinations.length)))} onClick={() => void send()}><Icon.send /></button>
       </div>
       <div className="clock-row">
-        <span className="support-cell"><SupportIcons /></span>
         <span className="stats-cell"><StatusDock onFix={onObsSettings} /></span>
-        <span className="clock-cell">{showClock && <Clock />}</span>
+        {showClock && <><Clock /><span className="dock-sep" /></>}
+        <SupportIcons />
       </div>
       {mentionOpen && suggestions.length > 0 && (
         <div className="popover mentions" role="listbox" aria-label="Tag someone">
@@ -408,7 +428,12 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
           ))}
         </div>
       )}
-      {(full || groups.length > 0) && (
+      {pop === 'saved' && (
+        <SavedMessages boxText={text} onClose={() => { setPop(null); input.current?.focus() }}
+          onInsert={(t) => { setPop(null); if (text.trim()) putIn(t); else { browse.current = null; setText(t); requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(t.length, t.length) }) } }}
+          onSend={(t) => { setPop(null); void send(t) }} />
+      )}
+      {pop !== 'saved' && (full || groups.length > 0) && (
         <div className="popover commands" role="menu" aria-label="Commands">
           <h3>Commands</h3>
           {full && <p className="commands-hint">Type them in the message box, or click one. Twitch and app commands are never posted as chat text, /sb runs a Streamer.bot action, /tts reads text aloud in Speaker.bot, and ! commands are sent to chat for Streamer.bot to pick up.</p>}
@@ -436,13 +461,6 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onSett
               </section>
             ))}
           </div>
-        </div>
-      )}
-      {pop === 'menu' && (
-        <div className="popover menu" role="menu">
-          <button role="menuitem" onClick={() => { setPop(null); onSettings() }}>Settings &amp; accounts</button>
-          <button role="menuitem" onClick={() => setPop('rewards')}>Twitch Rewards &amp; Power-ups</button>
-          <button role="menuitem" onClick={() => setPop('actions')}>Quick actions</button>
         </div>
       )}
     </footer>

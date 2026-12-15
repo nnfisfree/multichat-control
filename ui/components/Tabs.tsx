@@ -116,11 +116,16 @@ function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): numb
 export function Tabs({ tab, eventsOpen, usersOpen, onUsers, onTab, onEvents, onSettings, searchOpen, onSearch }: Props): JSX.Element {
   const nav = useRef<HTMLElement>(null)
   const statuses = useStore((s) => s.statuses)
-  const watching = useStore((s) => PLATFORMS.reduce((n, p) => n + (connected(s.statuses, p) ? s.users[p]?.viewers ?? 0 : 0), 0))
+  // YouTube's API policy doesn't allow adding its numbers to other platforms', so its viewers never
+  // go into the total: the badge shows them only when YouTube is the only one, the tooltip lists each.
+  const users = useStore((s) => s.users)
   const unread = useStore((s) => s.unreadEvents)
   // a platform's tab only shows while it's connected. The open tab stays through a reconnect, so
   // pressing Reconnect doesn't throw you back to All.
   const shown = PLATFORMS.filter((p) => connected(statuses, p) || (p === tab && statuses[p]?.status === 'connecting'))
+  const counts = PLATFORMS.flatMap((p) => (connected(statuses, p) && users[p]?.viewers ? [{ p, n: users[p]!.viewers! }] : []))
+  const others = counts.filter((c) => c.p !== 'youtube')
+  const watching = (others.length ? others : counts).reduce((n, c) => n + c.n, 0)
   const tabGone = tab !== 'all' && !shown.includes(tab)
   useEffect(() => { if (tabGone) onTab('all') }, [tabGone])
   const fit = useFit(nav, [shown.join(), unread > 0])
@@ -145,7 +150,7 @@ export function Tabs({ tab, eventsOpen, usersOpen, onUsers, onTab, onEvents, onS
       <ConnectionsMenu />
       <button className={searchOpen ? 'icon-btn search-btn on' : 'icon-btn search-btn'} aria-label="Search chat" aria-expanded={searchOpen} title="Search chat (Ctrl+F)" onClick={onSearch}><Icon.search /></button>
       <button className={usersOpen ? 'icon-btn users-btn on' : 'icon-btn users-btn'} aria-label="Users in chat" aria-expanded={usersOpen}
-        title={watching ? `Users in chat · ${watching.toLocaleString()} watching` : 'Users in chat'} onClick={onUsers}>
+        title={counts.length ? `Users in chat · watching: ${counts.map((c) => `${PLATFORM_LABEL[c.p]} ${c.n.toLocaleString()}`).join(' · ')}` : 'Users in chat'} onClick={onUsers}>
         <Icon.users />
         {watching > 0 && <span className="users-badge">{watching > 9999 ? `${Math.round(watching / 1000)}k` : watching.toLocaleString()}</span>}
       </button>

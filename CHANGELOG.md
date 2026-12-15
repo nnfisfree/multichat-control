@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.3
+
+**New**
+
+- **Saved messages.** A new speech bubble button next to the message box keeps the messages you send all the time, like your Discord link, your rules or a thank-you. Click one (or press 1 to 9) to put it in the box, or hold Shift to send it at once without losing what you were typing. Search them, edit or delete them, save what's in the box with one click, and drag them into any order (or Alt+Up and Alt+Down). They're part of the settings backup.
+- **On the Microsoft Store.** MultichatControl can now be installed from the [Microsoft Store](https://apps.microsoft.com/detail/9P44D18BMHPX). It's the same app, signed by Microsoft, so Windows shows no warning, and the Store keeps it up to date. The portable exe stays, and works as before.
+- **Checksums on every release.** Release pages now show the exe's SHA-256 and how to check it, with a `SHA256SUMS.txt` next to the download.
+
+**Changed**
+
+- **A tidier bottom row.** Stream status on the left, the clock and the support buttons on the right, all in one bar that adapts to narrow windows. The menu button next to the message box is gone, because everything in it already had its own button.
+- **YouTube's viewers stand on their own.** The viewer number at the top no longer adds YouTube's viewers to the other platforms'. Point at it to see every platform, YouTube included. YouTube's rules don't allow mixing its numbers with others.
+- **Logging out of YouTube cleans up.** The YouTube chat and events saved on your PC are deleted right away, instead of after 30 days. Nothing changes on YouTube itself.
+- **The privacy policy is linked before the YouTube login**, next to YouTube's terms.
+
+**Fixed**
+
+- **YouTube replies reach the right person.** YouTube has no real replies for apps, so a reply used to arrive as a plain message. It now starts with the person's @name, and YouTube highlights it for them.
+
 ## 0.8.2
 
 **New**

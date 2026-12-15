@@ -563,9 +563,21 @@ dd { margin: 0; overflow-wrap: anywhere; }
    come from the skin. --clock-room is the extra height it adds below the box. */
 :root { --clock-room: 20px; }
 :root[data-clock="off"] { --clock-room: 0px; }
-.clock-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 22px; margin-top: 4px; padding-right: 2px; container-type: inline-size; }
-.stats-cell { grid-column: 2; display: flex; justify-content: center; min-width: 0; }
-.support-cell { grid-column: 1; display: flex; justify-content: flex-start; min-width: 0; padding-left: 2px; }
+/* one thin bar: stream stats left, clock and support icons right. The bar has the background, its parts don't */
+.clock-row { display: flex; align-items: center; height: 24px; margin-top: 5px; padding-right: 3px; border-radius: calc(20px * var(--round)); background: rgba(var(--purple-rgb), 0.12); container-type: inline-size; }
+.clock-row .dock-pill, .clock-row .clock { background: none; }
+.clock-row .dock-pill:hover, .clock-row .dock-pill[aria-expanded="true"], .clock-row .clock:hover, .clock-row .clock:focus-visible { background: rgba(var(--purple-rgb), 0.18); }
+.clock-row .clock { flex: none; }
+.clock-row .support-icons { flex: none; gap: 2px; margin-left: 4px; }
+.clock-row .support-ico { width: 22px; height: 22px; }
+.clock-row .support-ico:not(:hover) { background: none; box-shadow: none; }
+/* the stats open above the left end, not centred on the pill */
+.clock-row .dock-card, .clock-row .obs-details { left: 0; right: auto; transform: none; animation-name: dock-card-in-left; }
+@keyframes dock-card-in-left { from { opacity: 0; transform: translateY(6px); } }
+/* narrow: the stats and the time always fit, so first the support icons go, then AM/PM */
+@container (max-width: 440px) { .clock-row > .support-icons, .clock-row > .dock-sep { display: none; } }
+@container (max-width: 390px) { .clock-half { display: none; } }
+.stats-cell { flex: 1; display: flex; min-width: 0; }
 
 /* "Support the project": same capsule as the clock, tinted with the skin's two accents, with a soft
    shine every few seconds. Hover fills it with the accents. */
@@ -646,8 +658,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .support-pill::after, .support-cup, .support-pill:hover .support-cup { animation: none; }
   .support-pill::after { display: none; }
 }
-/* clock always keeps the right-hand slot, whatever's in the middle */
-.clock-cell { grid-column: 3; display: flex; justify-content: flex-end; min-width: 0; }
 /* Follower/sub pills, centred in the title bar. Colours follow the skin; the heart and star keep
    their own. */
 /* pills that don't fit wrap onto a hidden second line, so you only ever see whole pills */
@@ -719,9 +729,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .notice.bad { background: rgba(255, 107, 129, 0.14); color: var(--bad); }
 .rewards-host { flex: 1; min-height: 0; background: var(--window); }
 .rewards-host.hidden { display: none; }
-.menu { position: absolute; left: 12px; bottom: calc(62px + var(--clock-room)); min-width: 240px; padding: 4px; }
-.menu button, .ctx button { display: block; width: 100%; text-align: left; padding: 6px 10px; border-radius: calc(7px * var(--round)); }
-.menu button:hover, .ctx button:hover:not(:disabled) { background: var(--surface-2); }
+.ctx button { display: block; width: 100%; text-align: left; padding: 6px 10px; border-radius: calc(7px * var(--round)); }
+.ctx button:hover:not(:disabled) { background: var(--surface-2); }
 .ctx { position: fixed; width: 200px; padding: 4px; z-index: 60; }
 .ctx-name { padding: 4px 10px; font-weight: 700; color: var(--blue-2); border-bottom: 1px solid var(--line); margin-bottom: 3px; }
 .ctx .danger { color: var(--bad); }
@@ -2021,3 +2030,48 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 @keyframes pinata-up { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .pinata-bit, .pinata-marker { display: none; } }
 .backup-confirm { display: flex; gap: 6px; }
+
+/* Saved messages: same frame as the Commands list; a row is the message (click to use) plus Send / Edit / Delete on hover */
+.popover.saved { position: absolute; left: 12px; bottom: calc(100% + 6px); width: 380px; max-width: calc(100vw - 24px); padding: 10px; }
+.popover.saved h3 { margin: 0 0 2px; }
+.popover.saved kbd, .saved-editor kbd { font: 600 11px Consolas, 'Cascadia Mono', monospace; color: var(--text); border: 1px solid var(--line); border-radius: calc(4px * var(--round)); padding: 0 4px; }
+.saved-list { max-height: min(55vh, 380px); overflow-y: auto; }
+.saved-item { position: relative; border-radius: calc(8px * var(--round)); }
+.saved-item:hover, .saved-item:focus-within { background: var(--surface-2); }
+.saved-pick { display: grid; grid-template-columns: 14px 1fr; column-gap: 8px; row-gap: 1px; align-items: center; width: 100%; padding: 7px 10px 7px 6px; text-align: left; border-radius: inherit; }
+.saved-num { grid-row: 1 / 3; font: 700 12px Consolas, 'Cascadia Mono', monospace; color: var(--muted); text-align: center; }
+.saved-name-line { font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.saved-pick small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* drag handle: sits over the number and takes its place while the row is hovered */
+.saved-grip { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 22px; height: 30px; display: none; place-items: center; color: var(--muted); cursor: grab; border-radius: calc(5px * var(--round)); touch-action: none; }
+.saved-grip:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+.saved-grip svg { width: 14px; height: 14px; }
+.saved-item:hover .saved-grip, .saved-item.lifted .saved-grip { display: grid; }
+.saved-item:hover .saved-num, .saved-item.lifted .saved-num { visibility: hidden; }
+.saved-grip-hint { display: inline-grid; vertical-align: -2px; }
+.saved-grip-hint svg { width: 13px; height: 13px; }
+.saved-list.dragging, .saved-list.dragging * { cursor: grabbing !important; user-select: none; }
+.saved-list.dragging .saved-item:not(.lifted) .saved-acts, .saved-list.dragging .saved-item:not(.lifted) .saved-grip { display: none; }
+.saved-list.dragging .saved-acts { display: none !important; }
+.saved-list.dragging .saved-pick { padding-right: 10px !important; }
+.saved-list.dragging .saved-item:not(.lifted) { background: none; }
+.saved-list.dragging .saved-item:not(.lifted) .saved-num { visibility: visible; }
+.saved-list.dragging .saved-item:not(.lifted) .saved-pick { padding-right: 10px; }
+.saved-item.lifted { background: var(--surface-2); outline: 1px solid var(--purple); }
+.saved-acts { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: none; gap: 2px; }
+.saved-item:hover .saved-acts, .saved-item:focus-within .saved-acts { display: flex; }
+/* the text makes room for the buttons instead of running under them */
+.saved-item:hover .saved-pick, .saved-item:focus-within .saved-pick { padding-right: 104px; }
+.saved-act { height: 26px; min-width: 26px; padding: 0 5px; display: grid; place-items: center; color: var(--muted); border-radius: calc(6px * var(--round)); font-size: 12px; font-weight: 700; }
+.saved-act:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+.saved-act.go { color: var(--on-accent); background: var(--blue); }
+.saved-act.go:hover { background: var(--blue-2); }
+.saved-act.armed { color: #fff; background: #b5324e; }
+.saved-act svg { width: 14px; height: 14px; }
+.saved-foot { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.saved-editor { display: grid; gap: 6px; margin-top: 6px; }
+.saved-editor input, .saved-editor textarea { width: 100%; padding: 6px 8px; font-size: 14px; color: var(--text); background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); border-radius: calc(7px * var(--round)); outline: 0; resize: vertical; }
+.saved-editor input:focus, .saved-editor textarea:focus { border-color: var(--blue); }
+.saved-editor textarea { min-height: 64px; max-height: 200px; font-family: inherit; }
+.saved-editor-row { display: flex; align-items: center; gap: 6px; }
+.saved-editor-row small { flex: 1; font-size: 12px; color: var(--muted); }

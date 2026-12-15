@@ -189,10 +189,11 @@ const TIMELINE: [version: string, date: string, what: string][] = [
   ['0.7.5', 'Dec 7', 'Verified by Google'],
   ['0.7.6', 'Dec 9', 'AutoMod notices'],
   ['0.8.1', 'Dec 10', 'Twitch Piñatas'],
-  ['0.8.2', 'Dec 13', 'Chat search, signed updates']
+  ['0.8.2', 'Dec 13', 'Chat search, signed updates'],
+  ['0.8.3', 'Dec 15', 'Microsoft Store']
 ]
 // UPDATE EVERY RELEASE: shown on the timeline and in Free & Open.
-const RELEASES = 34
+const RELEASES = 35
 const EXE_SIZE = '8.9 MB'
 
 function LinkButton({ name, handle, url, color }: (typeof LINKS)[number]): JSX.Element {
