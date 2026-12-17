@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024">
+  <!-- Multichat Control app icon, "The Nameless": a hood that is also a speech bubble, two eyes glowing
+       out of the dark. No background tile: the round hood is the whole icon, as large as it can be. -->
+  <defs>
+    <linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b84ef2"/><stop offset="1" stop-color="#5a3cf0"/></linearGradient>
+    <filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><feGaussianBlur stdDeviation="1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g transform="translate(32 32.5) scale(1.19) translate(-32 -32.5)">
+    <path d="M32 7C18 7 10 19 10 33c0 8 3 14 7 18l-4 7 11-4c2.5 1 5 1.3 8 1.3 14 0 22-10.5 22-22.3C54 19 46 7 32 7Z" fill="url(#hood)"/>
+    <path d="M32 18.5c-9.5 0-15 7.8-15 15.5 0 7.3 6.3 12 15 12s15-4.7 15-12c0-7.7-5.5-15.5-15-15.5Z" fill="#07081f"/>
+    <g filter="url(#glow)" fill="#62f4ff">
+      <path d="M21.5 33.4 30.2 30.4v5h-6.6Z"/>
+      <path d="M42.5 33.4 33.8 30.4v5h6.6Z"/>
+    </g>
+  </g>
+</svg>

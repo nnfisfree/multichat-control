@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+dist/
+core/target/
+core/gen/
+
+# Local app data holds logins and browser sessions. Never commit it.
+user-data/
+.user-data/
+
+# Private keys and local settings
+.env*
+*.log
+
+# Editor and tool folders
+.vscode/
+.idea/
+.claude/
+
+# Release builds made by scripts/release.mjs
+release/

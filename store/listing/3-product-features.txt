@@ -1,0 +1,10 @@
+Twitch, YouTube and Kick chat in one window, with TikTok LIVE alongside
+Choose which platforms each message goes to
+Subs, gifts, raids, tips and follows as cards and pop-ups
+User cards with account age, follow, sub and chat history
+Twitch AutoMod, timeouts, bans and spam-bot warnings
+Search your chat across your last 5 streams
+StreamElements, Streamlabs, Buy Me a Coffee and Fourthwall alerts
+Streamer.bot and Speaker.bot integration
+Many skins and fonts
+Data stays on your PC

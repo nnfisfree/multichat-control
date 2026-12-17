@@ -1,0 +1,21 @@
+[
+  {
+    "name": "emaspa",
+    "collaborator": true,
+    "title": "Senior Dev",
+    "projects": [
+      {
+        "name": "OpenXLR",
+        "url": "https://github.com/emaspa/openxlr"
+      },
+      {
+        "name": "WireView Linux",
+        "url": "https://github.com/emaspa/wireview-linux"
+      }
+    ],
+    "amount": 300,
+    "currency": "EUR",
+    "avatar": "https://github.com/emaspa.png?size=160",
+    "url": "https://github.com/emaspa"
+  }
+]
