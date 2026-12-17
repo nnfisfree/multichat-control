@@ -3,7 +3,7 @@ import { standaloneSource } from '../../shared/events'
 import { eventShown, inEventsTab } from '../../shared/event-prefs'
 import { PLATFORMS } from '../../shared/types'
 import { isReloginNotice, reloginDone } from '../../shared/relogin'
-import type { AlertSource, HistorySession, ObsState, StreamerbotState, SpeakerbotState, PinnedMessage, PlatformUsers, RaidInfo, Bootstrap, ChatMessage, ConnectionState, HubBatch, HypeTrain, IntegrationState, Pinata, Platform, Settings, StreamEvent, SecretState, SevenTvLook, UpdateState } from '../../shared/types'
+import type { SbRun, AlertSource, HistorySession, ObsState, StreamerbotState, SpeakerbotState, PinnedMessage, PlatformUsers, RaidInfo, Bootstrap, ChatMessage, ConnectionState, HubBatch, HypeTrain, IntegrationState, Pinata, Platform, Settings, StreamEvent, SecretState, SevenTvLook, UpdateState } from '../../shared/types'
 
 const MAX_MESSAGES = 3000
 const MAX_EVENTS = 1500
@@ -38,6 +38,8 @@ export interface State {
   users: Partial<Record<Platform, PlatformUsers>>
   obs: ObsState
   streamerbot: StreamerbotState
+  /** Streamer.bot's running and finished actions, newest first. */
+  sbRuns: SbRun[]
   speakerbot: SpeakerbotState
   pinned: PinnedMessage | null
   raid: RaidInfo | null
@@ -45,7 +47,7 @@ export interface State {
   selfRedeemAt: number
 }
 
-let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, spPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, focus: null, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, speakerbot: { status: 'off' }, pinned: null, raid: null, selfRedeemAt: 0 }
+let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, spPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, focus: null, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, sbRuns: [], speakerbot: { status: 'off' }, pinned: null, raid: null, selfRedeemAt: 0 }
 const listeners = new Set<() => void>()
 let eventsOpen = false
 // while the user is scrolled up reading, keep old rows so their scroll position doesn't jump
@@ -134,6 +136,7 @@ async function init(): Promise<void> {
   window.nnf.onPanelSignedIn((panelSignedIn) => set({ panelSignedIn }))
   window.nnf.onObs((obs) => set({ obs }))
   window.nnf.onStreamerbot((streamerbot) => set({ streamerbot }))
+  window.nnf.onSbRuns((sbRuns) => set({ sbRuns }))
   window.nnf.onSpeakerbot((speakerbot) => set({ speakerbot }))
   const boot = await window.nnf.bootstrap()
   snapshotIds = new Set([...boot.messages, ...boot.events].map((x) => x.id))
@@ -144,6 +147,7 @@ async function init(): Promise<void> {
     panelSignedIn: boot.panelSignedIn,
     obs: boot.obs,
     streamerbot: boot.streamerbot,
+    sbRuns: boot.sbRuns,
     speakerbot: boot.speakerbot,
     pinned: boot.pinned,
     raid: boot.raid

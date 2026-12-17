@@ -1,6 +1,7 @@
 import { Socket as WebSocket } from './socket'
 import type { ActionResult, SbAction, SbCommand, StreamerbotState, StreamEvent } from '../shared/types'
 import { core } from './core'
+import { RUN_EVENTS, type SbRuns } from './streamerbot-runs'
 import { SB_TEST_EVENTS, sbTestEvent } from './streamerbot-tests'
 import { log } from './log'
 import { backoff } from './net'
@@ -35,7 +36,7 @@ export class StreamerbotLink {
   private pending = new Map<string, (msg: any) => void>()
   private state: StreamerbotState = { status: 'off', actions: [], commands: [] }
 
-  constructor(private send: (s: StreamerbotState) => void, private onTest: (e: StreamEvent) => void = () => {}) {}
+  constructor(private send: (s: StreamerbotState) => void, private runs: SbRuns, private onTest: (e: StreamEvent) => void = () => {}) {}
 
   get(): StreamerbotState {
     return this.state
@@ -49,7 +50,10 @@ export class StreamerbotLink {
   start(): void {
     this.stop()
     const run = ++this.run
-    if (!store.settings.sbEnabled) return this.set({ status: 'off', detail: undefined, actions: [], commands: [] })
+    if (!store.settings.sbEnabled) {
+      this.runs.clear()
+      return this.set({ status: 'off', detail: undefined, actions: [], commands: [] })
+    }
     this.set({ status: 'connecting', detail: undefined })
     this.open(run)
   }
@@ -63,6 +67,7 @@ export class StreamerbotLink {
     this.pending.clear()
     this.ws?.close()
     this.ws = null
+    this.runs.lost()
   }
 
   private clearTimers(): void {
@@ -134,6 +139,7 @@ export class StreamerbotLink {
       // something changed in SB, re-read the lists once it settles
       const source = text(msg?.event?.source).toLowerCase()
       if (source === 'application' && CHANGE_EVENTS.includes(text(msg?.event?.type))) return this.refreshSoon(run)
+      if (source === 'raw') return this.runs.event(text(msg?.event?.type), msg?.data)
       // test trigger fired in SB; shows in Events until restart
       const test = source ? sbTestEvent(source, text(msg?.event?.type), msg?.data) : null
       if (test) this.onTest(test)
@@ -144,6 +150,7 @@ export class StreamerbotLink {
       this.clearTimers()
       for (const done of this.pending.values()) done(null)
       this.pending.clear()
+      this.runs.lost()
       // SB just drops the connection on a wrong password
       if (authenticating) {
         refused = true
@@ -165,7 +172,7 @@ export class StreamerbotLink {
     this.set({ version })
     await this.refresh(run)
     await this.subscribe(run)
-    if (run === this.run) this.poll = setInterval(() => void this.refresh(run), REFRESH_MS)
+    if (run === this.run) this.poll = setInterval(() => { this.runs.tidy(); void this.refresh(run) }, REFRESH_MS)
   }
 
   /** Subscribes to action/command changes and test triggers. */
@@ -186,6 +193,13 @@ export class StreamerbotLink {
       if (r?.status !== 'ok') log('streamerbot', `could not subscribe to changes (${text(r?.error) || 'no answer'}); the lists refresh every minute instead`)
     }
     if (run !== this.run) return
+    // what its actions are doing, for the actions list
+    const [rawKey, raw] = pick('raw', RUN_EVENTS, false)
+    const watched = raw.length ? await this.request('Subscribe', { events: { [rawKey]: raw } }) : null
+    if (run !== this.run) return
+    const noRuns = watched?.status !== 'ok'
+    if (noRuns) log('streamerbot', `could not follow running actions (${text(watched?.error) || 'not offered'})`)
+    this.set({ noRuns })
     // test triggers go in a separate request, so an older SB refusing them can't break the one above
     const tests: Record<string, string[]> = {}
     for (const [category, names] of Object.entries(SB_TEST_EVENTS)) {
@@ -241,6 +255,7 @@ export class StreamerbotLink {
     }
     const r = await this.request('DoAction', { action: { id }, args })
     if (r?.status === 'ok') {
+      if (!this.state.noRuns) this.runs.queued(r.args)
       log('streamerbot', `ran action "${action.name}"`)
       return { ok: true, message: `Ran "${action.name}" in Streamer.bot.` }
     }

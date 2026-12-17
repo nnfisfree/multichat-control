@@ -19,6 +19,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Buy Me a Coffee', desc: 'Tips, memberships and shop sales, with your token', cat: 'connections', target: 'bmc-settings', words: 'bmc token coffee membership' },
   { title: 'Streaming App', desc: 'Stream stats from OBS Studio, Streamlabs Desktop or Meld Studio', cat: 'connections', target: 'obs-settings', words: 'obs slobs meld websocket port password bitrate dropped frames fps cpu stream stats' },
   { title: 'Streamer.bot', desc: 'Run your Streamer.bot actions from the message box', cat: 'connections', target: 'streamerbot-settings', words: 'sb actions commands websocket' },
+  { title: 'Save Streamer.bot Actions', desc: 'A log of every action from your last 10 streams', cat: 'connections', target: 'streamerbot-settings', words: 'logs history variables folder file' },
   { title: 'Speaker.bot', desc: 'Hear chat and events read aloud', cat: 'connections', target: 'speakerbot-settings', words: 'tts text to speech voice read aloud speak websocket' },
 
   { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow night everforest nord gruvbox material' },

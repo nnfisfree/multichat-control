@@ -12,7 +12,7 @@
 [![Verified by Google](https://img.shields.io/badge/%E2%9C%94%20Verified%20by%20Google-YouTube%20login-34a853?style=for-the-badge&logo=google&logoColor=white)](#-youtube-login-verified-by-google)
 
 ![Twitch](https://img.shields.io/badge/Twitch-9146ff?style=flat-square&logo=twitch&logoColor=white)
-![YouTube](https://img.shields.io/badge/YouTube-ff0033?style=flat-square&logo=youtube&logoColor=white)
+![YouTube](https://img.shields.io/badge/YouTube-ff0033?style=flat-square)
 ![Kick](https://img.shields.io/badge/Kick-53fc18?style=flat-square&logo=kick&logoColor=black)
 ![TikTok LIVE](https://img.shields.io/badge/TikTok%20LIVE-000000?style=flat-square&logo=tiktok&logoColor=25f4ee)
 
@@ -38,7 +38,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin, with a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a YouTube Super Chat, a Twitch raid and a Kick follow as cards between the messages, a spam warning with Delete and Ban, and under the message box one bar with the stream status (OBS live timer and the connected platforms) on the left and the braille clock on the right" />
+<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin, with a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a video preview, a TikTok follow, a Twitch resub and a YouTube Super Chat as cards between the messages, a spam warning with Delete and Ban, and under the message box one bar with the stream status (OBS live timer and the connected platforms) on the left and the braille clock on the right" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -47,12 +47,14 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.8.4
-> **🎨 The open tab follows your skin.** No more turning rainbow frame: the tab you're on is filled with your skin's own colour.
+> ### 🎉 New in 0.8.5
+> **🤖 See what Streamer.bot is doing.** Its logo next to Saved messages opens the actions running now and the last 200 that ran. Open one for the viewer, every variable and every step.
 >
-> **✨ A calmer look.** One thin, dim line under the tabs instead of a glowing one, and a finer outline around the window.
+> **📁 A log for every stream.** Finished actions are saved as plain text on your PC, for your last 10 streams.
 >
-> **🛍️ One-click download.** [Download](https://multichat.nonamefound.lol/get) now opens the app right in the Microsoft Store: signed by Microsoft, no Windows warning, always up to date.
+> **▶️ YouTube's official icon** everywhere in the app, and a click on it in chat opens the YouTube tab.
+>
+> <img src="docs/media/streamerbot.webp" width="800" alt="The Streamer.bot actions list open above the message box: Hydrate Reminder running now, and below it Shoutout Last Raider opened to show its queue, what started it, the viewer, the times, Run again and Copy everything, and the first of its 12 variables" />
 
 ## 🚀 Features
 
@@ -109,6 +111,8 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 ### 🤖 Streamer.bot
 - **Run any action** from the message box: `/sb Action name`, with text passed along
+- **See what's running and what ran**: every action with its queue, viewer, variables and steps, and **Run again**
+- **A log per stream**, as plain text on your PC, for your last 10 streams
 - The list **follows Streamer.bot live**, chat commands (like `!lurk`) included
 - **Test triggers** show up in chat and Events, so you can try alerts while offline
 
@@ -176,14 +180,14 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for 50 gifted subs, then a shower of banknotes for a tip, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a Kick resub, a Twitch channel point redemption, three new YouTube members folded into one and a TikTok follow" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a Fourthwall merch order, two new YouTube members folded into one, two TikTok follows and a Kick resub" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a new YouTube member, a channel point redemption and Kick gift subs" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: Kick gift subs and a follow, a Twitch redemption, cheer and raid, new YouTube members, a Super Chat and TikTok shares, each with its platform and time, and the supporters' messages" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a clip preview, a Kick resub, spam warnings and a TikTok gift" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: Kick follows and a resub, a Twitch raid and sub, YouTube gift memberships, a TikTok sub and a Fourthwall merch order with its message, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for swearing with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, a YouTube Super Chat, Kick gift subs and a TikTok gift" /><br /><b>Held messages, suspicious users and spam bots</b></td>
+<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for bullying with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, YouTube gift memberships, a Kick follow and a Buy Me a Coffee membership" /><br /><b>Held messages, suspicious users and spam bots</b></td>
 <td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
@@ -433,7 +437,7 @@ MultichatControl's YouTube login has been **reviewed and verified by Google**. G
 
 | | |
 |---|---|
-| 📁 **Your data stays with you** | Settings, logins, saved events and chat history live in the `user-data` folder beside the exe (the Store version keeps them in its own app folder). There's no server. **Keep that folder private: it holds your logins.** |
+| 📁 **Your data stays with you** | Settings, logins, saved events, chat history and Streamer.bot logs live in the `user-data` folder beside the exe (the Store version keeps them in its own app folder). There's no server. **Keep that folder private: it holds your logins.** |
 | 🔑 **Logins are encrypted** | With Windows' own protection for your Windows user. They never reach the app's window: the Rust side adds them to each request and only sends each one to its own service. |
 | 👀 **Read-only where it should be** | OBS, Streamlabs Desktop and Meld are only read, never controlled. Streamer.bot only runs what you send with `/sb`, and Speaker.bot only says what you send it or turn on. |
 | 🧱 **Chat can't run code** | Messages are plain text, links open only in your browser, and Twitch's panel is isolated from the app. |

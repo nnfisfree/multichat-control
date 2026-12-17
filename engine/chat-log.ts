@@ -9,6 +9,7 @@ const KEEP_STREAMS = 5
 // per-stream cap so the files stay small
 const MAX_PER_STREAM = 5000
 const FLUSH_MS = 3000
+const EXPIRE_EVERY_MS = 24 * 60 * 60 * 1000
 
 type Line =
   | { m: ChatMessage }
@@ -60,6 +61,7 @@ export class ChatLog {
       if (/^stream-\d+$/.test(id)) this.streams.set(id, parse(await core.readFile(name).catch(() => null)))
     }
     this.expireYoutube()
+    setInterval(() => this.expireYoutube(), EXPIRE_EVERY_MS)
     const latest = this.ids().at(-1)
     if (!latest) return
     const msgs = this.messages(this.streams.get(latest)!)
@@ -127,9 +129,14 @@ export class ChatLog {
     }
   }
 
-  /** YouTube chat may be kept for 30 days at most (YouTube API policy). Other platforms are untouched. */
-  private expireYoutube(): void {
+  /** YouTube chat may be kept for 30 days at most (YouTube API policy). Other platforms are untouched. Runs on start, on a new stream and once a day. */
+  expireYoutube(): void {
     const now = Date.now()
+    // a stream that ended a while ago is no longer being written, so it ages like the others
+    if (this.current && now - this.current.last > GAP_MS) {
+      this.flush()
+      this.current = null
+    }
     for (const id of this.ids()) {
       if (id === this.current?.id) continue
       const lines = this.streams.get(id)!

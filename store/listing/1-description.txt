@@ -23,7 +23,8 @@ MODERATION
 • Timeouts, bans, pins, shoutouts, raids, polls and every Twitch chat command from the message box
 
 FOR STREAMERS
-• Streamer.bot actions and Speaker.bot text-to-speech from the message box
+• Run Streamer.bot actions from the message box, and see what is running and what ran, with every variable
+• Speaker.bot text-to-speech for chat and events
 • OBS, Streamlabs Desktop and Meld live status and uptime
 • Many skins, your own fonts, square or rounded corners
 • Your data stays on your PC. Logins go only to the platforms themselves, through their own login pages

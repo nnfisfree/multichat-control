@@ -1,6 +1,6 @@
 import { useState, type JSX, type ReactNode } from 'react'
 import { updateSettings, useStore } from '../lib/store'
-import { Icon } from './Icons'
+import { Icon, StreamerbotMark } from './Icons'
 import type { SettingsFocus } from './Settings'
 
 /**
@@ -20,21 +20,20 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.palette />,
-    title: 'The open tab follows your skin',
-    text: 'The turning rainbow frame is gone. The tab you are on is now simply filled with your skin’s own colour.'
+    icon: <StreamerbotMark />,
+    title: 'See what Streamer.bot is doing',
+    text: 'Its logo next to Saved messages opens the actions running now and the ones that ran, each with its viewer, variables and steps. The dot is green while something runs.',
+    show: { cat: 'connections', target: 'streamerbot-settings' }
   },
   {
-    icon: <Icon.plug />,
-    title: 'A calmer line under the tabs',
-    text: 'One thin, dim line in your platforms’ colours, with a small light passing now and then. A platform that drops still turns its part red.',
-    show: { cat: 'appearance', target: 'window-settings' }
+    icon: <Icon.saved />,
+    title: 'A log of those actions',
+    text: 'Saved on this PC as text files you can read, one per stream, for your last 10 streams. Open logs in the list opens the folder.'
   },
   {
     icon: <Icon.check />,
-    title: 'Thinner window outline',
-    text: 'Windows 11 drew its own grey line around the app’s, so the outline looked twice as thick. Now it’s a single fine line.',
-    fixed: true
+    title: 'YouTube’s official icon',
+    text: 'A little bigger, and a click on it in chat opens the YouTube tab. Saved YouTube chat is now cleaned up every day.'
   }
 ]
 

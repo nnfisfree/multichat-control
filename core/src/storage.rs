@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 fn allowed(name: &str) -> bool {
     static PATTERN: OnceLock<Regex> = OnceLock::new();
     let re = PATTERN.get_or_init(|| {
-        Regex::new(r"^(settings\.json|events\.json|events-removed\.json|bmc-state\.json|fourthwall-state\.json|chat-history/stream-\d+\.jsonl|emote-cache/[A-Za-z0-9_-]{1,80}\.json)$").unwrap()
+        Regex::new(r"^(settings\.json|events\.json|events-removed\.json|bmc-state\.json|fourthwall-state\.json|chat-history/stream-\d+\.jsonl|logs/streamer\.bot-actions-history/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(_live)?\.log|emote-cache/[A-Za-z0-9_-]{1,80}\.json)$").unwrap()
     });
     re.is_match(name)
 }
@@ -68,10 +68,13 @@ pub fn file_remove(name: String) -> Result<(), String> {
     }
 }
 
-/// Lists one of our folders: saved chat history or the emote cache.
+/// Where finished Streamer.bot actions are logged, one file per stream.
+const SB_LOGS: &str = "logs/streamer.bot-actions-history";
+
+/// Lists one of our folders: saved chat history, the emote cache or the Streamer.bot logs.
 #[tauri::command]
 pub fn folder_list(folder: String) -> Result<Vec<String>, String> {
-    if folder != "chat-history" && folder != "emote-cache" {
+    if !["chat-history", "emote-cache", SB_LOGS].contains(&folder.as_str()) {
         return Err(format!("Not an app folder: {folder}"));
     }
     let dir = data_dir().join(&folder);
@@ -93,6 +96,16 @@ pub fn history_clear() -> Result<(), String> {
         fs::remove_dir_all(dir).map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+/// Opens the folder with the Streamer.bot logs in Explorer.
+#[tauri::command]
+pub fn sb_logs_open(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let dir = data_dir().join("logs").join("streamer.bot-actions-history");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dir = fs::canonicalize(&dir).map_err(|e| e.to_string())?.to_string_lossy().into_owned();
+    app.opener().open_path(dir.trim_start_matches(r"\\?\"), None::<&str>).map_err(|e| e.to_string())
 }
 
 // ---- log ----

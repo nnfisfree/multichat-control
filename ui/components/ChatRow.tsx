@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState, type JSX, type MouseEvent } from 'r
 import { firstPreviewLink, plainText, speakable } from '../../shared/parts'
 import { isReloginNotice, reloginDone } from '../../shared/relogin'
 import { READ_ONLY, type ChatMessage, type HeldInfo, type MessagePart } from '../../shared/types'
-import { Icon, PlatformIcon } from './Icons'
+import { Icon, PlatformIcon, PlatformLink } from './Icons'
 import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 import { mentionsStreamer } from '../lib/mentions'
@@ -163,7 +163,7 @@ export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu
       {(m.label || m.firstTime) && <div className="tag">{m.label ?? 'FIRST WORDS'}</div>}
       <div className="line">
         {showTime && <time>{new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>}
-        {showPlatform && <span className={`pf ${m.platform}`}><PlatformIcon platform={m.platform} size={16} /></span>}
+        {showPlatform && <PlatformLink platform={m.platform} size={16} />}
         {(m.author.badges ?? []).map((b, i) => (b.url
           ? <img key={i} className="badge" src={b.url} alt={b.title} title={b.title} />
           : <span key={i} className="badge-text" title={b.title}>{b.title.slice(0, 1)}</span>))}

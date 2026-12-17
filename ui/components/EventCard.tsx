@@ -2,7 +2,7 @@ import { useState, type JSX } from 'react'
 import { eventBadge, isPurchase, shownAmount, standaloneSource, subMonths } from '../../shared/events'
 import { ALERT_SOURCE_LABEL, PLATFORM_LABEL, type ShopItem, type StreamEvent } from '../../shared/types'
 import { BadgeIcon } from './BadgeIcons'
-import { BmcLogo, DollarIcon, FourthwallLogo, PlatformIcon, StreamElementsLogo, StreamlabsLogo } from './Icons'
+import { BmcLogo, DollarIcon, FourthwallLogo, PlatformIcon, PlatformLink, StreamElementsLogo, StreamlabsLogo } from './Icons'
 import { PreviewCard } from './LinkPreview'
 
 /** Short type label. Channel points get a round coin. With `months`, a resub reads "SUB ×14". */
@@ -16,7 +16,7 @@ export function EventBadge({ e, months }: { e: Pick<StreamEvent, 'type' | 'text'
       : e.source === 'streamlabs' ? <StreamlabsLogo size={14} />
       : e.source === 'buymeacoffee' ? <BmcLogo size={14} />
       : e.source === 'fourthwall' ? <FourthwallLogo size={14} />
-      : e.type === 'paid' && e.platform ? <PlatformIcon platform={e.platform} size={13} />
+      : e.type === 'paid' && e.platform ? <PlatformIcon platform={e.platform} size={13} look="badge" />
       : <DollarIcon size={13} />
     // shop purchases (merch from Fourthwall, StreamElements, Streamlabs; BMC shop extras) say MERCH
     const word = isPurchase(e) ? 'MERCH' : 'TIP'
@@ -45,9 +45,10 @@ export function TestTag({ e }: { e: Pick<StreamEvent, 'test'> }): JSX.Element | 
 }
 
 /** Platform icon, or for tips, BMC and Fourthwall, the service's own logo. */
-export function EventIcon({ e, size }: { e: StreamEvent; size: number }): JSX.Element {
+export function EventIcon({ e, size, card, link }: { e: StreamEvent; size: number; card?: boolean; link?: boolean }): JSX.Element {
   const from = standaloneSource(e)
-  if (!from) return <span className={`pf ${e.platform}`}><PlatformIcon platform={e.platform} size={size} /></span>
+  if (!from && link) return <PlatformLink platform={e.platform} size={size} look={card ? 'card' : undefined} />
+  if (!from) return <span className={`pf ${e.platform}`}><PlatformIcon platform={e.platform} size={size} look={card ? 'card' : undefined} /></span>
   const logo = from === 'streamelements' ? <StreamElementsLogo size={size} />
     : from === 'streamlabs' ? <StreamlabsLogo size={size} />
     : from === 'buymeacoffee' ? <BmcLogo size={size} />
@@ -96,7 +97,7 @@ export function EventCard({ e, popup }: { e: StreamEvent; popup?: boolean }): JS
   return (
     <div className={`ev ev-${e.type} on-${e.platform}${standaloneSource(e) ? ` from-${standaloneSource(e)}` : ''}${e.big ? ' ev-big' : ''}${e.type === 'powerup' && /celebration/i.test(e.subject ?? '') ? ' ev-celebration' : ''}`}>
       <div className="ev-top">
-        <EventIcon e={e} size={18} />
+        <EventIcon e={e} size={18} card link={!popup} />
         <span className="ev-title">{e.actor && <b>{e.actor} </b>}{e.text}{e.image && <img className="ev-img" src={e.image} alt="" loading="lazy" draggable={false} />}{e.subject && <b> {e.subject}</b>}</span>
         <SourceTag e={e} />
         <TestTag e={e} />

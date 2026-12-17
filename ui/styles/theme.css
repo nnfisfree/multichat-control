@@ -129,7 +129,6 @@ h2, h3 { margin: 0; }
 .tab.pf-tab { gap: 5px; padding: 5px 8px 6px; }
 .tab.pf-tab > svg { flex: none; }
 .tab.pf-tab.twitch > svg { color: var(--twitch); }
-.tab.pf-tab.youtube > svg { color: var(--youtube); }
 .tab.pf-tab.kick > svg { color: var(--kick); }
 .tab.pf-tab.tiktok > svg { color: var(--tiktok); }
 .tab.pf-tab .tab-label { font-stretch: semi-condensed; letter-spacing: -0.02em; }
@@ -156,7 +155,15 @@ h2, h3 { margin: 0; }
 .line time { color: var(--muted); font-size: 0.75em; font-weight: 400; margin-right: 6px; }
 .pf { display: inline-grid; place-items: center; margin-right: 5px; }
 .pf.twitch { color: var(--twitch); }
-.pf.youtube { color: var(--youtube); }
+/* YouTube's official icon (Icons.tsx): its own colours, no effects, never faded, with at least the
+   width of its triangle kept clear around it (YouTube's branding rules) */
+.yt-icon { flex: none; display: inline-block; width: auto; vertical-align: middle; border-radius: 0; box-shadow: none; filter: none; }
+.yt-icon.on-light, [data-tone='light'] .yt-icon.on-dark { display: none; }
+[data-tone='light'] .yt-icon.on-light { display: inline-block; }
+.pf-link { padding: 0; line-height: 0; }
+.line .pf.youtube { margin-right: 6px; }
+.tab.pf-tab.youtube { gap: 7px; }
+.dock-logo.youtube { gap: 6px; }
 .pf.kick { color: var(--kick); }
 .pf.tiktok { color: var(--tiktok); }
 .badge { height: 1em; width: auto; margin-right: 4px; }
@@ -245,7 +252,6 @@ h2, h3 { margin: 0; }
 .row.sys-twitch > svg { color: var(--twitch); }
 .row.sys-kick > svg { color: var(--kick); }
 .row.sys-tiktok > svg { color: var(--tiktok); }
-.row.sys-youtube > svg { color: var(--youtube); }
 
 /* Event cards in chat */
 .row.kind-event { padding: 3px 10px; }
@@ -405,7 +411,6 @@ select option { background: var(--solid); }
 .pf-toggle { width: 28px; height: 26px; display: grid; place-items: center; color: #7f81a8; border-radius: calc(7px * var(--round)); background: var(--surface); }
 .pf-toggle.on { background: var(--surface-2); }
 .pf-toggle.on.twitch { color: var(--twitch); }
-.pf-toggle.on.youtube { color: var(--youtube); }
 .pf-toggle.on.kick { color: var(--kick); }
 .pf-toggle.on.tiktok { color: var(--tiktok); }
 .event-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
@@ -439,7 +444,8 @@ select option { background: var(--solid); }
 .bmc-connect .hint { margin: 0; font-size: 12.5px; color: var(--muted); }
 /* tips (donations + Super Chats): TIP next to the logo of whatever the money came through */
 .badge-tip { --c: 30, 190, 130; }
-.badge-tip img { flex: none; border-radius: calc(3px * var(--round)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.badge-tip img:not(.yt-icon) { flex: none; border-radius: calc(3px * var(--round)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.badge-tip.from-youtube { gap: 6px; padding: 0 7px 0 6px; }
 .badge-tip svg { flex: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4)); }
 
 /* Animated badge icons (BadgeIcons.tsx). Each one moves briefly, then rests. */
@@ -1089,7 +1095,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .conn-sub .chev { margin-left: auto; }
 .conn-sub .chev svg { width: 11px; height: 11px; }
 .conn-head:disabled { cursor: default; opacity: 1; }
-.conn-icon { flex: none; display: grid; place-items: center; width: 18px; }
+.conn-icon { flex: none; display: grid; place-items: center; width: 20px; }
 .conn-icon svg, .conn-icon .logo-img { width: 15px; height: 15px; }
 .logo-img { flex: none; display: block; object-fit: contain; }
 /* StreamElements' emblem sits on a black square: show it round, like its own avatar */
@@ -1342,7 +1348,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .dock-logo { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .dock-logo svg { display: block; }
 .dock-logo.twitch svg { color: #a970ff; }
-.dock-logo.youtube svg { color: #ff3b3b; }
 .dock-logo.kick svg { color: #53fc18; }
 .dock-logo.tiktok svg { color: #25f4ee; }
 .dock-card { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 360px; max-width: calc(100vw - 24px); padding: 10px 12px 12px; z-index: 45; font-size: 12.5px; animation: dock-card-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -1356,6 +1361,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .dock-channels thead .stat-icon { width: 10px; height: 10px; vertical-align: -1px; margin-right: 2px; }
 .dock-channels tbody th { padding: 5px 4px; font-weight: 600; color: var(--text); text-align: left; }
 .dock-pf { display: flex; align-items: center; gap: 10px; }
+.dock-pf .dock-logo { justify-content: center; min-width: 18px; }
 .dock-channels td { padding: 5px 4px 5px 18px; font-weight: 600; color: var(--text); text-align: right; white-space: nowrap; }
 .dock-channels tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); }
 .dock-none { color: var(--muted); opacity: 0.6; }
@@ -1603,7 +1609,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 /* Note before the YouTube login about Google's "unverified app" warning. Reuses the What's New card. */
 .yt-notice-back { z-index: 90; }
 .yt-notice { width: 560px; overflow-y: auto; }
-.yt-notice header .pf { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: calc(10px * var(--round)); color: #fff; background: #ff0033; box-shadow: 0 0 12px rgba(255, 0, 51, 0.4); }
+.yt-notice header .pf { display: grid; place-items: center; flex: none; margin: 0 4px 0 2px; }
 .yt-lead { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
 .yt-notice .yt-why { overflow: visible; }
 .yt-notice .yt-why li { grid-template-columns: 36px 1fr; align-items: start; }
@@ -1937,7 +1943,9 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .replying.tagging .tag-chip { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
 .replying.tagging span { flex: 1 1 auto; }
 .popover.mentions .pf, .replying.tagging .pf { margin: 0; }
-.targets.overridden .pf-toggle { opacity: 0.35; }
+.targets.overridden .pf-toggle:not(.youtube) { opacity: 0.35; }
+/* YouTube's icon turns grey instead of fading */
+.pf-toggle.youtube:disabled { opacity: 1; }
 
 /* ---------- Twitch Piñata (PinataBanner.tsx). Sizes, colours and timings from twitch.tv ---------- */
 .pinata { position: relative; z-index: 6; flex: none; margin: 8px 10px 4px; transition: padding-bottom 0.3s ease; }
@@ -2047,3 +2055,53 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .saved-editor textarea { min-height: 64px; max-height: 200px; font-family: inherit; }
 .saved-editor-row { display: flex; align-items: center; gap: 6px; }
 .saved-editor-row small { flex: 1; font-size: 12px; color: var(--muted); }
+
+/* Streamer.bot actions: button in the message bar, and its list */
+.sb-btn { position: relative; }
+.sb-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--good); opacity: 0; transition: opacity 0.5s ease 0.5s; }
+/* lights up at once and lingers, or most actions would be over before anyone saw it */
+.sb-dot.on { opacity: 1; transition: none; }
+.popover.sb-actions { position: absolute; left: 12px; bottom: calc(100% + 6px); width: 470px; max-width: calc(100vw - 24px); padding: 10px; outline: 0; }
+.sb-actions header { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 6px; }
+.sb-actions header > svg { color: var(--purple-2); flex: none; }
+.popover.sb-actions h3 { flex: 1; margin: 0; }
+.sb-actions .cmd-search { max-width: none; }
+.sb-list { max-height: min(58vh, 460px); overflow-y: auto; overflow-anchor: none; margin-top: 4px; }
+.sb-sec { margin: 8px 6px 3px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.sb-run { border-radius: calc(8px * var(--round)); }
+.sb-run.open { background: var(--surface); }
+.sb-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto 10px; column-gap: 8px; row-gap: 1px; align-items: center; width: 100%; padding: 7px 8px 7px 6px; text-align: left; border-radius: inherit; }
+.sb-row:hover { background: var(--surface-2); }
+.sb-row b { font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-row time, .sb-row small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sb-row small { grid-column: 2 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-row em { font-style: normal; color: var(--orange); }
+.sb-chev { color: var(--muted); font-size: 18px; line-height: 1; text-align: center; transition: transform 0.15s; }
+.sb-run.open .sb-chev { transform: rotate(90deg); }
+.sb-state { display: grid; place-items: center; width: 14px; height: 14px; color: var(--muted); }
+.sb-state svg { width: 14px; height: 14px; }
+.sb-state.problem { color: var(--bad); font-weight: 800; }
+.sb-state.waiting, .sb-state.running { border: 2px solid var(--muted); border-radius: 50%; }
+.sb-state.running { border-color: var(--surface-2); border-top-color: var(--good); animation: sb-spin 0.9s linear infinite; }
+@keyframes sb-spin { to { transform: rotate(1turn); } }
+.sb-details { padding: 4px 10px 10px 30px; font-size: 13px; user-select: text; cursor: auto; }
+.sb-details h4 { margin: 10px 0 3px; font-size: 13px; font-weight: 700; color: var(--text); }
+.sb-details h4 span { margin-left: 4px; font-weight: 400; color: var(--muted); }
+.sb-note { margin: 2px 0; color: var(--muted); }
+.sb-note.bad, .sb-btns .bad { color: var(--bad); }
+.sb-btns .good { color: var(--good); }
+.sb-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; margin: 0 0 9px; }
+.sb-facts dt { font-size: 12px; color: var(--muted); }
+.sb-facts dd { margin: 0; color: var(--text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sb-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sb-var { display: grid; grid-template-columns: minmax(90px, 36%) minmax(0, 1fr) 22px; gap: 8px; align-items: start; padding: 3px 0; border-top: 1px solid var(--line); }
+.sb-var code { font: 600 12.5px/1.5 Consolas, 'Cascadia Mono', monospace; color: var(--blue-2); overflow-wrap: anywhere; }
+.sb-var > span { max-height: 130px; overflow-y: auto; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.sb-var > span.empty { color: var(--muted); }
+.sb-var button { display: grid; place-items: center; width: 22px; height: 20px; color: var(--muted); opacity: 0; border-radius: calc(5px * var(--round)); }
+.sb-var:hover button, .sb-var button:focus-visible { opacity: 1; }
+.sb-var button:hover { color: var(--text); background: var(--surface-2); }
+.sb-var button svg { width: 13px; height: 13px; }
+.sb-steps { margin: 0; padding-left: 20px; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+@media (max-width: 460px) { .sb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .sb-state.running { animation: none; } .sb-chev { transition: none; } }

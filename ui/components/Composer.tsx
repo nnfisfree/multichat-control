@@ -4,6 +4,7 @@ import { composerPlaceholder, plainText } from '../../shared/parts'
 import { allCommands, COMMAND_GROUPS, findCommand, findSbAction, isSbCommand, isSpCommand, isTwitchCommand, matchCommands, parseSp, SB_PREFIX, type CommandGroup, type CommandInfo } from '../lib/commands'
 import { StatusDock } from './StatusDock'
 import { SavedMessages } from './SavedMessages'
+import { SbActions, SbActionsButton } from './SbActions'
 import { Clock } from './Clock'
 import { SupportIcons } from './SupportPill'
 import { AppLogo, Icon, PlatformIcon, SpeakerbotLogo, StreamerbotLogo } from './Icons'
@@ -33,7 +34,7 @@ function remember(body: string): void {
 
 const NO_MESSAGES: ChatMessage[] = []
 
-export type Pop = 'emotes' | 'actions' | 'rewards' | 'commands' | 'saved' | null
+export type Pop = 'emotes' | 'actions' | 'rewards' | 'commands' | 'saved' | 'sbactions' | null
 
 interface Props {
   tab: Tab
@@ -61,6 +62,8 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
   const statuses = useStore((s) => s.statuses)
   const targets = useStore((s) => s.settings!.sendTargets)
   const sb = useStore((s) => s.streamerbot)
+  // the list goes with its button when Streamer.bot disconnects
+  useEffect(() => { if (pop === 'sbactions' && sb.status !== 'connected') setPop(null) }, [pop, sb.status])
   const sbEnabled = useStore((s) => s.settings!.sbEnabled)
   const sp = useStore((s) => s.speakerbot)
   const spEnabled = useStore((s) => s.settings!.spEnabled)
@@ -391,6 +394,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
         <button className={pop === 'commands' ? 'icon-btn on' : 'icon-btn'} aria-label="Commands" title="Commands" data-pop-toggle onClick={() => setPop(pop === 'commands' ? null : 'commands')}><Icon.slash /></button>
         <button className={pop === 'rewards' ? 'icon-btn on' : 'icon-btn'} aria-label="Twitch rewards and Power-ups" title="Twitch Rewards & Power-ups" data-pop-toggle onClick={() => setPop(pop === 'rewards' ? null : 'rewards')}><Icon.gem /></button>
         <button className={pop === 'saved' ? 'icon-btn on' : 'icon-btn'} aria-label="Saved messages" title="Saved messages" data-pop-toggle onClick={() => setPop(pop === 'saved' ? null : 'saved')}><Icon.saved /></button>
+        {sb.status === 'connected' && <SbActionsButton open={pop === 'sbactions'} onToggle={() => setPop(pop === 'sbactions' ? null : 'sbactions')} />}
         <textarea ref={input} rows={1} aria-label="Message" placeholder={placeholder} value={text}
           onChange={(e) => { browse.current = null; setText(e.target.value); setCaret(e.target.selectionStart); setDismissedAt(null) }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onKeyDown={onKey} />
@@ -401,7 +405,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
               <button key={p} className={targets[p] ? `pf-toggle on ${p}` : `pf-toggle ${p}`} aria-pressed={targets[p]} disabled={!connected(statuses, p)}
                 title={taggedPlatforms.length ? `Tagged message: goes only to ${taggedPlatforms.map((x) => PLATFORM_LABEL[x]).join(' and ')}`
                   : connected(statuses, p) ? `${targets[p] ? 'Sending to' : 'Not sending to'} ${PLATFORM_LABEL[p]}` : `${PLATFORM_LABEL[p]} is not connected`}
-                onClick={() => void updateSettings({ sendTargets: { ...targets, [p]: !targets[p] } })}><PlatformIcon platform={p} size={16} /></button>
+                onClick={() => void updateSettings({ sendTargets: { ...targets, [p]: !targets[p] } })}><PlatformIcon platform={p} size={16} look={targets[p] && connected(statuses, p) && !taggedPlatforms.length ? undefined : 'off'} /></button>
             ))}
           </div>
         )}
@@ -433,7 +437,8 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
           onInsert={(t) => { setPop(null); if (text.trim()) putIn(t); else { browse.current = null; setText(t); requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(t.length, t.length) }) } }}
           onSend={(t) => { setPop(null); void send(t) }} />
       )}
-      {pop !== 'saved' && (full || groups.length > 0) && (
+      {pop === 'sbactions' && <SbActions onClose={() => { setPop(null); input.current?.focus() }} />}
+      {pop !== 'saved' && pop !== 'sbactions' && (full || groups.length > 0) && (
         <div className="popover commands" role="menu" aria-label="Commands">
           <h3>Commands</h3>
           {full && <p className="commands-hint">Type them in the message box, or click one. Twitch and app commands are never posted as chat text, /sb runs a Streamer.bot action, /tts reads text aloud in Speaker.bot, and ! commands are sent to chat for Streamer.bot to pick up.</p>}

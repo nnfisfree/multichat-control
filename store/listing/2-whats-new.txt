@@ -1,5 +1,5 @@
-The open tab follows your skin: the turning rainbow frame is gone, and the tab you're on is filled with your skin's own colour.
+See what Streamer.bot is doing: its logo next to Saved messages opens the actions running now and the ones that ran. Open any of them for its queue, the viewer who started it, every variable and every step, and run it again with one click.
 
-A calmer line under the tabs: one thin, dim line in your platforms' colours, with a small light passing now and then. A platform that drops still turns its part red.
+A log of those actions: saved on your PC as plain text, one file per stream, for your last 10 streams. You can turn it off in Settings, Connections, Streamer.bot.
 
-A finer window outline: Windows 11 drew its own line around the app's, so it looked twice as thick. Now it's a single thin line.
+YouTube's official icon everywhere in the app. Click it in chat to open the YouTube tab. Saved YouTube chat and events are now cleaned up every day.

@@ -2,12 +2,12 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import {
-  ALERT_SOURCES, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState, type SpeakerbotState, type EventType,
+  ALERT_SOURCES, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState, type SbRun, type SpeakerbotState, type EventType,
   type PanelBounds, type Platform, type Settings, type UpdateState, windowCorner
 } from '../shared/types'
 import { ChatLog } from './chat-log'
 import { core, onAuthChanged } from './core'
-import { DEMO_STREAMERBOT, DemoConnector, demoHistory, demoPreview, startDemoObs } from './demo'
+import { DEMO_STREAMERBOT, DemoConnector, demoHistory, demoPreview, demoSbRun, startDemoObs, startDemoSbRuns } from './demo'
 import { loadEvents, loadRemoved, saveEvents, saveRemoved } from './event-log'
 import { Hub } from './hub'
 import { BuyMeACoffee } from './integrations/buymeacoffee'
@@ -24,8 +24,11 @@ import { KickConnector } from './platforms/kick/connector'
 import { TikTokConnector } from './platforms/tiktok/connector'
 import { TwitchConnector } from './platforms/twitch/connector'
 import { YouTubeConnector } from './platforms/youtube/connector'
+import { refreshMarks, withoutYoutube } from './platforms/youtube/marks'
 import { loadStore, store } from './store'
 import { StreamerbotLink } from './streamerbot'
+import { SbRuns } from './streamerbot-runs'
+import { SbLog } from './streamerbot-log'
 import { SpeakerbotLink } from './speakerbot'
 import { speakable } from '../shared/parts'
 
@@ -52,6 +55,7 @@ export async function startEngine(): Promise<void> {
   const settingsListeners = new Set<(s: Settings) => void>()
   const obsListeners = new Set<(s: ObsState) => void>()
   const sbListeners = new Set<(s: StreamerbotState) => void>()
+  const runListeners = new Set<(r: SbRun[]) => void>()
   const spListeners = new Set<(s: SpeakerbotState) => void>()
   const updateListeners = new Set<(s: UpdateState) => void>()
   const panelListeners = new Set<(v: boolean) => void>()
@@ -68,6 +72,8 @@ export async function startEngine(): Promise<void> {
     await chatLog.init()
     hub.record(chatLog)
   }
+  const sbLog = new SbLog(() => store.settings.sbKeepLogs)
+  if (!demo) await sbLog.init()
 
   let twitch: TwitchConnector | null = null
   const connectors = new Map<Platform, Connector>()
@@ -123,6 +129,7 @@ export async function startEngine(): Promise<void> {
   const sendObs = (s: ObsState): void => {
     // going live in the streaming app: YouTube can look for the new broadcast right away
     if (s.stats?.stream.active && !obsState.stats?.stream.active) (connectors.get('youtube') as YouTubeConnector | undefined)?.streamingStarted?.()
+    if (!demo) sbLog.setLive(!!s.stats?.stream.active)
     obsState = s
     tell(obsListeners, s)
   }
@@ -139,10 +146,12 @@ export async function startEngine(): Promise<void> {
   // Streamer.bot actions and commands, kept in sync with whatever is set up there
   let sbState: StreamerbotState = { status: 'off', actions: [], commands: [] }
   const sendSb = (s: StreamerbotState): void => { sbState = s; tell(sbListeners, s) }
-  const sb = new StreamerbotLink(sendSb, (e) => hub.testEvent(e))
+  const sbRuns = new SbRuns((r) => tell(runListeners, r), (r) => { if (!demo) sbLog.add(r) })
+  const sb = new StreamerbotLink(sendSb, sbRuns, (e) => hub.testEvent(e))
   const startSb = (): void => {
     if (!demo) return sb.start()
     sendSb(store.settings.sbEnabled ? DEMO_STREAMERBOT : { status: 'off', actions: [], commands: [] })
+    startDemoSbRuns(sbRuns, store.settings.sbEnabled)
   }
 
   // Speaker.bot text-to-speech: /tts, "Read aloud" on a message, and (if turned on) new chat and events
@@ -196,6 +205,17 @@ export async function startEngine(): Promise<void> {
     return next
   }
 
+  // YouTube's 30-day rule, for an app that stays open for weeks too (chat history has its own timer)
+  if (!demo) {
+    const tidyYoutube = async (): Promise<void> => {
+      hub.expireYoutube()
+      const change = await refreshMarks(store.settings, connectors.get('youtube') as YouTubeConnector)
+      if (change) saveSettings(change(store.settings))
+    }
+    setTimeout(() => void tidyYoutube(), 60_000) // connected by then
+    setInterval(() => void tidyYoutube(), 24 * 60 * 60 * 1000)
+  }
+
   // Flush whatever is pending before quitting. A failing step is skipped; Rust force-closes after
   // a few seconds anyway.
   let quitting: Promise<void> | null = null
@@ -210,7 +230,7 @@ export async function startEngine(): Promise<void> {
     step('buymeacoffee', () => bmc.stop())
     step('fourthwall', () => fourthwall.stop())
     step('obs', () => obs.stop())
-    step('streamerbot', () => sb.stop())
+    step('streamerbot', () => { sb.stop(); sbLog.flush() })
     step('speakerbot', () => sp.stop())
     await Promise.race([hub.stopAll().catch(() => {}), new Promise((r) => setTimeout(r, 1500))])
     await invoke('app_exit')
@@ -253,6 +273,7 @@ export async function startEngine(): Promise<void> {
       update,
       obs: obsState,
       streamerbot: sbState,
+      sbRuns: sbRuns.list(),
       speakerbot: spState,
       panelSignedIn
     }),
@@ -260,6 +281,7 @@ export async function startEngine(): Promise<void> {
     onSettings: on(settingsListeners),
     onObs: on(obsListeners),
     onStreamerbot: on(sbListeners),
+    onSbRuns: on(runListeners),
     onSpeakerbot: on(spListeners),
     onUpdate: on(updateListeners),
     onPanelSignedIn: on(panelListeners),
@@ -276,6 +298,7 @@ export async function startEngine(): Promise<void> {
       if (p === 'youtube' && !demo) {
         hub.forget(p)
         chatLog.forget(p)
+        saveSettings({ ...withoutYoutube(store.settings), youtubeMarksAt: 0 })
       }
     },
     reconnect: (p) => restart(p),
@@ -288,6 +311,7 @@ export async function startEngine(): Promise<void> {
       if (patch.emoteProviders) await hub.refreshEmotes()
       // turning history off wipes the saved log as well
       if (patch.keepChatHistory === false && !demo) chatLog.clear()
+      if (patch.sbKeepLogs === false && !demo) sbLog.clear()
       if (!demo && (before.obsEnabled !== next.obsEnabled || before.obsPort !== next.obsPort || before.streamApp !== next.streamApp || before.slPort !== next.slPort || before.meldPort !== next.meldPort)) obs.start()
       if (before.sbEnabled !== next.sbEnabled || before.sbPort !== next.sbPort) startSb()
       if (before.spEnabled !== next.spEnabled || before.spPort !== next.spPort) startSp()
@@ -380,7 +404,13 @@ export async function startEngine(): Promise<void> {
       run: async (id, input) => {
         if (!demo) return sb.runAction(String(id ?? ''), typeof input === 'string' ? input : undefined)
         const action = DEMO_STREAMERBOT.actions.find((a) => a.id === id)
+        if (action) demoSbRun(sbRuns, action, typeof input === 'string' ? input : undefined)
         return action ? { ok: true, message: `Ran "${action.name}" in Streamer.bot.` } : { ok: false, message: 'That action is no longer in Streamer.bot.' }
+      },
+      clearRuns: async () => sbRuns.clear(),
+      openLogs: async () => {
+        sbLog.flush()
+        await core.openSbLogs()
       }
     },
     speakerbot: {

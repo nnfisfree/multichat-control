@@ -129,6 +129,7 @@ fn main() {
             storage::folder_list,
             storage::history_clear,
             storage::log_line,
+            storage::sb_logs_open,
             secrets::secret_state,
             secrets::secret_save,
             auth::api_request,

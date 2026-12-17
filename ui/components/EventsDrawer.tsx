@@ -170,7 +170,7 @@ export function EventsDrawer({ open, onClose }: { open: boolean; onClose(): void
               <button key={p} className={filter.platforms[p] ? `pf-toggle on ${p}` : `pf-toggle ${p}`} aria-pressed={filter.platforms[p]}
                 title={`${filter.platforms[p] ? 'Showing' : 'Hiding'} ${PLATFORM_LABEL[p]} events`}
                 onClick={() => void updateSettings({ eventFilter: { ...filter, platforms: { ...filter.platforms, [p]: !filter.platforms[p] } } })}>
-                <PlatformIcon platform={p} size={16} />
+                <PlatformIcon platform={p} size={16} look={filter.platforms[p] ? undefined : 'off'} />
               </button>
             ))}
             <TypesMenu hidden={filter.hiddenTypes} onChange={(hiddenTypes) => void updateSettings({ eventFilter: { ...filter, hiddenTypes } })} />

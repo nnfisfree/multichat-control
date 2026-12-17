@@ -1,5 +1,6 @@
 import { parseText, type PreviewTarget } from '../shared/parts'
-import { PLATFORMS, type HistorySession, type ObsState, type ObsStats, type StreamerbotState, type UserEntry, type UserProfile, type UsersInfo } from '../shared/types'
+import { PLATFORMS, type HistorySession, type ObsState, type ObsStats, type SbAction, type StreamerbotState, type UserEntry, type UserProfile, type UsersInfo } from '../shared/types'
+import type { SbRuns } from './streamerbot-runs'
 import type {
   ActionDef, ActionResult, ChannelStats, ChatMessage, CommandOutcome, Emote, EventType, HypeTrain, LinkPreview, ModerationRequest, Platform, StreamEvent
 } from '../shared/types'
@@ -525,4 +526,58 @@ export const DEMO_STREAMERBOT: StreamerbotState = {
     { id: 'demo-c2', name: 'Lurk', group: '', enabled: true, commands: ['!lurk'] },
     { id: 'demo-c3', name: 'Socials', group: '', enabled: true, commands: ['!socials', '!twitter'] }
   ]
+}
+
+// ---- Streamer.bot's actions running in demo mode: same signals, in the same shape, as the real one sends
+const DEMO_QUEUES: Record<string, string> = { Alerts: 'Alerts', Scenes: 'Default', Shoutouts: 'Chat', Sounds: 'Sounds' }
+const DEMO_STEPS: Record<string, string[]> = {
+  Alerts: ["Set argument %message% to 'Time for some water!'", 'OBS Set Source Visibility State (Hydrate, Visible)', 'Delay (2500 ms)', 'OBS Set Source Visibility State (Hydrate, Hidden)'],
+  Scenes: ['OBS Set Current Scene', 'Twitch Message (%message%)'],
+  Shoutouts: ['Add Target Info (%user%)', 'Twitch Send Shoutout', 'Execute Code (Clip Player)'],
+  Sounds: ['Play Sound (airhorn.mp3)', 'Delay (1200 ms)']
+}
+const DEMO_VIEWERS = ['LunaByte', 'mira.gg', 'Pixel Pete', 'snowbyte']
+let demoRunSeq = 0
+let demoRunTimer: ReturnType<typeof setInterval> | null = null
+
+/** `ago` puts a finished run in the past; without it the action runs live. */
+export function demoSbRun(runs: SbRuns, action: SbAction, input?: string, ago = 0): void {
+  const n = ++demoRunSeq
+  const id = `demo-run-${n}`
+  const start = Date.now() - ago
+  const ms = action.group === 'Alerts' ? 3100 : action.group === 'Sounds' ? 1900 : 420 + (n % 5) * 160
+  const waited = n % 4 === 1 ? 1600 : 4
+  const user = DEMO_VIEWERS[n % DEMO_VIEWERS.length]
+  const fromChat = action.group === 'Shoutouts' || action.group === 'Sounds'
+  const iso = (t: number): string => new Date(t).toISOString()
+  const args: Record<string, unknown> = {
+    ...(input ? { rawInput: input, triggeredBy: 'Multichat Control' }
+      : fromChat ? { user, userName: user.toLowerCase(), userId: String(48210000 + n), isSubscribed: n % 2 === 0, command: action.group === 'Sounds' ? '!airhorn' : '!so', triggerName: 'Command Triggered' }
+      : { triggerName: 'Timed Actions' }),
+    eventSource: fromChat ? 'twitch' : 'misc', actionId: action.id, actionName: action.name,
+    queueName: DEMO_QUEUES[action.group] ?? 'Default', runningActionId: id, actionQueuedAt: iso(start - waited)
+  }
+  const steps = DEMO_STEPS[action.group] ?? ['Execute Code']
+  const step = (i: number): void => runs.event('SubAction', { id, parentId: action.id, parentName: action.name, name: steps[i], arguments: args })
+  const end = (): void => runs.event('ActionCompleted', {
+    id, actionId: action.id, name: action.name, duration: ms, startedAt: iso(start), completedAt: iso(start + ms),
+    success: true, excludeFromHistory: false, arguments: action.group === 'Alerts' ? { ...args, message: 'Time for some water!' } : args
+  })
+  runs.event('Action', { id, actionId: action.id, name: action.name, arguments: args })
+  if (ago) {
+    steps.forEach((_, i) => step(i))
+    return end()
+  }
+  steps.forEach((_, i) => setTimeout(() => step(i), (ms / steps.length) * i))
+  setTimeout(end, ms)
+}
+
+export function startDemoSbRuns(runs: SbRuns, on: boolean): void {
+  if (demoRunTimer) clearInterval(demoRunTimer)
+  demoRunTimer = null
+  runs.clear()
+  if (!on) return
+  const list = DEMO_STREAMERBOT.actions
+  for (let i = 12; i > 0; i--) demoSbRun(runs, list[(i * 3) % list.length], undefined, i * 47000)
+  demoRunTimer = setInterval(() => demoSbRun(runs, list[(demoRunSeq * 2) % list.length]), 9000)
 }

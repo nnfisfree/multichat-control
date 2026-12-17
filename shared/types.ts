@@ -486,6 +486,8 @@ export interface Settings {
   /** Streamer.bot actions via its WebSocket server. */
   sbEnabled: boolean
   sbPort: number
+  /** Save finished Streamer.bot actions to the logs folder, one file per stream. */
+  sbKeepLogs: boolean
   /** Speaker.bot text-to-speech via its WebSocket server. */
   spEnabled: boolean
   spPort: number
@@ -507,6 +509,8 @@ export interface Settings {
   ignoredUsers: Record<string, string>
   /** Chatters whose messages stand out in chat, "platform:userId" -> name. */
   highlightedUsers: Record<string, string>
+  /** When the YouTube names in the two lists above were last refreshed from YouTube (its 30-day rule). */
+  youtubeMarksAt: number
   /** Ready-made lines for the chat box (Discord link, schedule, rules…), in the order they're listed and numbered. */
   savedMessages: SavedMessage[]
 }
@@ -590,6 +594,7 @@ export const DEFAULT_SETTINGS: Settings = {
   meldPort: 13376,
   sbEnabled: false,
   sbPort: 8080,
+  sbKeepLogs: true,
   spEnabled: false,
   spPort: 7580,
   spVoice: '',
@@ -602,6 +607,7 @@ export const DEFAULT_SETTINGS: Settings = {
   platformPrefs: {},
   ignoredUsers: {},
   highlightedUsers: {},
+  youtubeMarksAt: 0,
   savedMessages: [],
   // all event types on by default, each one can be turned off in Settings
   chatEvents: { subs: true, gifts: true, cheers: true, raids: true, redemptions: true, powerups: true, follows: true, paid: true, donations: true, hype: true }
@@ -665,6 +671,30 @@ export interface StreamerbotState {
   version?: string
   actions: SbAction[]
   commands: SbCommand[]
+  /** Set when this Streamer.bot can't tell us what its actions are doing. */
+  noRuns?: boolean
+}
+
+export interface SbVariable { name: string; value: string }
+/** One run of a Streamer.bot action. */
+export interface SbRun {
+  id: string
+  actionId: string
+  name: string
+  queue: string
+  /** `waiting` is only known for actions this app started; `lost` = its end was never reported. */
+  status: 'waiting' | 'running' | 'done' | 'lost'
+  queuedAt?: number
+  startedAt?: number
+  endedAt?: number
+  durationMs?: number
+  /** Streamer.bot reported a failure. It doesn't for every error, so its absence proves nothing. */
+  problem?: boolean
+  user?: string
+  trigger?: string
+  input?: string
+  variables: SbVariable[]
+  steps: string[]
 }
 
 export interface SpeakerbotState {
@@ -694,6 +724,7 @@ export interface Bootstrap {
   panelSignedIn: boolean | null
   obs: ObsState
   streamerbot: StreamerbotState
+  sbRuns: SbRun[]
   speakerbot: SpeakerbotState
   demo: boolean
   builtInTwitchId: boolean
@@ -751,11 +782,16 @@ export interface NnfApi {
   onObs(cb: (state: ObsState) => void): () => void
   obs: { setPassword(password: string): Promise<SecretState>; setStreamlabsToken(token: string): Promise<SecretState>; reconnect(): Promise<void> }
   onStreamerbot(cb: (state: StreamerbotState) => void): () => void
+  /** Streamer.bot's running and finished actions, newest first. */
+  onSbRuns(cb: (runs: SbRun[]) => void): () => void
   streamerbot: {
     setPassword(password: string): Promise<SecretState>
     reconnect(): Promise<void>
     /** `input` arrives as rawInput, input0, input1... */
     run(actionId: string, input?: string): Promise<ActionResult>
+    clearRuns(): Promise<void>
+    /** Shows the folder with the saved logs. */
+    openLogs(): Promise<void>
   }
   onSpeakerbot(cb: (state: SpeakerbotState) => void): () => void
   speakerbot: {

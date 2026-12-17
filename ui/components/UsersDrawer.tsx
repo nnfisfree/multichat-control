@@ -114,7 +114,7 @@ export function UsersDrawer({ open, onClose, onUser, onCard }: Props): JSX.Eleme
               <button key={p} className={hidden.has(p) ? `pf-toggle ${p}` : `pf-toggle on ${p}`} aria-pressed={!hidden.has(p)}
                 title={`${hidden.has(p) ? 'Show' : 'Hide'} ${PLATFORM_LABEL[p]}`}
                 onClick={() => setHidden((s) => { const n = new Set(s); if (!n.delete(p)) n.add(p); return n })}>
-                <PlatformIcon platform={p} size={16} />
+                <PlatformIcon platform={p} size={16} look={hidden.has(p) ? 'off' : undefined} />
               </button>
             ))}
             <label className="users-filter">

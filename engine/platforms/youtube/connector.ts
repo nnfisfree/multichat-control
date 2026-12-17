@@ -58,7 +58,7 @@ export class YouTubeConnector implements Connector {
     if (!this.loggedIn) return
     this.loggedIn = false
     await this.stop()
-    this.ctx.status({ status: 'needs-login', detail: 'Your YouTube login expired. If this repeats weekly, publish your Google app (see setup guide).' })
+    this.ctx.status({ status: 'needs-login', detail: 'Your YouTube login expired. Please log in again.' })
   }
 
   async start(): Promise<void> {
@@ -98,6 +98,16 @@ export class YouTubeConnector implements Connector {
       about: s?.description || undefined,
       url: `https://www.youtube.com/channel/${encodeURIComponent(user.id)}`
     }
+  }
+
+  /** Current names of these channels, 1 quota unit per 50. Closed channels are left out. */
+  async names(ids: string[]): Promise<Map<string, { title: string; handle?: string }>> {
+    const out = new Map<string, { title: string; handle?: string }>()
+    for (let i = 0; i < ids.length; i += 50) {
+      const r = await this.api('GET', '/channels', { part: 'snippet', id: ids.slice(i, i + 50).join(','), maxResults: '50' })
+      for (const c of r?.items ?? []) if (c.id && c.snippet?.title) out.set(c.id, { title: c.snippet.title, handle: c.snippet.customUrl })
+    }
+    return out
   }
 
   private broadcastId = ''

@@ -118,6 +118,13 @@ function Main(): JSX.Element {
     return () => window.removeEventListener('nnf:open-settings', open)
   }, [])
 
+  // a platform icon in chat opens that platform's tab (PlatformLink)
+  useEffect(() => {
+    const open = (e: Event): void => { closeSearch(); setTab((e as CustomEvent<Platform>).detail) }
+    window.addEventListener('nnf:open-tab', open)
+    return () => window.removeEventListener('nnf:open-tab', open)
+  }, [closeSearch])
+
   const openEvents = useCallback((open: boolean) => {
     setEvents(open)
     setEventsOpen(open)

@@ -521,9 +521,17 @@ function StreamerbotSettings(): JSX.Element {
   const state = !s.sbEnabled ? 'Off' : sb.status === 'connected' ? `Connected · ${count} action${count === 1 ? '' : 's'}` : sb.status === 'error' ? 'Needs attention' : 'Waiting for Streamer.bot…'
   return (
     <div id="streamerbot-settings">
-      <Row title="Use Streamer.bot" icon={<StreamerbotLogo size={16} />} desc="Run your Streamer.bot actions from the / commands list, or by typing /sb and the action's name. The list follows what you set up in Streamer.bot.">
+      <Row title="Use Streamer.bot" icon={<StreamerbotLogo size={16} />} desc="Run your Streamer.bot actions from the / commands list, or by typing /sb and the action's name. The list follows what you set up in Streamer.bot. The Streamer.bot logo next to Saved messages shows what's running and what already ran.">
         <Toggle label="Use Streamer.bot" on={s.sbEnabled} onChange={(v) => { void updateSettings({ sbEnabled: v }); if (v) setChecking(Date.now()) }} />
       </Row>
+      {s.sbEnabled && (
+        <Row title="Save Streamer.bot Actions" desc="Keeps a log of every action from your last 10 streams on this PC, with its variables and steps, for up to 29 days. Turning it off deletes the logs.">
+          <div className="row-btns">
+            {s.sbKeepLogs && <button className="btn ghost sm" onClick={() => void window.nnf.streamerbot.openLogs()}>Open folder</button>}
+            <Toggle label="Save Streamer.bot actions" on={s.sbKeepLogs} onChange={(v) => void updateSettings({ sbKeepLogs: v })} />
+          </div>
+        </Row>
+      )}
       {s.sbEnabled && (
         <article className="account obs-setup">
           <header>

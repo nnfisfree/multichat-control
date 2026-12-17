@@ -9,8 +9,8 @@ import { DEFAULT_SETTINGS, type Settings } from '../../shared/types'
 /** Left out: which accounts are connected, what's been seen or dismissed here, and the saved chat. */
 const SKIP = new Set<keyof Settings>([
   'tiktokUsername', 'alertService', 'seenVersion', 'setupDismissed', 'obsTipSeen', 'youtubeNoticeSeen',
-  // turning it off deletes the saved chat, so a backup never does that
-  'keepChatHistory'
+  // turning these off deletes what's saved, so a backup never does that
+  'keepChatHistory', 'sbKeepLogs'
 ])
 
 /** Lists of people: a backup's list replaces the one here instead of being mixed in. */

@@ -85,7 +85,7 @@ export function YoutubeNotice(): JSX.Element | null {
         <ul className="yt-why">
           <li>
             <span className="wn-icon" aria-hidden="true"><Icon.shield /></span>
-            <p><b>What the app does with it.</b> Google describes the permission in broad words ("see, edit and delete your YouTube videos…") because chat comes in the same package. The app only reads your channel name, live stream and viewer count, and reads, sends and moderates <b>live chat</b>. It never touches your videos, comments or settings.</p>
+            <p><b>What the app does with it.</b> Google describes the permission in broad words ("see, edit and delete your YouTube videos…") because chat comes in the same package. The app only reads your channel name, subscriber count, live streams and viewer count, looks up a chatter's public profile when you open it, and reads, sends and moderates <b>live chat</b>. It never touches your videos, comments or settings.</p>
           </li>
           <li>
             <span className="wn-icon" aria-hidden="true"><Icon.check /></span>

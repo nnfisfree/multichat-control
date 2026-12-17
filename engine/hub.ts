@@ -165,6 +165,14 @@ export class Hub {
     }, 3000)
   }
 
+  /** Once a day: YouTube events past their 30 days go, even if the app never closes. */
+  expireYoutube(): void {
+    if (!this.events.some((e) => youtubeExpired(e))) return
+    this.events = this.events.filter((e) => !youtubeExpired(e))
+    this.eventIds = new Set(this.events.map((e) => e.id))
+    this.persistSoon()
+  }
+
   record(recorder: Recorder): void {
     this.recorder = recorder
   }

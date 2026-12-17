@@ -66,7 +66,7 @@ export function ActionDeck({ scope, onClose, onRewards }: Props): JSX.Element {
         <div className="filters">
           {PLATFORMS.filter((p) => !READ_ONLY.includes(p)).map((p) => (
             <button key={p} className={p === platform ? `pf-toggle on ${p}` : `pf-toggle ${p}`} aria-pressed={p === platform} title={PLATFORM_LABEL[p]}
-              onClick={() => { setPlatform(p); setActions(null); setForm(null); setPendingConfirm(null); setNote(null) }}><PlatformIcon platform={p} size={16} /></button>
+              onClick={() => { setPlatform(p); setActions(null); setForm(null); setPendingConfirm(null); setNote(null) }}><PlatformIcon platform={p} size={16} look={p === platform ? undefined : 'off'} /></button>
           ))}
         </div>
         <div className="grow" />

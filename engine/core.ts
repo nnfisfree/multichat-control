@@ -56,7 +56,8 @@ export const core = {
   writeFile: (name: string, text: string) => invoke<void>('file_write', { name, text }),
   appendFile: (name: string, text: string) => invoke<void>('file_append', { name, text }),
   removeFile: (name: string) => invoke<void>('file_remove', { name }),
-  listFolder: (folder: 'chat-history' | 'emote-cache') => invoke<string[]>('folder_list', { folder }),
+  listFolder: (folder: 'chat-history' | 'emote-cache' | 'logs/streamer.bot-actions-history') => invoke<string[]>('folder_list', { folder }),
+  openSbLogs: () => invoke<void>('sb_logs_open'),
   clearHistory: () => invoke<void>('history_clear'),
   /** Hidden Twitch page that "Raid Now" clicks Twitch's own button on. Open while a raid counts down. */
   raidPage: (open: boolean, channel?: string) => invoke<void>('raid_page', { openPage: open, channel: channel ?? null }),
