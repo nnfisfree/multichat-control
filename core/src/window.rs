@@ -53,9 +53,11 @@ pub fn corner_radius() -> f32 {
 }
 
 /// Windows 11 rounds every top-level window unless told otherwise, so this is always set.
+/// It also draws its own 1px grey border right outside the app's edge line, which made the outline
+/// look 2px thick, so that one is turned off. (Windows 10 doesn't know these and ignores them.)
 #[cfg(windows)]
 fn apply_corners(w: &WebviewWindow) {
-    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWCP_ROUNDSMALL};
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWCP_ROUNDSMALL};
     if let Ok(h) = w.hwnd() {
         let v: i32 = match CORNERS.load(Ordering::Relaxed) {
             1 => DWMWCP_ROUNDSMALL,
@@ -63,6 +65,8 @@ fn apply_corners(w: &WebviewWindow) {
             _ => DWMWCP_DONOTROUND,
         };
         unsafe { DwmSetWindowAttribute(h.0 as _, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &v as *const i32 as _, 4) };
+        let none: u32 = DWMWA_COLOR_NONE;
+        unsafe { DwmSetWindowAttribute(h.0 as _, DWMWA_BORDER_COLOR as u32, &none as *const u32 as _, 4) };
     }
 }
 

@@ -35,7 +35,7 @@ import { jumpTo, setEventsOpen, updateSettings, useFiltered, useInit, useStore }
 export function App(): JSX.Element {
   useInit()
   const ready = useStore((s) => s.ready)
-  const edgeLight = useStore((s) => s.settings?.edgeLight ?? true)
+  const edgeLight = useStore((s) => s.settings?.edgeLight ?? false)
   // off: the edge stays the plain gradient (theme.css .no-edge-light)
   useEffect(() => { document.documentElement.classList.toggle('no-edge-light', !edgeLight) }, [edgeLight])
   // Settings > Window > Rounded Corners: scales every corner in theme.css (--round) and matches the

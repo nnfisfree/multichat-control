@@ -20,25 +20,21 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.saved />,
-    title: 'Saved messages',
-    text: 'Keep the messages you send all the time, like your Discord link or rules, behind the new speech bubble button next to the message box. Click one to put it in the box, or hold Shift to send it right away. Drag them into any order.'
+    icon: <Icon.palette />,
+    title: 'The open tab follows your skin',
+    text: 'The turning rainbow frame is gone. The tab you are on is now simply filled with your skin’s own colour.'
   },
   {
-    icon: <Icon.timer />,
-    title: 'A tidier bottom row',
-    text: 'Your stream status is on the left, the clock and the support buttons on the right, all in one bar. The old menu button is gone: everything in it already had its own button.'
+    icon: <Icon.plug />,
+    title: 'A calmer line under the tabs',
+    text: 'One thin, dim line in your platforms’ colours, with a small light passing now and then. A platform that drops still turns its part red.',
+    show: { cat: 'appearance', target: 'window-settings' }
   },
   {
-    icon: <Icon.reply />,
-    title: 'YouTube replies reach the right person',
-    text: 'Replying to a YouTube message now starts with their @name, so YouTube highlights it for them.',
+    icon: <Icon.check />,
+    title: 'Thinner window outline',
+    text: 'Windows 11 drew its own grey line around the app’s, so the outline looked twice as thick. Now it’s a single fine line.',
     fixed: true
-  },
-  {
-    icon: <Icon.shield />,
-    title: 'Logging out of YouTube cleans up',
-    text: 'Log out of YouTube and the YouTube chat and events saved on your PC are deleted right away. The viewer number at the top also keeps YouTube’s count apart from the other platforms’.'
   }
 ]
 

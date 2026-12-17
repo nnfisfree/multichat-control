@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type JSX } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react'
 import { PLATFORMS, PLATFORM_LABEL, type ConnectionState, type Platform } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
 import { connected, useStore } from '../lib/store'
@@ -32,45 +32,6 @@ interface Props {
   onSettings(): void
   searchOpen: boolean
   onSearch(): void
-}
-
-/** Colours running round the selected tab's frame: the platform's own, or every connected one on All. */
-const FRAME_COLOR: Record<Platform, string> = { twitch: 'var(--twitch)', youtube: 'var(--youtube)', kick: 'var(--kick)', tiktok: 'var(--tiktok)' }
-
-/**
- * Hyprland-style frame round the selected tab: a rounded border whose gradient keeps circling,
- * gliding over (with a little overshoot) when another tab is picked.
- */
-function TabFrame({ tab, shown, nav }: { tab: Tab; shown: Platform[]; nav: React.RefObject<HTMLElement | null> }): JSX.Element | null {
-  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
-  const first = useRef(true)
-  useLayoutEffect(() => {
-    const el = nav.current
-    if (!el) return
-    const measure = (): void => {
-      const b = el.querySelector<HTMLElement>(`[data-tab="${tab}"]`)
-      setBox(b ? { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight } : null)
-    }
-    measure()
-    // labels hide on narrow windows and fonts load late: follow the tab's size (on the next frame,
-    // so the observer never re-enters its own loop)
-    let raf = 0
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure) })
-    ro.observe(el)
-    el.querySelectorAll('.tab').forEach((t) => ro.observe(t))
-    return () => { ro.disconnect(); cancelAnimationFrame(raf) }
-  }, [tab, shown.join()])
-  useEffect(() => { if (box) first.current = false }, [box])
-  if (!box) return null
-  const colors = tab === 'all' ? (shown.length ? shown.map((p) => FRAME_COLOR[p]) : ['var(--blue)']) : [FRAME_COLOR[tab]]
-  // the colours go round twice with a white glint between, so the loop has no seam
-  const ring = [...colors, '#fff', ...colors, '#fff']
-  const stops = [...ring, ring[0]].map((c, i, all) => `${c} ${(i / (all.length - 1)) * 100}%`).join(', ')
-  const style = {
-    transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h,
-    '--frame-stops': stops, '--frame-tint': colors[0]
-  } as CSSProperties
-  return <span className={first.current ? 'tab-frame' : 'tab-frame moves'} style={style} aria-hidden="true"><span key={tab} className="tab-frame-pop" /></span>
 }
 
 /**
@@ -131,7 +92,6 @@ export function Tabs({ tab, eventsOpen, usersOpen, onUsers, onTab, onEvents, onS
   const fit = useFit(nav, [shown.join(), unread > 0])
   return (
     <nav className={`tabs fit-${fit}`} role="tablist" ref={nav}>
-      <TabFrame tab={tab} shown={shown} nav={nav} />
       <button data-tab="all" role="tab" aria-selected={tab === 'all' && !eventsOpen} className={tab === 'all' ? 'tab active' : 'tab'} aria-label="All" onClick={() => onTab('all')}>
         <Icon.all /> <span className="tab-label">All</span>
       </button>

@@ -27,7 +27,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Window Opacity', desc: 'See through the whole window', cat: 'appearance', target: 'window-settings', words: 'transparent transparency' },
   { title: 'Rounded Corners', desc: 'How round the corners of the window and the app are', cat: 'appearance', target: 'window-settings', words: 'round radius square corner shape border' },
   { title: 'Wobbly Window', desc: 'The window bends like jelly while you drag it', cat: 'appearance', target: 'window-settings', words: 'wobble intensity jelly' },
-  { title: 'Glowing Line Under the Tabs', desc: 'The connection line under the tabs keeps glowing', cat: 'appearance', target: 'window-settings', words: 'glow comet animated connection line status' },
+  { title: 'Line Under the Tabs', desc: 'The thin connection line under the tabs stays visible', cat: 'appearance', target: 'window-settings', words: 'glow comet animated connection line status' },
   { title: 'Light Around the Window', desc: 'A small light travels around the window border', cat: 'appearance', target: 'window-settings', words: 'edge border comet glow animated animation frame' },
   { title: 'Fonts and Text Size', desc: 'Interface font, chat font and chat text size', cat: 'appearance', target: 'text-settings', words: 'font size scale bigger smaller' },
 

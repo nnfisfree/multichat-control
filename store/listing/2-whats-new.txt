@@ -1,5 +1,5 @@
-Saved messages: keep the messages you send all the time one click away, in any order you like. Click one to put it in the box, or hold Shift to send it at once.
+The open tab follows your skin: the turning rainbow frame is gone, and the tab you're on is filled with your skin's own colour.
 
-A tidier bottom row: stream status on the left, the clock on the right.
+A calmer line under the tabs: one thin, dim line in your platforms' colours, with a small light passing now and then. A platform that drops still turns its part red.
 
-YouTube: replies now start with the person's @name so they see them highlighted, YouTube's viewers are counted on their own, and logging out deletes the YouTube chat and events saved on your PC.
+A finer window outline: Windows 11 drew its own line around the app's, so it looked twice as thick. Now it's a single thin line.

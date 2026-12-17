@@ -20,6 +20,9 @@ export const store = {
 /** Settings keys of the removed own-developer-app option, and the login each one was for. */
 const OWN_APP_KEYS = [['twitchClientId', 'twitch'], ['youtubeClientId', 'youtube'], ['kickClientId', 'kick']] as const
 
+/** How the window looked by default until 0.8.3: solid, with a light circling its edge. */
+const OLD_WINDOW = { windowOpacity: 1, edgeLight: true }
+
 export async function loadStore(): Promise<void> {
   try {
     const text = await core.readFile('settings.json')
@@ -27,7 +30,7 @@ export async function loadStore(): Promise<void> {
       // The file only appears once a setting changes. Saved events without it mean someone from before
       // 0.7.0 who never changed anything: they've been looking at Catppuccin (the default from 0.5.0
       // to 0.6.5), so they keep it. Writing the file now settles this once, either way.
-      if (await core.readFile('events.json').catch(() => null)) store.settings = { ...DEFAULT_SETTINGS, theme: 'catppuccin' }
+      if (await core.readFile('events.json').catch(() => null)) store.settings = { ...DEFAULT_SETTINGS, theme: 'catppuccin', ...OLD_WINDOW }
       store.saveSettings({})
       return
     }
@@ -38,6 +41,8 @@ export async function loadStore(): Promise<void> {
     // Sweet became the default in 0.3.2. A settings file from before skins existed has no theme,
     // and that person has been looking at POS Club all along, so keep it for them.
     if (!('theme' in saved)) saved.theme = 'pos'
+    // Same for the window look from before 0.8.4, when these two weren't saved yet.
+    for (const [key, old] of Object.entries(OLD_WINDOW)) if (!(key in saved)) saved[key] = old
     // TikTok arrived in 0.4. These two are nested, so the shallow merge below wouldn't add it.
     if (saved.sendTargets && typeof saved.sendTargets === 'object' && !('tiktok' in saved.sendTargets)) saved.sendTargets.tiktok = false
     const filter = saved.eventFilter?.platforms

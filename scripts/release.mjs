@@ -11,8 +11,9 @@
 // Three assets get published: Multichat-Control-<v>-portable.exe, the whole app in one file, its
 // .sig, the release-key signature the in-app updater insists on (see scripts/update-key.mjs), and
 // SHA256SUMS.txt, the exe's SHA-256 for people who want to check their download by hand. The same
-// checksum and how to check it are added to the end of the release notes. New users download the
-// exe and the in-app updater installs it.
+// checksum and how to check it are added to the end of the release notes. New users are sent to
+// the Microsoft Store version, because Windows warns about the unsigned exe.
+// The exe has to stay in every release: the in-app updater of portable copies installs it.
 import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import { createHash, createPrivateKey, sign } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -36,7 +37,16 @@ const version = pkg.version
 const tag = `v${version}`
 const out = join(root, 'release')
 const EXE = 'Multichat-Control.exe'
+// Opens the app's page in the Microsoft Store (the page is in the nnf-website project)
+const GET_PAGE = 'https://multichat.nonamefound.lol/get'
 const files = { exe: `Multichat-Control-${version}-portable.exe`, sig: `Multichat-Control-${version}-portable.exe.sig`, sums: 'SHA256SUMS.txt' }
+
+// Shown on the release page instead of the file names. The updater goes by the real names.
+const labels = {
+  exe: 'Portable exe, for updates and portable copies (new here? use the download link above)',
+  sig: 'Signature of the portable exe, for the in-app updater',
+  sums: 'Checksum of the portable exe'
+}
 
 const step = (text) => console.log(`\n▸ ${text}`)
 const stop = (text) => {
@@ -159,8 +169,16 @@ if (dry) {
 
 // 4. Publish. The updaters only install assets that have GitHub's SHA-256 checksum.
 step(`Publishing ${tag}${pre ? ' as a test version' : ''}`)
+const downloadNotes = [
+  `## [⬇ Download for Windows](${GET_PAGE})`,
+  '',
+  'Opens MultichatControl in the Microsoft Store, signed by Microsoft. Click **Get** or **Install**, and the Store keeps it up to date. A new version can reach the Store a little later than this page.',
+  '', ''
+].join('\n')
 const verifyNotes = [
-  '### Verify your download',
+  '### Portable exe',
+  '',
+  "Only for people who want a copy that runs without installing. It isn't code-signed, so Windows may warn the first time you open it.",
   '',
   `SHA-256 of \`${files.exe}\`:`,
   '',
@@ -178,12 +196,12 @@ const verifyNotes = [
 ].join('\n')
 const made = await api('POST', '/releases', {
   tag_name: tag, target_commitish: git('rev-parse', 'HEAD'), name: `MultichatControl ${version}`,
-  body: `${readFileSync(notesFile, 'utf8').trimEnd()}\n\n${verifyNotes}`, prerelease: pre, draft: false
+  body: `${downloadNotes}${readFileSync(notesFile, 'utf8').trimEnd()}\n\n${verifyNotes}`, prerelease: pre, draft: false
 })
 if (made.status !== 201) stop(`GitHub refused the release: ${made.json?.message}`)
-for (const f of Object.values(files)) {
+for (const [kind, f] of Object.entries(files)) {
   const data = readFileSync(join(out, f))
-  const r = await send(`https://uploads.github.com/repos/${repo}/releases/${made.json.id}/assets?name=${encodeURIComponent(f)}`, {
+  const r = await send(`https://uploads.github.com/repos/${repo}/releases/${made.json.id}/assets?name=${encodeURIComponent(f)}&label=${encodeURIComponent(labels[kind])}`, {
     method: 'POST', headers: { ...headers, 'Content-Type': 'application/octet-stream', 'Content-Length': String(data.length) }, body: data
   })
   const asset = await r.json()

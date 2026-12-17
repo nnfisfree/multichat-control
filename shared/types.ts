@@ -438,7 +438,7 @@ export interface Settings {
   windowOpacity: number
   /** KDE-style wobbly window while dragging by the title bar. */
   windowWobble: boolean
-  /** The connection line under the tabs keeps a calm glow and a slow comet once everything is up. */
+  /** The thin connection line under the tabs stays, with a small passing light, once everything is up. */
   connectionLine: boolean
   /** A small light slowly circles the window's 1px edge. */
   edgeLight: boolean
@@ -557,10 +557,11 @@ export const DEFAULT_SETTINGS: Settings = {
   fontScale: 1,
   showTimestamps: false,
   setupDismissed: false,
-  windowOpacity: 1,
+  // a touch see-through and no light circling the edge, since 0.8.4; engine/store.ts keeps the old look for anyone upgrading
+  windowOpacity: 0.95,
   windowWobble: false,
   connectionLine: true,
-  edgeLight: true,
+  edgeLight: false,
   skinEffects: true,
   wobbleIntensity: 50,
   cornerRounding: 0,

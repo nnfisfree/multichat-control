@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react'
 import { ALERT_SOURCE_LABEL, PLATFORMS, type AlertSource, PLATFORM_LABEL, type ConnectionState, type IntegrationState, STREAM_APPS } from '../../shared/types'
 import { BmcLogo, FourthwallLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
 import { useStore } from '../lib/store'
@@ -153,18 +153,17 @@ const counts = (list: Service[]): { tracked: number; up: number; pending: number
 }
 
 /** Thin progress bar while services connect, then a summary that fades out. */
-/** Colour of each service's segment in the glow line: the platform's or service's own colour. */
+/** Colour of each service's segment in the line: the platform's or service's own colour. */
 const LINE_COLOR: Record<string, string> = {
   twitch: 'var(--twitch)', panel: 'var(--twitch)', youtube: 'var(--youtube)', kick: 'var(--kick)', tiktok: 'var(--tiktok)',
   buymeacoffee: '#ffdd00', fourthwall: '#f2f2f2', streamlabs: '#80f5d2', streamelements: '#3b82f6', obs: 'var(--blue)', streamerbot: 'var(--purple)', speakerbot: '#00dcff'
 }
 
 /**
- * Comet line along the bottom of the tab bar: one gradient blending the colours of the services in
- * use, each lit once it's up. The comet itself wears the colours of the connected chat platforms.
- * - connecting: a comet sweeps back and forth, and a burst of light goes off where a service connects
- * - all up: one flash, then a calm glow with a slow comet every ~10 s (or it fades away, if the
- *   user turned the animated line off)
+ * Thin, dim line along the bottom of the tab bar: one gradient blending the colours of the services
+ * in use, each lit once it's up.
+ * - connecting: a small faint comet goes back and forth
+ * - all up: the comet passes every ~10 s (or the line fades away, if the user turned it off)
  * - a service fails: its stretch of the line pulses red until it's back (shown either way)
  * The Connections button next to it has the details in words.
  */
@@ -199,22 +198,11 @@ export function ConnectBar(): JSX.Element | null {
   const stops = list.map((s) => `${s.state === 'up' ? s.color : s.state === 'bad' ? 'var(--bad)' : `color-mix(in srgb, ${s.color} 22%, transparent)`} ${s.at}%`)
   const gradient = `linear-gradient(90deg, ${stops.length === 1 ? `${stops[0]}, ${stops[0]}` : stops.join(', ')})`
   const comet = phase === 'progress' ? 'cl-comet' : animated && phase === 'calm' ? 'cl-comet idle' : null
-  // the comet's tail carries the colours of the connected chat platforms, fading into a white head
-  const lit = list.filter((s) => s.state === 'up' && (PLATFORMS as string[]).includes(s.key)).map((s) => s.color)
-  const tail = lit.map((c, i) => `color-mix(in srgb, ${c} ${lit.length === 1 ? 90 : 75 + (i * 15) / (lit.length - 1)}%, transparent) ${20 + (i + 1) * (62 / lit.length)}%`)
-  const cometStyle = lit.length ? {
-    '--comet': `linear-gradient(90deg, transparent, ${tail.join(', ')}, #fff 97%, transparent)`,
-    '--comet-glow': `color-mix(in srgb, ${lit[lit.length - 1]} 70%, transparent)`
-  } as CSSProperties : undefined
   return (
-    <div className={`connect-line ${phase}${allUp ? ' good' : ''}${animated ? '' : ' still'}`} role="status" aria-live="polite" aria-label={label} title={label}>
+    <div className={`connect-line ${phase}${animated ? '' : ' still'}`} role="status" aria-live="polite" aria-label={label} title={label}>
       <span className="cl-base" style={{ background: gradient }} />
-      <span className="cl-glow" style={{ background: gradient }} />
       {failing.map((s) => <span key={`alarm-${s.key}`} className="cl-alarm" style={{ left: `${s.from}%`, width: `${s.width}%` }} />)}
-      {comet && <span className={comet} style={cometStyle} />}
-      {list.filter((s) => s.state === 'up').map((s) => (
-        <span key={s.key} className="cl-burst" style={{ left: `${s.at}%`, '--seg': s.color } as CSSProperties} />
-      ))}
+      {comet && <span className={comet} />}
     </div>
   )
 }

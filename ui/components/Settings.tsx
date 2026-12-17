@@ -1133,11 +1133,11 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                         </div>
                       </Row>
                     )}
-                    <Row title="Glowing Line Under the Tabs" desc="The thin line under the tabs shows your connections in each platform's colour. On: once everything is connected it keeps glowing, and a soft light runs along it now and then. Off: it fades away after connecting. If a platform drops, its part of the line always turns red.">
-                      <Toggle label="Glowing line under the tabs" on={s.connectionLine} onChange={(v) => void updateSettings({ connectionLine: v })} />
+                    <Row title="Line Under the Tabs" desc="The thin line under the tabs shows your connections in each platform's colour. On: it stays once everything is connected, and a small light runs along it now and then. Off: it fades away after connecting. If a platform drops, its part of the line always turns red.">
+                      <Toggle label="Line under the tabs" on={s.connectionLine} onChange={(v) => void updateSettings({ connectionLine: v })} />
                     </Row>
                     <Row title="Light Around the Window" desc="A small light slowly travels around the window's border. Off: the border stays a still colour line.">
-                      <Toggle label="Light around the window" on={s.edgeLight ?? true} onChange={(v) => void updateSettings({ edgeLight: v })} />
+                      <Toggle label="Light around the window" on={s.edgeLight ?? false} onChange={(v) => void updateSettings({ edgeLight: v })} />
                     </Row>
                   </Section>
                   <Section id="text-settings" title="Text" desc="Fonts and sizes">

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.4
+
+**Changed**
+
+- **The open tab follows your skin.** The turning, glowing rainbow frame around the open tab is gone. The tab is now filled with your skin's main colour, with no outline and no movement.
+- **A calmer line under the tabs.** It's now one dim, 1-pixel line in your platforms' colours, without the glow and the flashes. A short, faint light still passes about every 10 seconds, and goes back and forth while the app connects. If a platform drops, its part still turns red. The switch is called **Line Under the Tabs** now (Settings > Appearance > Window).
+- **New installs start a little see-through and calmer.** Window Opacity starts at 95% and Light Around the Window starts off. Nothing changes if you already use the app, and both are in Settings > Appearance > Window.
+- **The Microsoft Store is the main download.** Download links now open the app in the Microsoft Store, where Windows shows no warning. The portable exe stays on every release page and keeps updating itself.
+
+**Fixed**
+
+- **The window outline is one pixel again.** Windows 11 draws its own grey line around every window, right next to the app's, so the outline looked twice as thick. The Windows one is now off.
+
 ## 0.8.3
 
 **New**

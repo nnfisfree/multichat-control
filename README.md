@@ -4,7 +4,7 @@
 
 <br />
 
-[![Download](https://img.shields.io/github/v/release/nnfisfree/multichat-control?label=Download&style=for-the-badge&color=34e39f&cacheSeconds=1836&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDJoMTNsNSA1djEzYTIgMiAwIDAgMS0yIDJINGEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMnptMiAydjZoMTFWNEg2em04IDFoMnY0aC0yVjV6TTYgMTR2NmgxMnYtNkg2eiIvPjwvc3ZnPg%3D%3D)](https://github.com/nnfisfree/multichat-control/releases/latest)
+[![Download](https://img.shields.io/github/v/release/nnfisfree/multichat-control?label=Download&style=for-the-badge&color=34e39f&cacheSeconds=1836&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDJoMTNsNSA1djEzYTIgMiAwIDAgMS0yIDJINGEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMnptMiAydjZoMTFWNEg2em04IDFoMnY0aC0yVjV6TTYgMTR2NmgxMnYtNkg2eiIvPjwvc3ZnPg%3D%3D)](https://multichat.nonamefound.lol/get)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-5b35f0?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0yIDQuNWw4LjUtMS4ydjguMkgyem05LjUwMC0xLjMwMEwyMiAxLjgwMHY5LjcwMEgxMS41MDB6TTIgMTIuNTAwaDguNTAwdjguMjAwTDIgMTkuNTAwem05LjUwMCAwSDIydjkuNzAwbC0xMC41MDAtMS40MDB6Ii8%2BPC9zdmc%2B)
 ![Size](https://img.shields.io/badge/Size-9%20MB-a838e0?style=for-the-badge)
 [![License](https://img.shields.io/badge/License-MIT-27a9e8?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik01IDJoMTNhMiAyIDAgMCAxIDIgMnYxNEg2LjVhMS41MDAgMS41MDAgMCAwIDAgMCAzSDIwdjFINi41MDBBMi41MDAgMi41MDAgMCAwIDEgNCAxOS41MDBWM2ExIDEgMCAwIDEgMS0xem0zIDR2Mmg4VjZIOHoiLz48L3N2Zz4%3D)](LICENSE)
@@ -20,7 +20,7 @@
 
 **Read and write Twitch, YouTube and Kick chat together, read TikTok LIVE right next to them,<br />see every event as it happens, and run your channel in one click.**
 
-Install it from the Microsoft Store, or grab one small portable file. It stays up to date by itself.
+Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 <a href="https://apps.microsoft.com/detail/9P44D18BMHPX?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft" /></a>
 
@@ -28,7 +28,7 @@ Install it from the Microsoft Store, or grab one small portable file. It stays u
 
 <br />
 
-**[Download](https://github.com/nnfisfree/multichat-control/releases/latest)** &nbsp;·&nbsp;
+**[Download](https://multichat.nonamefound.lol/get)** &nbsp;·&nbsp;
 **[Features](#-features)** &nbsp;·&nbsp;
 **[Screenshots](#-screenshots)** &nbsp;·&nbsp;
 **[Get started](#-get-started)** &nbsp;·&nbsp;
@@ -38,7 +38,7 @@ Install it from the Microsoft Store, or grab one small portable file. It stays u
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin with its square look, a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a Kick follow, gifted YouTube memberships, a TikTok gift and a Buy Me a Coffee tip as cards between the messages, a spam warning with Delete and Ban, and under the message box one bar with the stream status (OBS live timer and the connected platforms) on the left and the braille clock on the right" />
+<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin, with a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a YouTube Super Chat, a Twitch raid and a Kick follow as cards between the messages, a spam warning with Delete and Ban, and under the message box one bar with the stream status (OBS live timer and the connected platforms) on the left and the braille clock on the right" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -47,14 +47,12 @@ Install it from the Microsoft Store, or grab one small portable file. It stays u
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.8.3
-> **💬 Saved messages.** Keep your Discord link, your rules or a thank-you one click away: put one in the box, or hold Shift to send it at once. Press 1 to 9 for the first nine, and drag them into any order.
+> ### 🎉 New in 0.8.4
+> **🎨 The open tab follows your skin.** No more turning rainbow frame: the tab you're on is filled with your skin's own colour.
 >
-> **🛍️ On the Microsoft Store.** [Install it from the Store](https://apps.microsoft.com/detail/9P44D18BMHPX?mode=direct): signed by Microsoft, no Windows warning, always up to date.
+> **✨ A calmer look.** One thin, dim line under the tabs instead of a glowing one, and a finer outline around the window.
 >
-> **🧹 A tidier bottom row.** Stream status on the left, the clock on the right, all in one bar.
->
-> <img src="docs/media/saved.webp" width="100%" alt="MultichatControl's Saved messages window open above the message box: a search box and six numbered messages (Discord, Schedule, Rules, Setup, Thank you and Lurk), with buttons to add a new one or save what's in the box" />
+> **🛍️ One-click download.** [Download](https://multichat.nonamefound.lol/get) now opens the app right in the Microsoft Store: signed by Microsoft, no Windows warning, always up to date.
 
 ## 🚀 Features
 
@@ -145,8 +143,8 @@ Install it from the Microsoft Store, or grab one small portable file. It stays u
 - **19 skins**, dark and light, A to Z with a big live preview: Tokyo Moonlight (the default, with a moon and drifting clouds), Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Frosty Christmas Night, Gruvbox Material, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Frosty Christmas, Nord Light, Tokyo Night Day
 - **Animated skins**: **Frosty Christmas** and **Frosty Christmas Night** (falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then) and **Tokyo Moonlight** (Tokyo Night Day's colours on a black-to-Twitch-purple sky, with a glowing moon, drifting clouds and twinkling stars). One switch keeps them still
 - **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour
-- **A glowing frame** around the open tab, its colours circling round, gliding over when you switch
-- **A comet line** under the tabs in your platforms' colours, that turns red if one drops
+- **The open tab** is filled with your skin's own colour
+- **A thin line** under the tabs in your platforms' colours, that turns red if one drops
 - **Square or rounded corners**: square by default, or slide **Rounded Corners** to round the window and everything in it, as much as you like
 - **Wobbly window**, inspired by KDE Plasma: it bends like jelly while you drag it
 - **Remembers its size and place**, monitor included, and its edges are easy to grab to resize it
@@ -175,17 +173,17 @@ Install it from the Microsoft Store, or grab one small portable file. It stays u
 <td align="center" colspan="2"><img src="docs/media/pinata.webp" width="800" alt="A Twitch Piñata swinging at the top of chat while subs, Bits and gift bombs hit it, cracking from teal to yellow to orange, then bursting and showing who landed the final swing, how many swung together and the emote that fell out" /><br /><b>Twitch Piñatas swing right on top of chat, just like on Twitch</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for 50 gifted subs, then a shower of Bits for a 500 Bits cheer, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
+<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for 50 gifted subs, then a shower of banknotes for a tip, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a Twitch test redemption, a Twitch gift bomb of 50 subs, Kick follows, YouTube Super Chats, a Twitch sub and TikTok Galaxy gifts" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a Kick resub, a Twitch channel point redemption, three new YouTube members folded into one and a TikTok follow" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Kick message shows Reply, Copy and a more-actions button; its menu offers View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a tip, a Kick follow, a YouTube Super Chat and a TikTok subscription" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: TikTok and Kick follows, a tip, a YouTube Super Chat, Kick gift subs, a Twitch cheer and an On-Screen Celebration, each with its platform and time, and the supporters' messages" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a new YouTube member, a channel point redemption and Kick gift subs" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: Kick gift subs and a follow, a Twitch redemption, cheer and raid, new YouTube members, a Super Chat and TikTok shares, each with its platform and time, and the supporters' messages" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for swearing with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, a Kick redemption and gifted YouTube memberships" /><br /><b>Held messages, suspicious users and spam bots</b></td>
+<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for swearing with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, a YouTube Super Chat, Kick gift subs and a TikTok gift" /><br /><b>Held messages, suspicious users and spam bots</b></td>
 <td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
@@ -200,15 +198,23 @@ Install it from the Microsoft Store, or grab one small portable file. It stays u
 <td width="33%" valign="top">
 
 ### 1️⃣ Download
-Easiest: **[get it from the Microsoft Store](https://apps.microsoft.com/detail/9P44D18BMHPX?mode=direct)**. It installs like any other app and the Store keeps it up to date.
+**[Get it from the Microsoft Store](https://multichat.nonamefound.lol/get)**. The link opens the Store on your PC: click **Get** or **Install**. The Store then keeps the app up to date.
 
-Or grab the portable **`Multichat-Control-x.y.z-portable.exe`** from **[Releases](https://github.com/nnfisfree/multichat-control/releases/latest)** and put it in its own folder: it keeps its data in a `user-data` folder next to itself. Each release lists the exe's **SHA-256 checksum** (and a `SHA256SUMS.txt`), so you can check your copy is exactly the one published.
+<details>
+<summary>Need a portable copy instead?</summary>
+<br />
+
+Take **`Multichat-Control-x.y.z-portable.exe`** from **[Releases](https://github.com/nnfisfree/multichat-control/releases/latest)** and put it in its own folder: it keeps its data in a `user-data` folder next to itself. Each release lists the exe's **SHA-256 checksum** (and a `SHA256SUMS.txt`), so you can check your copy is exactly the one published.
+
+This exe isn't code-signed, so Windows SmartScreen may warn on its first run: choose **More info**, then **Run anyway**. Its future versions arrive through the app's own update banner.
+
+</details>
 
 </td>
 <td width="33%" valign="top">
 
 ### 2️⃣ Run
-The Store version just starts. The portable exe isn't code-signed, so Windows SmartScreen may warn on its first run: choose **More info**, then **Run anyway**. Its future versions arrive through the app's own update banner.
+Open **MultichatControl** from the Start menu. New versions arrive through the Microsoft Store.
 
 </td>
 <td width="33%" valign="top">
