@@ -105,6 +105,11 @@ h2, h3 { margin: 0; }
 .win-btn.max:hover { box-shadow: 0 0 8px color-mix(in srgb, var(--win-max) 70%, transparent); }
 .win-btn.close { background: var(--win-close); }
 .win-btn.close:hover { box-shadow: 0 0 8px color-mix(in srgb, var(--win-close) 70%, transparent); }
+.win-btn.pin { color: var(--muted); background: none; }
+.win-btn.pin svg { width: 13px; height: 13px; }
+.win-btn.pin:hover { color: var(--text); box-shadow: none; }
+.win-btn.pin.on { color: var(--on-accent); background: var(--purple); }
+.win-btn.pin.on:hover { box-shadow: 0 0 8px rgba(var(--purple-rgb), 0.7); }
 .win-btn .box { width: 8px; height: 8px; border: 1.5px solid currentColor; }
 
 .update-banner { flex: none; padding: 6px 14px; background: linear-gradient(90deg, rgba(var(--blue-rgb), 0.28), rgba(var(--purple-rgb), 0.3)); border-bottom: 1px solid var(--line); }

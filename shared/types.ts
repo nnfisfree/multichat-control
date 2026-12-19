@@ -436,6 +436,8 @@ export interface Settings {
   setupDismissed: boolean
   /** 0-1. Rust clamps it to a small minimum so the window can't vanish completely. */
   windowOpacity: number
+  /** Stays visible over every other window. The pin in the title bar. */
+  alwaysOnTop: boolean
   /** KDE-style wobbly window while dragging by the title bar. */
   windowWobble: boolean
   /** The thin connection line under the tabs stays, with a small passing light, once everything is up. */
@@ -563,6 +565,7 @@ export const DEFAULT_SETTINGS: Settings = {
   setupDismissed: false,
   // a touch see-through and no light circling the edge, since 0.8.4; engine/store.ts keeps the old look for anyone upgrading
   windowOpacity: 0.95,
+  alwaysOnTop: false,
   windowWobble: false,
   connectionLine: true,
   edgeLight: false,

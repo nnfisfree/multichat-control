@@ -1124,6 +1124,9 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                         <input type="range" aria-label="Window opacity" min="0" max="100" step="1" value={percent} onChange={(e) => void updateSettings({ windowOpacity: Number(e.target.value) / 100 })} />
                       </div>
                     </Row>
+                    <Row title="Always on Top" desc="Keeps the app visible over your other windows. The pin in the title bar does the same.">
+                      <Toggle label="Always on top" on={s.alwaysOnTop} onChange={(v) => void updateSettings({ alwaysOnTop: v })} />
+                    </Row>
                     <Row title="Rounded Corners" desc="How round the corners are, on the window and everything inside it. 0% is square.">
                       <div className="slider">
                         <output>{s.cornerRounding}%</output>
