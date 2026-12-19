@@ -1,8 +1,5 @@
-// Release build without any trace of the build machine.
-//
-// Rust embeds source paths in panic messages, and those include whoever built it
-// (C:\Users\<name>\.cargo\...). This remaps them to neutral names at build time. The paths are
-// worked out here and never written to a committed file.
+// Release build without the build machine's paths: Rust puts source paths, user name included, in panic
+// messages. They're worked out here and never written to a committed file.
 import { spawnSync } from 'node:child_process'
 import { availableParallelism, homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -14,9 +11,8 @@ const rustupHome = process.env.RUSTUP_HOME || join(homedir(), '.rustup')
 const remap = [[cargoHome, 'cargo'], [rustupHome, 'rustup'], [root, 'src'], [homedir(), 'home']]
 const flags = remap.map(([from, to]) => `--remap-path-prefix=${from}=${to}`).join(' ')
 
-// C code built by crates (aws-lc's error messages use __FILE__) needs the same treatment: MSVC
-// trims these prefixes from __FILE__ with /d1trimfile. Some files arrive by the short 8.3 form
-// (C:\Users\NAME~1\...), so trim that spelling too.
+// MSVC needs /d1trimfile to do the same for C code (aws-lc). Some files arrive by their short 8.3 path, so trim
+// that too.
 const shortPath = (p) => {
   const r = spawnSync('cmd', ['/d', '/c', `for %I in ("${p}") do @echo %~sI`], { encoding: 'utf8', windowsVerbatimArguments: true })
   return (r.stdout || '').trim()

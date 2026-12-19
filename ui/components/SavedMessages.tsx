@@ -38,9 +38,8 @@ const moved = (list: SavedMessage[], id: string, to: number): SavedMessage[] => 
 }
 
 /**
- * Saved messages: the streamer's own ready-made lines (Discord link, schedule, rules…). Click or 1-9
- * puts one in the message box, Shift sends it right away. Dragging the handle (or Alt+Up / Down)
- * reorders them, and the numbers follow the order. Kept in settings, so they're in backups.
+ * The streamer's ready-made lines. Click or 1-9 puts one in the box, Shift sends it right away. Dragging or
+ * Alt+Up / Down reorders them. Kept in settings, so they're in backups.
  */
 export function SavedMessages({ boxText, onInsert, onSend, onClose }: Props): JSX.Element {
   const saved = savedMessages(useStore((s) => s.settings!.savedMessages))

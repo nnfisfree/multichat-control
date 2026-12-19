@@ -17,9 +17,10 @@ import { heldMessage, heldRowId, heldStatus, suspiciousFlag, suspiciousMessage }
 import { chatMessage, customPowerUp, eventFromSub, hypeTrain, logTrain, notification, type CheerMap } from './normalize'
 
 const HELIX = 'https://api.twitch.tv/helix'
-// in emote-cache/, one of the folders the app may write to; nothing clears it
-// a channel-points reward (custom or Twitch's own) or a custom Power-up; Bits Power-ups come as channel.bits.use
+// a channel-points reward (custom or Twitch's own) or a custom Power-up; Bits Power-ups come as
+// channel.bits.use
 const SELF_REDEEMS = new Set(['channel.channel_points_custom_reward_redemption.add', 'channel.channel_points_automatic_reward_redemption.add', 'channel.custom_power_up_redemption.add'])
+// the app may write to emote-cache/, and nothing clears it
 const PINATA_EMOTES_FILE = 'emote-cache/pinata-emotes.json'
 // Scopes for AutoMod holds and suspicious-user warnings. Older logins won't have them.
 const MOD_SCOPES = ['moderator:manage:automod', 'moderator:read:suspicious_users']
@@ -174,9 +175,8 @@ export class TwitchConnector implements Connector {
   }
 
   /**
-   * Backfills the Events list with whatever Twitch keeps dates for: follows, past streams, polls,
-   * predictions and the Hype Train record. There's no dated history for subs, gifts, Bits, raids or
-   * redemptions, so those only show up once we've seen them live (they're saved from then on).
+   * Backfills Events with what Twitch keeps dates for: follows, streams, polls, predictions, Hype Trains. Subs,
+   * gifts, Bits, raids and redemptions have no dated history.
    */
   private async loadHistory(): Promise<void> {
     const b = this.userId
@@ -516,10 +516,8 @@ export class TwitchConnector implements Connector {
   }
 
   /**
-   * A Message Effect arrives twice: the chat message only says an effect was used, and the Bits
-   * event says which one. They can come in either order, so whichever is first waits here (30 s)
-   * for the other, matched on who sent it and the text. Returns the effect id when the message
-   * arrives second; when the Bits event is second, the message already in chat gets patched.
+   * A Message Effect arrives as a chat message and a Bits event, in either order; only the Bits event names it.
+   * The first waits 30 s for the other. Returns the id, or patches the message if it's already in chat.
    */
   private pairEffect(user: string, text: string, half: { messageId?: string; effectId?: string }): string | undefined {
     const now = Date.now()
@@ -644,9 +642,8 @@ export class TwitchConnector implements Connector {
   }
 
   /**
-   * A custom Power-up arrives twice: as the Power-up itself (with its name) and as a Bits event that
-   * looks like a cheer. Only the Power-up should show, so a Bits event that isn't a built-in Power-up
-   * waits a moment for a custom Power-up from the same user, and is dropped if one shows up.
+   * A custom Power-up also sends a Bits event that looks like a cheer. So a Bits event waits a moment for its
+   * Power-up, and is dropped if one shows up.
    */
   private onBits(id: string, e: any): void {
     const user = String(e.user_id ?? '')

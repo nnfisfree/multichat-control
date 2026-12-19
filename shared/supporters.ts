@@ -2,14 +2,8 @@ import bundled from './supporters.json'
 import { safeMessage, safeName } from './moderation'
 
 /**
- * People who supported the project, shown on the Support page.
- *
- * shared/supporters.json is rebuilt by a GitHub Action every 30 minutes (scripts/update-supporters.mjs)
- * from supporters-manual.json: collaborators, plus Buy Me a Coffee supporters the owner approved by
- * listing them there. Anyone else on BMC (stream donations, trolls) never appears.
- * The app ships with a copy and reads the latest one from GitHub when the Support page opens, so new
- * supporters show up without a release. BMC doesn't share profile pictures, so `avatar` comes from
- * supporters-manual.json; without one a coloured initials badge shows instead.
+ * Supporters for the Support page. shared/supporters.json is rebuilt by scripts/update-supporters.mjs. The app
+ * ships with a copy and reads the latest from GitHub, so no release is needed.
  */
 export interface Supporter {
   name: string

@@ -1,11 +1,5 @@
-//! Wobbly window: while you drag it by the title bar it bends like jelly, then settles when you let
-//! go. Same idea as KDE's effect.
-//!
-//! Windows has no way to bend a real window, so we fake it on top: when a move starts we snapshot
-//! the window and cloak the real one (invisible, but Windows keeps moving it, so snapping, monitors
-//! and the saved placement all keep working). The snapshot is drawn onto a 4x4 Bezier patch whose
-//! control points hang on springs, in a click-through layered window that follows along. Once the
-//! jelly settles the real window is uncloaked exactly where the snapshot ended up.
+//! Wobbly window: Windows can't bend a real window, so it's cloaked and a snapshot bends instead. The snapshot
+//! is a 4x4 Bezier patch on springs, in a click-through window that follows along.
 
 use crate::storage::log;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -430,7 +424,6 @@ mod win {
         for y in 0..hh {
             for x in 0..w {
                 let mut a = alpha;
-                // rounded corners
                 let cx = if (x as f32) < radius { radius - x as f32 - 0.5 } else if (x as f32) >= w as f32 - radius { x as f32 + 0.5 - (w as f32 - radius) } else { 0.0 };
                 let cy = if (y as f32) < radius { radius - y as f32 - 0.5 } else if (y as f32) >= hh as f32 - radius { y as f32 + 0.5 - (hh as f32 - radius) } else { 0.0 };
                 if cx > 0.0 && cy > 0.0 {

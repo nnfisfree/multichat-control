@@ -22,16 +22,14 @@ function Svg({ children, size = 18 }: { children: ReactNode; size?: number }): J
 }
 
 /**
- * - `off`: a toggle that's switched off (YouTube's official grey)
- * - `badge`: on a solid red badge (white)
- * - `card`: on a red-tinted event card (white on dark skins, red on light ones)
+ * `off`: YouTube's official grey. `badge`: white, on a solid red badge. `card`: on a red-tinted event card,
+ * white on dark skins and red on light ones.
  */
 type IconLook = 'off' | 'badge' | 'card'
 
 /**
- * YouTube's own small icons for API apps, used exactly as they come (assets/youtube, from
- * developers.google.com/youtube/terms/branding-guidelines). Never recolour, stretch, fade or put
- * effects on them, and never show them under 12px tall: YouTube's branding rules.
+ * YouTube's own icons for API apps. Its branding rules: never recolour, stretch, fade or add effects, and never
+ * show them under 12px tall.
  */
 function YoutubeIcon({ size = 18, look }: { size?: number; look?: IconLook }): JSX.Element {
   // `size` is the square the other logos fill; this one is wider than tall

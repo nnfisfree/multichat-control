@@ -1,7 +1,5 @@
-//! Main window behaviour: opacity, the close button, the tray icon, quitting.
-//!
-//! What closing does is decided by the engine (it knows the "When closing the window" setting and
-//! can ask in the app's own style). Rust just reports the request and carries out the answer.
+//! Main window: opacity, closing, tray, quitting. The engine decides what closing does; Rust reports the
+//! request and carries out the answer.
 
 use crate::placement;
 use crate::storage::log;
@@ -17,14 +15,8 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
-// Launch, without a white or empty window on screen for a moment:
-// 1. the window starts hidden and is moved to its saved spot (placement::restore)
-// 2. once the page has rendered its first screen it calls app_ready: the window is shown, but
-//    cloaked, so it counts as visible (WebView2 only paints a visible window) while nothing is on
-//    screen yet
-// 3. after the page has really painted (two animation frames) it calls app_painted: uncloak, and
-//    the first thing on screen is the finished app
-// main.rs runs both steps anyway after a few seconds, in case the page never gets there.
+// Launch: shown but cloaked at app_ready, uncloaked at app_painted, so a blank window is never seen. Cloaked
+// and not hidden, because WebView2 only paints a visible window.
 static FIRST_SHOWN: AtomicBool = AtomicBool::new(false);
 static REVEALED: AtomicBool = AtomicBool::new(false);
 
@@ -52,9 +44,8 @@ pub fn corner_radius() -> f32 {
     }
 }
 
-/// Windows 11 rounds every top-level window unless told otherwise, so this is always set.
-/// It also draws its own 1px grey border right outside the app's edge line, which made the outline
-/// look 2px thick, so that one is turned off. (Windows 10 doesn't know these and ignores them.)
+/// Windows 11 rounds windows and draws its own grey border unless told otherwise. Windows 10 ignores both
+/// settings.
 #[cfg(windows)]
 fn apply_corners(w: &WebviewWindow) {
     use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWCP_ROUNDSMALL};
@@ -169,11 +160,8 @@ pub fn show(app: &AppHandle) {
     });
 }
 
-/// Shows/hides the window and checks that Windows actually did it. Tauri only acts when its own
-/// idea of the window's visibility changes, and that can drift from what's really on screen (e.g.
-/// Windows itself showing a hidden window). When it drifts, hide()/show() silently do nothing, which
-/// left the X button dead with "close to tray" on. Flipping the state and back forces Tauri to act.
-/// Must run on the main thread, where hide()/show() take effect immediately.
+/// Tauri's idea of the visibility can drift from Windows', and show()/hide() then silently do nothing. Flipping
+/// the state forces it to act. Must run on the main thread.
 fn set_shown(w: &WebviewWindow, visible: bool) {
     let flip = |v: bool| if v { w.show() } else { w.hide() };
     let _ = flip(visible);

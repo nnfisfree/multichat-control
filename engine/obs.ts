@@ -68,10 +68,8 @@ export class ObsLink {
   // last byte counts, for working out the bitrate
   private last: { bytes: number; at: number; recBytes: number; streaming: boolean } | null = null
 
-  // OBS's outputDuration is (video frames sent × frame time). With Enhanced Broadcasting every rendition
-  // sends its own frames, so it runs 2-5× too fast (a user saw 7:09 while live for 1:47). We keep our own
-  // wall clock instead: exact when we see the stream start, otherwise calibrated from how fast OBS's
-  // number grows over a few seconds. null start = still calibrating.
+  // OBS's outputDuration runs 2-5x too fast with Enhanced Broadcasting, so we keep our own clock. Exact if we
+  // saw the start, otherwise calibrated over a few seconds (null start).
   private liveClock: { start: number | null; firstAt: number; firstMs: number } | null = null
 
   private streamUptime(active: boolean, durationMs: number, now: number): { ms: number; known: boolean } {

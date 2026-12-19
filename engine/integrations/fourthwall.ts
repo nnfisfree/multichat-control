@@ -23,9 +23,8 @@ const REFUSALS_BEFORE_LOGOUT = 3
 const MAX_PAGES = 10
 
 /**
- * Gift purchases and gift draws have no list in Fourthwall's API: they're only recorded in its
- * webhook event log, and only for event types one of the shop's webhooks asks for (a Streamer.bot
- * webhook does). The app never creates or changes webhooks; it reads the log when it's there.
+ * Gifts have no list in Fourthwall's API, only its webhook event log, and only if a webhook asks for them. The
+ * app reads that log but never creates or changes webhooks.
  */
 const GIFT_TYPES = ['GIFT_PURCHASE', 'GIFT_DRAW_STARTED', 'GIFT_DRAW_ENDED']
 /**
@@ -84,14 +83,8 @@ function productList(names: unknown[]): string | undefined {
 }
 
 /**
- * Fourthwall shop events, read with the shop's own Open API login (taken from the dashboard in an
- * app window, kept encrypted on this PC; see sitelogin.rs). Covers all 13 Streamer.bot triggers:
- * donations, orders (placed and updated), memberships (purchased, changed, expired), newsletter
- * sign-ups, products (created and updated) and thank-yous come from Fourthwall's lists; gift
- * purchases and gift draws from the shop's webhook event log when it has one.
- *
- * Buyers' emails, real names and addresses are never shown: only the username they chose, or
- * "Someone".
+ * Fourthwall shop events, read with the shop's own Open API login (see sitelogin.rs). Buyers' emails, real
+ * names and addresses are never shown, only their chosen username.
  */
 export class Fourthwall implements AlertService {
   readonly source = 'fourthwall' as const
@@ -282,9 +275,8 @@ export class Fourthwall implements AlertService {
   }
 
   /**
-   * Should something we just found become a chat card? On a session's first pass only the last
-   * 10 minutes count; after that everything new is live. The very first connect shows nothing as
-   * live, otherwise months of orders would flood chat.
+   * Whether a find becomes a chat card. On a session's first pass only the last 10 minutes count; the very
+   * first connect shows nothing, or months of orders would flood chat.
    */
   private live(ts: number): boolean {
     if (!this.state.synced) return false
@@ -333,8 +325,6 @@ export class Fourthwall implements AlertService {
     }
   }
 
-  // --- Donation ---
-
   private async donations(): Promise<boolean> {
     const items = list(await this.get(`/donations?page=0&size=${this.state.synced ? 20 : 100}`))
     let changed = false
@@ -358,8 +348,6 @@ export class Fourthwall implements AlertService {
       amount: money(total, d?.amounts?.total?.currency), message: plainNote(text(d?.message), who), big: total >= 50
     })
   }
-
-  // --- Order Placed ---
 
   private async orders(): Promise<boolean> {
     const items = list(await this.get(`/order?page=0&size=${this.state.synced ? 20 : 100}`))
@@ -388,9 +376,8 @@ export class Fourthwall implements AlertService {
   }
 
   /**
-   * The rows under a merch card: name, colour and size, how many, and a picture of the variant that
-   * was bought. The order only has the product's main picture; the product's own record has one per
-   * colour.
+   * The rows under a merch card. The order only has the product's main picture, so each variant's own picture
+   * comes from the product's record.
    */
   private async items(offers: any[], qty?: number, test = false): Promise<ShopItem[]> {
     const out: ShopItem[] = []
@@ -464,8 +451,6 @@ export class Fourthwall implements AlertService {
     })
   }
 
-  // --- Order Updated ---
-
   private async orderUpdates(): Promise<boolean> {
     const since = this.state.ordersCheckedAt
     const checkedAt = new Date().toISOString()
@@ -491,8 +476,6 @@ export class Fourthwall implements AlertService {
       details: { ...(o?.friendlyId ? { Order: String(o.friendlyId) } : {}), Status: status }
     })
   }
-
-  // --- the webhook event log: gift purchases, gift draws, and test events of every kind ---
 
   private async eventLog(): Promise<boolean> {
     const items = list(await this.get(`/webhook-events?type=${ALL_TYPES.join(',')}&page=0&size=${this.state.synced ? 20 : 100}`))
@@ -577,8 +560,6 @@ export class Fourthwall implements AlertService {
     })
   }
 
-  // --- Subscription Purchased, Changed, Expired ---
-
   private async memberships(): Promise<boolean> {
     let changed = false
     for (const m of await this.all('/memberships/members')) {
@@ -614,8 +595,6 @@ export class Fourthwall implements AlertService {
     else this.emit({ ...card, type: 'other', text: 'Membership ended for', subject: who, details: { Tier: tier } })
   }
 
-  // --- Product Created, Product Updated ---
-
   private async products(): Promise<boolean> {
     let changed = false
     for (const p of await this.all('/products')) {
@@ -638,8 +617,6 @@ export class Fourthwall implements AlertService {
     this.emit({ ...card, type: 'other', text: created ? 'New product:' : 'Product updated:', subject: text(p?.name) ?? 'a product' })
   }
 
-  // --- Newsletter Subscribed ---
-
   private async newsletter(): Promise<boolean> {
     const total = Number((await this.get('/mailing-list-entries?page=0&size=1'))?.total)
     if (!Number.isFinite(total)) return false
@@ -656,8 +633,6 @@ export class Fourthwall implements AlertService {
   private emitNewsletter(count: number | undefined, card: Card): void {
     this.emit({ ...card, type: 'follow', actor: 'Someone', text: 'subscribed to your newsletter', details: count ? { Subscribers: String(count) } : {} })
   }
-
-  // --- Thank You Sent ---
 
   private async thankYous(): Promise<boolean> {
     // oldest first, so the newest are on the last page

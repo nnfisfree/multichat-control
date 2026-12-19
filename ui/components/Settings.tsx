@@ -29,10 +29,7 @@ const rowToggle = (toggle: () => void) => (e: MouseEvent): void => {
   if (!(e.target as HTMLElement).closest('button, a, input, label')) toggle()
 }
 
-/**
- * One platform's login row. Also used by the welcome card in chat (Welcome.tsx). All three logins
- * are built in; YouTube's own-Google-app option went away once Google verified the built-in one.
- */
+/** One platform's login row, also used by the welcome card in chat (Welcome.tsx). */
 export function Account({ platform }: { platform: LoginPlatform }): JSX.Element {
   const st = useStore((s) => s.statuses[platform])
   const [err, setErr] = useState('')
@@ -859,7 +856,7 @@ const CATEGORIES: { id: Category; label: string; desc: string; icon: () => JSX.E
   { id: 'about', label: 'About', desc: 'The story behind the app', icon: Icon.info }
 ]
 
-/** Jumps from before Events & Alerts had its own page still say Chat; send them to the right page. */
+/** Older jumps still say Chat for what is now on Events & Alerts. */
 const fixFocus = (f: SettingsFocus): SettingsFocus =>
   f.cat === 'chat' && f.target && EVENT_TARGETS.includes(f.target) ? { ...f, cat: 'events' } : f
 
@@ -892,10 +889,8 @@ const GRIPS: { cls: string; x: -1 | 0 | 1; y: -1 | 0 | 1 }[] = [
 ]
 
 /**
- * Edges and corners to resize the Settings card. It stays centred, so it grows on both sides at once
- * and the grabbed edge follows the mouse. Never smaller than the layout needs (or the whole
- * window, if that's smaller), never bigger than the window. Double-click an edge to fill the window
- * again. The size is remembered on this PC.
+ * Grips to resize the Settings card. It stays centred, so it grows on both sides at once. Double-click an edge
+ * to fill the window again.
  */
 function CardGrips({ card, onSize }: { card: React.RefObject<HTMLDivElement | null>; onSize(v: CardSize | null): void }): JSX.Element {
   const drag = useRef<{ x: number; y: number; w: number; h: number; maxW: number; maxH: number; dx: number; dy: number; last: CardSize } | null>(null)

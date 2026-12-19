@@ -58,11 +58,8 @@ const join = <T extends Group>(g: T, e: StreamEvent): T =>
   ({ ...g, e, count: g.count + 1, names: g.names.includes(e.actor!) ? g.names : [...g.names, e.actor!] })
 
 /**
- * Event pop-ups at the top of chat, one at a time. Each stays for the time set in Settings, then
- * leaves, and the next one comes in. A wave of similar events (follows, plain subs) shares one
- * pop-up that counts up instead of queueing. Hover holds it, click dismisses it. While a panel is
- * open over chat (Events, Users, emotes, actions, Settings) they hide with their timers paused and
- * new ones wait.
+ * Event pop-ups at the top of chat, one at a time. A wave of similar events shares one that counts up. While a
+ * panel is open over chat they hide with their timers paused.
  */
 export function EventPopups({ covered }: { covered: boolean }): JSX.Element | null {
   const events = useStore((s) => s.events)

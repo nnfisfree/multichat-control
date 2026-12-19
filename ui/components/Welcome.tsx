@@ -5,11 +5,8 @@ import { connected, updateSettings, useStore } from '../lib/store'
 import { login } from '../lib/login'
 
 /**
- * First run: instead of opening Settings over everything (people didn't see their chat behind it),
- * the app opens on the chat with this card at the top of it. It has the same Log in rows as
- * Settings > Connections, so logging in works exactly the same, plus a way into the full Settings.
- * Done or ✕ puts it away for good (it can be brought back in Settings > App). Settings files from
- * before this card already have setupDismissed set, so existing users never see it.
+ * First run: the app opens on the chat with this card on top, using the same login rows as Settings. Done or ✕
+ * puts it away until Settings > App brings it back.
  */
 export function Welcome({ onSettings }: { onSettings(): void }): JSX.Element | null {
   const dismissed = useStore((s) => s.settings?.setupDismissed ?? true)

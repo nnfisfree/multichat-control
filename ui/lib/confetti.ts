@@ -1,8 +1,4 @@
-/**
- * A small confetti cannon: ribbons, dots, sparkles and little gems shot up from a point, tumbling
- * in 3D, falling with gravity and fading out. Drawn on one temporary full-window canvas that only
- * exists while pieces are in the air, so it costs nothing the rest of the time.
- */
+/** A small confetti cannon, drawn on a full-window canvas that only exists while pieces are in the air. */
 
 type Shape = 'ribbon' | 'dot' | 'spark' | 'gem'
 interface Piece {
@@ -182,12 +178,8 @@ function aim(dx: number, dy: number, g: number, d: number): { angle: number; spe
 const SIDE_DRAG = 0.95
 
 /**
- * Two cannons in the very bottom corners of the window (new Twitch follower). Each shoots a wide cone
- * up and in; within a second the two cones open into one big dome over most of the window, which then
- * floats down slowly like paper, fluttering and spreading as it goes, for about 8 seconds. Everything
- * scales with the window (aim, speed, float, flutter, how many pieces), so it looks the same at any
- * size. For `seconds` above 1 the cannons keep firing smaller volleys that long. The returned function
- * stops the volleys (pieces in the air keep floating).
+ * Two cannons in the bottom corners (new Twitch follower); everything scales with the window size. The returned
+ * function stops the volleys, pieces in the air keep floating.
  */
 export function confettiSides(seconds = 1): () => void {
   if (reducedMotion()) return () => {}

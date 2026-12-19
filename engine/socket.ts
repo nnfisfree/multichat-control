@@ -2,11 +2,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 /**
- * WebSocket wrapper with just enough of the `ws` package's API (on/send/close/terminate) that the
- * connectors didn't have to change when we moved off Node.
- *
- * Most connections use the browser's WebSocket. Kick's server only accepts connections whose
- * origin is kick.com, which a page can't fake, so those are opened from Rust instead.
+ * The small part of the `ws` package's API that the connectors use. Kick only accepts connections from its own
+ * origin, so those are opened from Rust.
  */
 type Handler = (...args: any[]) => void
 

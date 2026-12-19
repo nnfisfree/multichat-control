@@ -1,10 +1,5 @@
-# Builds the release exe on GitHub's own machines and has SignPath sign it (Windows code signing).
-# Started by hand (Actions tab or `gh workflow run release-build.yml`), never by pushes or pull
-# requests. scripts/release.mjs --from-run <run id> then takes the signed exe from this run, adds the
-# update signature (that key never leaves the maintainer's PC) and publishes the release.
-#
-# Until the SignPath project is set up (repository variable SIGNPATH_ORGANIZATION_ID), the run only
-# builds and keeps the unsigned exe.
+# Builds the exe on GitHub and has SignPath sign it; scripts/release.mjs --from-run then publishes it. Without
+# the variable SIGNPATH_ORGANIZATION_ID the run only keeps the unsigned exe.
 name: Release build
 
 on:
@@ -36,8 +31,7 @@ jobs:
 
       - run: npm ci
 
-      # The built-in login apps for YouTube and Kick (README, "Build it from source"). Kept in repository secrets,
-      # written only for this build and never uploaded.
+      # Kept in repository secrets, written only for this build and never uploaded.
       - name: Built-in login apps
         shell: bash
         env:

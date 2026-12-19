@@ -1,14 +1,5 @@
-//! Updates from the project's GitHub releases. Only GitHub is contacted, and a download only gets
-//! installed if it matches the SHA-256 GitHub publishes for it AND carries a signature made with the
-//! release key (UPDATE_KEYS). The key never goes near GitHub, so even someone who gets into the
-//! GitHub account can't push a fake update.
-//!
-//! The app is a single exe, so "installing" means: download the new exe next to the old one, swap
-//! them (Windows lets you rename a running exe), start the new one and exit. The old exe gets
-//! deleted on the next start.
-//!
-//! The Microsoft Store copy never updates itself: the Store does that, and Windows wouldn't let it
-//! replace its own files anyway. There every command here answers "store" and does nothing.
+//! Updates from GitHub releases. An exe must match GitHub's SHA-256 and carry a release-key signature. The key
+//! is never on GitHub, so a hijacked account can't push a fake update.
 
 use crate::paths::{data_dir, exe_dir};
 use crate::storage::log;
@@ -22,9 +13,7 @@ use tauri_plugin_opener::OpenerExt;
 
 const UPDATE_REPO: &str = "nnfisfree/multichat-control";
 const FIRST_CHECK: Duration = Duration::from_secs(20);
-/// Often enough that a new release shows up within minutes. That's 12 requests an hour, well under
-/// the 60 GitHub allows per IP without a login. Checks send GitHub's ETag back, so an unchanged list
-/// comes back as an empty "304 Not Modified" (it still counts toward the 60, but downloads nothing).
+/// 12 requests an hour, well under the 60 GitHub allows per IP without a login (a 304 counts too).
 const CHECK_EVERY: Duration = Duration::from_secs(5 * 60);
 const EXE: &str = "Multichat-Control.exe";
 
@@ -313,11 +302,8 @@ pub fn update_open_page(app: AppHandle) {
     }
 }
 
-/// Right after an update the old copy is still closing (saving chat history, closing connections)
-/// when the new one starts. The app only runs once, so the new copy would see the old one, hand
-/// over to it and quit, and then the old one quits too: nothing left running. So the new copy waits
-/// for the old one first. The renamed old exe next to us only exists while that old copy runs
-/// (every start deletes it), which is how we know. Works no matter which version did the update.
+/// After an update the old copy may still be closing, and the one-copy rule would then close both. Its renamed
+/// exe only exists while it runs, so that's what we wait for.
 pub fn wait_for_previous() {
     #[cfg(windows)]
     {

@@ -32,10 +32,8 @@ function variables(args: object): SbVariable[] {
 }
 
 /**
- * What Streamer.bot's actions are doing: running now, and what ran since the app connected. This is
- * memory only (streamerbot-log.ts saves the finished ones). Signals can arrive out of order (a step before its action's start),
- * so everything goes by the run's id. An action waiting in a queue sends nothing until it starts;
- * only the ones this app started are known before that.
+ * Streamer.bot's actions, in memory only (streamerbot-log.ts saves finished ones). Signals can arrive out of
+ * order, so everything goes by run id. Queued ones are only known if we started them.
  */
 export class SbRuns {
   private runs = new Map<string, SbRun>()

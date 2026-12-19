@@ -1,9 +1,5 @@
-//! Remembers where the main window was: position, size, maximized or not, and which monitor.
-//! Next start puts it back exactly there. Only if that monitor is gone (unplugged, turned off)
-//! does it open on the primary monitor instead.
-//!
-//! Everything is stored in physical pixels as Windows reports them, along with the monitor's own
-//! rect and scale, so we can recognise the monitor later and convert sizes if needed.
+//! Puts the main window back where it was, or on the primary monitor if its own is gone. Stored in physical
+//! pixels with the monitor's rect and scale, to recognise it and convert sizes.
 
 use crate::paths;
 use crate::storage::{log, write_atomic};
@@ -235,9 +231,8 @@ fn remember_normal_rect(w: &WebviewWindow) {
 #[cfg(not(windows))]
 fn remember_normal_rect(_: &WebviewWindow) {}
 
-/// Called right after the window is first shown. Without this a window shown maximized would
-/// un-maximize to the default size: Windows ignores sizes set on a hidden window when it records
-/// the normal placement, so we hand it the placement here.
+/// Windows ignores sizes set on a hidden window when it records the normal placement. Without this,
+/// un-maximizing would give the default size.
 pub fn shown(w: &WebviewWindow) {
     #[cfg(windows)]
     {

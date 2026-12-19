@@ -21,10 +21,7 @@ export function YoutubeTerms(): JSX.Element {
   )
 }
 
-/**
- * Google verified the app's YouTube login (youtube.force-ssl) on 2026-12-05, so its consent screen
- * no longer warns. This round green check says so wherever the YouTube login appears.
- */
+/** Google verified the app's YouTube login (youtube.force-ssl), so its consent screen doesn't warn. */
 export function VerifiedBadge({ short = false }: { short?: boolean }): JSX.Element {
   return (
     <span className="verified" title="Google reviewed and verified MultichatControl's YouTube login">

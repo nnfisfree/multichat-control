@@ -1,10 +1,5 @@
-//! Twitch's own Rewards & Power-ups panel, inside the app.
-//!
-//! It's Twitch's popout chat page in a WebView2 positioned over our flyout. An injected script
-//! (panel/isolate.js) hides everything except the rewards popover and stretches it to fill the view.
-//! The page gets no way to call into the app: the only thing it can do is ask for a reload, by
-//! navigating to a private URL that this module intercepts and blocks. Skin colours are mapped onto
-//! Twitch's own CSS variables so the panel matches the app.
+//! Twitch's Rewards & Power-ups panel: its popout chat in a WebView2, trimmed by panel/isolate.js. The page can
+//! only ask for a reload, through a private URL this module blocks.
 
 use crate::storage::log;
 use serde::{Deserialize, Serialize};
@@ -115,9 +110,8 @@ fn sync_page(w: &Webview) {
     ));
 }
 
-/// Every automatic reload goes through here. Max two per 30 seconds, after that the page shows its
-/// Open button instead, so whatever breaks, the panel can't get stuck in a reload loop. Pressing
-/// Open is always allowed. Every reload and its reason gets logged.
+/// Max two automatic reloads per 30 s, then the page shows its Open button, so it can't loop. Pressing Open
+/// always works.
 fn reload(app: &AppHandle, reason: &str, user: bool) {
     let Some(w) = webview(app) else { return };
     let (url, shown, allowed) = {
@@ -164,7 +158,6 @@ fn watch(app: AppHandle) {
         loop {
             tokio::time::sleep(Duration::from_secs(2)).await;
             let Some(w) = webview(&app) else { continue };
-            // sign-in
             let cookies = w.cookies_for_url(url::Url::parse("https://www.twitch.tv").unwrap()).unwrap_or_default();
             let now = cookies.iter().any(|c| c.name() == "auth-token" && !c.value().is_empty());
             let (before, channel) = {
@@ -304,11 +297,8 @@ pub async fn panel_show(app: AppHandle, bounds: Bounds, channel: Option<String>)
     ActionResult { ok: true, message: None }
 }
 
-/// The panel's webview overlaps the main one, and wry creates both containers without
-/// WS_CLIPSIBLINGS. Since WebView2 158 the main webview then paints over the panel whenever it
-/// redraws, so hovering the rewards flickered and could leave the panel blank. Clipping siblings
-/// keeps each webview to its own area. (Not WS_CLIPCHILDREN on the window itself: that delays
-/// opacity changes by seconds.)
+/// Since WebView2 158 the main webview paints over the panel unless siblings are clipped. Not WS_CLIPCHILDREN
+/// on the window: that delays opacity changes by seconds.
 #[cfg(windows)]
 fn clip_webviews(top: isize) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{

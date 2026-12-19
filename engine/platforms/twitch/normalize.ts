@@ -13,11 +13,7 @@ const NO_CHEERS: CheerMap = new Map()
 // chat notice types this file doesn't know, already logged once
 const unknownNotices = new Set<string>()
 
-/**
- * One line per Hype Train start and end: its type and the field names Twitch sent. Piñatas
- * (Dec 2026) have no documented event yet, and a break can start a train, so a new type or field
- * here is how one would show. Field names and numbers only, no user names.
- */
+/** Logs each Hype Train's type and field names, because Piñatas have no documented event. No user names. */
 export function logTrain(stage: 'begin' | 'end', e: any): void {
   const keys = Object.keys(e ?? {}).sort().join(',')
   log('twitch', `hype train ${stage}: type=${e?.type} level=${e?.level} total=${e?.total} shared=${e?.is_shared_train} fields=${keys}`)
@@ -131,7 +127,7 @@ export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { me
     case 'charity_donation':
       return { event: event(id, { type: 'paid', actor: who, text: `donated to ${e.charity_donation?.charity_name}` }) }
     default:
-      // Twitch adds notice types without documenting them (Piñatas, Dec 2026): log the type once
+      // Twitch adds notice types without documenting them (Piñatas): log the type once
       if (e.notice_type && !unknownNotices.has(e.notice_type)) {
         unknownNotices.add(e.notice_type)
         log('twitch', `unknown chat notice: ${e.notice_type}`)

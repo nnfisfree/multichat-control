@@ -16,9 +16,8 @@ const LIKE_FLUSH_MS = 30_000
 export const READ_ONLY_TEXT = 'TikTok is read-only for now: its chat and gifts show here, but messages can only be sent to the other platforms.'
 
 /**
- * TikTok LIVE, read-only. There's no login: the streamer types their @username and pastes a free
- * Euler Stream key (it signs the connection, see core/src/tiktok). While they're offline we check
- * every minute whether they went live, and join on our own when they do.
+ * TikTok LIVE, read-only. There's no login: the user gives their @username and a free Euler Stream key. While
+ * they're offline, we check every minute whether they went live.
  */
 export class TikTokConnector implements Connector {
   readonly platform = 'tiktok' as const

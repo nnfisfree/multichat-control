@@ -27,10 +27,8 @@ function useNow(): Date {
 }
 
 /**
- * Braille minute, after npm's terminal spinner: one braille cell (2 columns x 4 rows of dots, drawn
- * as SVG so it's crisp in every font) whose 8 dots light up one by one around the cell over each
- * minute, one every 7.5 s. The next dot to light pulses softly. Resets at :00. The icon sits in a
- * fixed box, so nothing it does moves the time beside it.
+ * Braille minute, after npm's spinner: the 8 dots of one cell light up over each minute, then reset. Drawn as
+ * SVG so it's crisp in every font, in a fixed box so the time beside it never moves.
  */
 // dot centres, clockwise round the cell from the top-left: the order they light up in
 const DOTS: [number, number][] = [[4, 2.5], [11, 2.5], [11, 8.1], [11, 13.7], [11, 19.3], [4, 19.3], [4, 13.7], [4, 8.1]]
@@ -55,11 +53,7 @@ function BrailleMinute({ now }: { now: Date }): JSX.Element {
   )
 }
 
-/**
- * hh:mm:ss where each digit that changes rolls up into place, like an odometer. A digit's key is its
- * value, so React mounts a new span only for the digits that changed, and only those get the roll
- * class. Nothing rolls on the first paint.
- */
+/** Digits that change roll into place. The key is the digit's value, so React only mounts a new span for those. */
 function RollingTime({ text }: { text: string }): JSX.Element {
   const prev = useRef('')
   const before = prev.current

@@ -5,9 +5,8 @@ import { giftEvent, tiktokEvent, type TikTokItem, type TikTokUser } from './norm
 export const STREAK_IDLE_MS = 4000
 
 /**
- * TikTok sends a streak gift (Rose, TikTok...) once per tap with a growing count, then once more
- * with `end`. We only report it once, when it's done, so the events list, pop-ups and alerts see
- * one "Rose ×25" instead of 25 Roses. Other gifts are reported right away.
+ * TikTok sends a streak gift once per tap with a growing count, then once more with `end`. Reported once when
+ * it's done, so chat gets one "Rose ×25" and not 25 Roses.
  */
 export class GiftStreaks {
   private open = new Map<string, { item: TikTokItem; timer: ReturnType<typeof setTimeout> }>()

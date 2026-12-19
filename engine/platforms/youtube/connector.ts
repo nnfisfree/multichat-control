@@ -18,10 +18,8 @@ const API = 'https://www.googleapis.com/youtube/v3'
 const OFFLINE_CHECK_MS = 180000
 const QUICK_CHECK_MS = 20000
 const QUICK_CHECKS = 3
-// YouTube ends every chat stream after ~10 s and each reopen costs 5 quota units. Nothing is lost
-// in between (the page token picks up where the last one stopped), so a quiet chat waits a little
-// longer before reopening, growing up to 5 s. While people are chatting (a message in the last
-// minute) it always reopens after 1 s, so only the first message after a quiet spell can wait.
+// YouTube ends every chat stream after ~10 s and each reopen costs 5 quota units, so a quiet chat waits longer.
+// Nothing is lost: the page token picks up where the last stream stopped.
 const QUIET_WAITS_MS = [2000, 3500, 5000]
 const WARM_MS = 60000
 // YouTube doesn't always send "chat ended" when a stream stops, so while following a chat the app

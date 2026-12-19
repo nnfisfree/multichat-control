@@ -11,9 +11,8 @@ export interface EventSubHandlers {
 }
 
 /**
- * EventSub over WebSocket. A planned `session_reconnect` keeps the subscriptions (we just swap
- * sockets). Any other drop means a new session and resubscribing, and Twitch doesn't replay
- * anything we missed.
+ * EventSub over WebSocket. `session_reconnect` keeps the subscriptions; any other drop loses them. Twitch
+ * doesn't replay anything missed in between.
  */
 export class EventSub {
   private socket: WebSocket | null = null

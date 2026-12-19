@@ -1,11 +1,7 @@
 import type { JSX, MouseEvent } from 'react'
 import { confettiBurst } from '../lib/confetti'
 
-/**
- * Where every "support" button goes: GitHub Sponsors. Sponsors show up on the Support page by
- * themselves (scripts/update-supporters.mjs). Buy Me a Coffee is the streamer's own stream tip jar,
- * so the app no longer sends people there.
- */
+/** GitHub Sponsors show up on the Support page by themselves (scripts/update-supporters.mjs). */
 export const SPONSOR_URL = 'https://github.com/sponsors/nnfisfree'
 /** For people without a GitHub account. Never shown on the wall (see scripts/update-supporters.mjs). */
 export const BMC_URL = 'https://buymeacoffee.com/nnfisfree'
@@ -22,9 +18,8 @@ export const SponsorHeart = ({ size = 16 }: { size?: number }): JSX.Element => (
   </svg>
 )
 
-// One confetti burst per real visit. A mouse resting on a button's very edge can leave and re-enter it
-// many times a second (any hover movement makes that worse), so a burst needs the pointer to have been
-// away for a moment, and there's at most one per 1.5 s per button.
+// A mouse resting on a button's edge can leave and re-enter it many times a second. So a burst needs the
+// pointer to have been away for a moment, and there's at most one per 1.5 s.
 const lastBurst = new WeakMap<Element, number>()
 const lastLeave = new WeakMap<Element, number>()
 const confettiOnEnter = (amount: number) => (e: MouseEvent<HTMLButtonElement>): void => {
@@ -38,11 +33,7 @@ const confettiOnEnter = (amount: number) => (e: MouseEvent<HTMLButtonElement>): 
 }
 const markLeave = (e: MouseEvent<HTMLButtonElement>): void => { lastLeave.set(e.currentTarget, Date.now()) }
 
-/**
- * "Support the project" button (GitHub Sponsors). Colours come from the skin, and a soft shine runs
- * over it every few seconds so it gets noticed without being in the way. Hovering it pops a burst of
- * confetti. `big` is the Support page one.
- */
+/** "Support the project" button (GitHub Sponsors). `big` is the one on the Support page. */
 export function SupportPill({ big = false }: { big?: boolean }): JSX.Element {
   return (
     <button

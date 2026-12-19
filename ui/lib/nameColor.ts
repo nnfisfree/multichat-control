@@ -43,7 +43,7 @@ function pickColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformP
   }
 }
 
-// ---- readability: keep the hue, move the lightness until the name stands out from the skin ----
+// Readability: keep the hue, move the lightness until the name stands out from the skin.
 
 type HSL = [number, number, number] // h 0-360, s 0-1, l 0-1
 

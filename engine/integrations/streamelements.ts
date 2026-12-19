@@ -183,9 +183,8 @@ export class StreamElements implements AlertService {
   }
 
   /**
-   * The last 30 days. Every gifted sub is also listed on its own, and some gift bombs have no bomb
-   * row at all, only their single gifts: singles covered by one of that person's bombs are dropped,
-   * and the rest from one person within a couple of minutes become one "gifted N subs" entry.
+   * SE lists every gifted sub on its own, and some gift bombs only that way. Singles covered by a bomb are
+   * dropped; the rest from one person within minutes become one entry.
    */
   private history(list: any[]): void {
     const at = (a: any): number => Date.parse(a?.createdAt) || 0

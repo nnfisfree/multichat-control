@@ -1,7 +1,6 @@
 /**
- * Skins. Each one swaps the colour variables; the window edge gradient (--edge) is never touched,
- * so every skin keeps the same frame. Palettes are borrowed from popular open-source themes,
- * credited in `by`.
+ * Each skin swaps the colour variables but never the window edge gradient (--edge). Palettes come from popular
+ * open-source themes, credited in `by`.
  */
 export interface Skin {
   id: string
@@ -63,7 +62,7 @@ const make = (p: Palette): Record<string, string> => ({
   '--hype-bg': p.hype ?? `linear-gradient(90deg, rgba(${rgb(p.accent)}, 0.42), rgba(${rgb(p.second)}, 0.3))`
 })
 
-// The first skin is the default for new installs (Tokyo Moonlight since 0.7.0) and the fallback for unknown ids.
+// The first skin is the default for new installs and the fallback for unknown ids.
 export const SKINS: Skin[] = [
   {
     // Tokyo Night Day's purple and blue at night: black sky fading into Twitch purple, a moon and drifting clouds.

@@ -22,12 +22,8 @@ mod youtube;
 use serde::Serialize;
 use tauri::{Emitter, WebviewUrl, WebviewWindowBuilder};
 
-/// WebView2 flags. Tauri's defaults are repeated here because passing any flags replaces them.
-/// Chat has to keep running while the window is hidden or in the tray, so nothing gets throttled,
-/// and helper processes are merged where possible to save memory. The page cache is capped at 50 MB
-/// (it is emptied on every start anyway, see paths::trim_disk).
-/// No --in-process-gpu: since WebView2 158 it leaves every <select> list blank (the popup window
-/// opens but never paints), so no dropdown in the app could be used.
+/// Replaces Tauri's defaults, so they're repeated; chat must keep running unthrottled in the tray. No
+/// --in-process-gpu: since WebView2 158 it leaves every <select> list blank.
 pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
     --disable-background-timer-throttling --disable-renderer-backgrounding \
     --disable-backgrounding-occluded-windows --renderer-process-limit=1 \
@@ -87,11 +83,8 @@ fn main() {
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(420.0, 420.0)
                 .decorations(false)
-                // OBS's Window Capture on "Automatic" only uses Windows Graphics Capture for window
-                // classes it knows (any class containing "Chrome" or "Mozilla", among others) and
-                // falls back to BitBlt for the rest. WebView2 never draws into what BitBlt reads,
-                // so on stream the window froze on an old frame (Settings never showed up, for
-                // one). Same browser engine as Chrome, so name the class like one.
+                // OBS's Automatic Window Capture only uses WGC for classes it knows, such as "Chrome". Its
+                // BitBlt fallback shows WebView2 as a frozen frame.
                 .window_classname("MultichatControl_Chrome_Window")
                 // stays hidden until it's been moved back to its saved spot, so it never jumps
                 .visible(false)
@@ -106,9 +99,7 @@ fn main() {
             placement::restore(&main);
             window::watch_close(&main);
             wobble::install(&main);
-            // Shown only once the page has painted its first screen (see window.rs, app_ready and
-            // app_painted), so it never sits there white or empty at launch. If the page never
-            // gets there, the window comes up anyway after a few seconds.
+            // Fallback: the window is shown anyway if the page never calls app_ready / app_painted.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(4));

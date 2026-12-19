@@ -1,10 +1,6 @@
 /**
- * Our own check for the "buy followers" bots that hit small streams on every platform. Kick and
- * YouTube don't flag these for apps, so we look at the text ourselves.
- *
- * A message only counts if it offers followers/viewers/promotion AND points somewhere: a link
- * (including "site . com" or "site(.)com" tricks to dodge link filters) or "DM me". That way a
- * viewer joking about buying followers doesn't get flagged.
+ * A message only counts as spam if it offers followers or promotion and also points somewhere (a link or "DM
+ * me"). That way a viewer joking about buying followers isn't flagged.
  */
 
 // anything pointing off-chat: a link, a disguised address, or "message me"
@@ -24,9 +20,8 @@ const OFFER = /\b(?:buy|cheap|best|get|boost|grow|promot\w*|increase|real|free|m
 const PITCH = /\b(?:become famous|famous streamer|grow your (?:channel|stream)|boost your (?:channel|stream)|promote your (?:channel|stream)|view ?bots?|upgrade your stream)\b/i
 
 /**
- * Undoes the two usual filter dodges: fancy unicode letters (𝐛𝐮𝐲, ｂｕｙ) and invisible
- * characters. Letter-by-letter spaced words are left alone on purpose, joining those back up would
- * flag normal chat too.
+ * Undoes fancy unicode letters (𝐛𝐮𝐲, ｂｕｙ) and invisible characters. Letter-by-letter spacing is left alone:
+ * joining it would flag normal chat too.
  */
 const normalise = (text: string): string => text.normalize('NFKC').replace(/[​-‏⁠﻿­]/g, '')
 

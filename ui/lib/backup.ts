@@ -1,9 +1,8 @@
 import { DEFAULT_SETTINGS, type Settings } from '../../shared/types'
 
 /**
- * Settings backup: a small JSON file with how the app looks and behaves, to bring to another PC or
- * a fresh install. Never logins or keys (those aren't in settings, they're encrypted separately),
- * and nothing that only makes sense on this PC.
+ * Settings backup for another PC or a fresh install. Never logins or keys, and nothing that only makes sense on
+ * this PC.
  */
 
 /** Left out: which accounts are connected, what's been seen or dismissed here, and the saved chat. */

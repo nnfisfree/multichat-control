@@ -143,7 +143,7 @@ export class DemoConnector implements Connector {
   private toggles: Record<string, boolean> = { slow: false, subonly: false }
   private lookup = new Map<string, { name: string; url: string }>()
 
-  /** `hype`: also run Hype Trains and Piñatas. Off by default, they get in the way when testing; on for README screenshots (npm run demo:shots). */
+  /** `hype` also runs Hype Trains and Piñatas, for README screenshots. They get in the way when testing. */
   constructor(readonly platform: Platform, private ctx: ConnectorContext, private ratePerMinute: number, private hype = false) {
     void this.refreshEmotes()
   }
@@ -269,9 +269,8 @@ export class DemoConnector implements Connector {
       rewards: { win: { name: 'SeemsGood', url: emote('64138'), custom: true }, lose: { name: 'NotLikeThis', url: emote('58765') } }
     }
     this.timers.push(setInterval(() => {
-      // every 2 minutes: a train for 40 s, then a Piñata (Twitch sends those as a kind of train). Every
-      // other one breaks 8 s before the next train (so that train is the one the break kicked off),
-      // the rest run out of time. The demo's cheers, subs and gifts are its swings.
+      // Every 2 minutes: a train for 40 s, then a Piñata. Every other one breaks 8 s before the next train, so
+      // that train counts as kicked off by the break.
       ticks = (ticks + 1) % 60
       if (ticks === 20) return this.ctx.hype(null)
       if (ticks === 24) {
@@ -310,7 +309,6 @@ export class DemoConnector implements Connector {
     this.ctx.message(this.msg('DemoStreamer', text, { author: { id: 'me', name: 'DemoStreamer', color: '#ffb454', badges: [{ id: 'broadcaster', title: 'Broadcaster' }], isBroadcaster: true } }))
   }
 
-  /** Fake account details for the user card. */
   async profile(user: UserEntry): Promise<UserProfile> {
     const day = 86400000
     const fresh = user.name === 'TurboTaco'
@@ -528,7 +526,7 @@ export const DEMO_STREAMERBOT: StreamerbotState = {
   ]
 }
 
-// ---- Streamer.bot's actions running in demo mode: same signals, in the same shape, as the real one sends
+// Same signals, in the same shape, as the real Streamer.bot sends.
 const DEMO_QUEUES: Record<string, string> = { Alerts: 'Alerts', Scenes: 'Default', Shoutouts: 'Chat', Sounds: 'Sounds' }
 const DEMO_STEPS: Record<string, string[]> = {
   Alerts: ["Set argument %message% to 'Time for some water!'", 'OBS Set Source Visibility State (Hydrate, Visible)', 'Delay (2500 ms)', 'OBS Set Source Visibility State (Hydrate, Hidden)'],

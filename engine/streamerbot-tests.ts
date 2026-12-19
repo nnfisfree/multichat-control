@@ -2,9 +2,8 @@ import type { Platform, StreamEvent } from '../shared/types'
 import { money, text, tier } from './integrations/alerts'
 
 /**
- * Streamer.bot test triggers (right-click a trigger > Test, or running an action with a test
- * trigger) fire the same events as the real thing, marked isTest. Real events already reach us
- * directly from the platforms, so only the test ones get turned into events here.
+ * Streamer.bot test triggers, marked isTest. Real events already reach us from the platforms, so only the tests
+ * are used here.
  */
 
 const PLATFORM: Record<string, Platform> = { twitch: 'twitch', youtube: 'youtube', kick: 'kick' }

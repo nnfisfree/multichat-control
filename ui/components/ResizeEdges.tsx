@@ -5,13 +5,8 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 type ResizeDirection = Parameters<ReturnType<typeof getCurrentWindow>['startResizeDragging']>[0]
 
 /**
- * Wider grab zones for resizing the window. The window has no Windows frame, and Windows only gives
- * it a few pixels to grab at each edge, so resizing meant hunting for one exact pixel. These zones
- * sit just inside the edges (wider at the corners) and hand the drag to Windows itself
- * (startResizeDragging), so the resize is the normal native one, snapping included.
- *
- * Sizes: the top stays thin so the title bar buttons (✕ in the corner) keep working, and the right
- * one is a little narrower so chat's scrollbar can still be grabbed. Off while maximized.
+ * Wider resize zones: the window has no frame, so Windows only gives a few pixels to grab. The top is thin for
+ * the title bar buttons and the right is narrower for chat's scrollbar.
  */
 const ZONES: { dir: ResizeDirection; cls: string }[] = [
   { dir: 'North', cls: 'n' }, { dir: 'South', cls: 's' }, { dir: 'West', cls: 'w' }, { dir: 'East', cls: 'e' },

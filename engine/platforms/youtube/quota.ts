@@ -1,10 +1,8 @@
 import { log } from '../../log'
 
 /**
- * Counts what the app asks YouTube for, so app.log shows where the daily quota (10,000 units by
- * default) goes. Costs are Google's published ones for the Data API. The live chat gRPC stream has
- * no published cost, but the project's usage graph shows each opened stream costs about as much
- * as a liveChatMessages.list call (5 units), and YouTube closes it after every batch.
+ * Counts what we ask YouTube for, so app.log shows where the daily quota goes. The gRPC stream has no published
+ * cost, but each open costs about as much as a liveChatMessages.list call.
  */
 const COST: Record<string, number> = {
   'GET /channels': 1,
@@ -16,7 +14,7 @@ const COST: Record<string, number> = {
   'POST /liveChat/bans': 50
 }
 
-// measured against the Cloud console on 2026-11-30: 1,545 opens + 213 counted units ≈ 7,900 used
+// measured in the Cloud console: 1,545 opens + 213 counted units ≈ 7,900 used
 const STREAM_OPEN_COST = 5
 
 const REPORT_EVERY_MS = 30 * 60_000

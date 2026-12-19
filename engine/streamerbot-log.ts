@@ -47,9 +47,8 @@ function entry(r: SbRun): string {
 }
 
 /**
- * Finished Streamer.bot actions as plain text, one file per stream, in the logs folder: the last
- * ten streams, and nothing older than a month. Files written while the streaming app was live end
- * in "_live" and are counted on their own, so a bot busy off stream never pushes a stream out.
+ * Finished Streamer.bot actions as plain text, one file per stream: the last ten, a month at most. Files from
+ * live streams end in "_live" and are counted separately.
  */
 export class SbLog {
   private names: string[] = []

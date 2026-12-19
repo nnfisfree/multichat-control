@@ -1,18 +1,8 @@
-// Builds, checks and publishes a release to GitHub.
-//   npm run release -- --notes notes.md          normal release
-//   npm run release -- --notes notes.md --pre    pre-release (test version)
-//   npm run release -- --dry                     build and check only, publish nothing
-//   npm run release -- --notes notes.md --from-run <id>
-//                                                take the SignPath-signed exe from a finished
-//                                                "Release build" run (.github/workflows) of this
-//                                                exact commit instead of building here
-// Version comes from package.json. Everything gets checked before anything is uploaded.
-//
-// Three assets get published: Multichat-Control-<v>-portable.exe, the whole app in one file, its
-// .sig, the release-key signature the in-app updater insists on (see scripts/update-key.mjs), and
-// SHA256SUMS.txt, the exe's SHA-256 for people who want to check their download by hand. The same
-// checksum and how to check it are added to the end of the release notes. New users are sent to
-// the Microsoft Store version, because Windows warns about the unsigned exe.
+// Builds, checks and publishes a release to GitHub. The version comes from package.json.
+//   npm run release -- --notes notes.md                   normal release
+//   npm run release -- --notes notes.md --pre             pre-release (test version)
+//   npm run release -- --dry                              build and check only, publish nothing
+//   npm run release -- --notes notes.md --from-run <id>   publish the signed exe of a "Release build" run
 // The exe has to stay in every release: the in-app updater of portable copies installs it.
 import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import { createHash, createPrivateKey, sign } from 'node:crypto'
@@ -55,7 +45,7 @@ const stop = (text) => {
 }
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim()
 
-// 1. Release has to match what's on GitHub, and all version numbers have to agree.
+// The release has to match what's on GitHub, and all version numbers have to agree.
 step(`Preparing ${tag} for ${repo}${dry ? ' (dry run: nothing is published)' : ''}`)
 if (!repo) stop('package.json has no GitHub repository URL.')
 const cargo = /^version\s*=\s*"([^"]+)"/m.exec(readFileSync(join(root, 'core', 'Cargo.toml'), 'utf8'))?.[1]
@@ -99,7 +89,7 @@ if (!dry || fromRun) {
   if (!dry && (await api('GET', `/releases/tags/${tag}`)).status === 200) stop(`${tag} already exists. Raise the version first (package.json, core/Cargo.toml, core/tauri.conf.json).`)
 }
 
-// 2. Clean build, so nothing left over from tests or earlier builds can ship.
+// A clean build, so nothing left over from tests or earlier builds can ship.
 if (fromRun) {
   // The exe GitHub built and SignPath signed. It must come from this very commit, from our workflow.
   step(`Taking the signed exe from run ${fromRun}`)
@@ -145,7 +135,7 @@ writeFileSync(join(out, files.sig), sign(null, Buffer.from(`MultichatControl upd
 writeFileSync(join(out, files.sums), `${exeSha}  ${files.exe}\n`)
 console.log(`  sha256 ${exeSha}`)
 
-// 3. Privacy audit of exactly what gets uploaded, plus the UI bundled into the exe.
+// Checks exactly what gets uploaded, plus the UI bundled into the exe.
 step('Checking the release for personal data')
 {
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]))
@@ -167,7 +157,7 @@ if (dry) {
   process.exit(0)
 }
 
-// 4. Publish. The updaters only install assets that have GitHub's SHA-256 checksum.
+// The updaters only install assets that have GitHub's SHA-256 checksum.
 step(`Publishing ${tag}${pre ? ' as a test version' : ''}`)
 const downloadNotes = [
   `## [⬇ Download for Windows](${GET_PAGE})`,

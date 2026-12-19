@@ -65,10 +65,8 @@ export class KickSocket {
   }
 
   /**
-   * The guest token runs out every ~45 minutes. Instead of closing and reconnecting (a few seconds
-   * with no chat, and a "reconnecting" blip), a second connection joins first and the old one is
-   * closed once the new one is subscribed. If the new one fails, the old one keeps going until Kick
-   * closes it, and the normal reconnect takes over.
+   * The guest token runs out every ~45 minutes. A second connection takes over before that, so no chat is lost.
+   * If it fails, the old one keeps going.
    */
   private async swap(): Promise<void> {
     if (this.stopped || this.standby) return

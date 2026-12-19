@@ -211,7 +211,7 @@ export interface StreamEvent {
   /** Bold bit after the text, e.g. the reward that was redeemed. */
   subject?: string
   amount?: string
-  /** Bits spent on a cheer or Power-up, as a number. Events saved before 0.7.1 only have it in `amount`. */
+  /** Bits spent on a cheer or Power-up. Older saved events only have it in `amount`. */
   bits?: number
   message?: string
   details: Record<string, string>
@@ -563,7 +563,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontScale: 1,
   showTimestamps: false,
   setupDismissed: false,
-  // a touch see-through and no light circling the edge, since 0.8.4; engine/store.ts keeps the old look for anyone upgrading
+  // engine/store.ts keeps the old look for anyone upgrading
   windowOpacity: 0.95,
   alwaysOnTop: false,
   windowWobble: false,
@@ -587,7 +587,7 @@ export const DEFAULT_SETTINGS: Settings = {
   updatePrereleases: false,
   alertService: 'none',
   keepChatHistory: true,
-  // on by default, it just sits there quietly until OBS is reachable
+  // on by default, it stays quiet until OBS is reachable
   obsEnabled: true,
   obsTipSeen: false,
   obsSetUp: false,
@@ -604,7 +604,7 @@ export const DEFAULT_SETTINGS: Settings = {
   spBadWords: true,
   spReadChat: false,
   spReadEvents: false,
-  // new installs start on Tokyo Moonlight; engine/store.ts keeps the old look for anyone upgrading
+  // engine/store.ts keeps the old skin for anyone upgrading
   theme: 'tokyo-moonlight',
   youtubeNoticeSeen: false,
   platformPrefs: {},

@@ -52,10 +52,8 @@ function toEvent(type: string, m: any, platform: Platform, eventId: string): Str
 
 
 /**
- * Logged in through the Streamlabs website (core/src/sitelogin.rs), with the streamer's own
- * account. A hidden page on streamlabs.com reads the last 30 days the way its dashboard does, and
- * hands out the live socket's address. Live alerts come over that socket (socket.io, but we speak
- * the protocol directly instead of pulling in the client).
+ * Logged in through the Streamlabs website (core/src/sitelogin.rs), which also hands out the socket. The socket
+ * is socket.io, spoken directly instead of pulling in the client.
  */
 export class Streamlabs implements AlertService {
   readonly source = 'streamlabs' as const
