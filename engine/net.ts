@@ -10,7 +10,8 @@ export class HttpError extends Error {
 export function errorText(body: unknown, fallback: string): string {
   if (body && typeof body === 'object') {
     const b = body as Record<string, any>
-    const text = b.message || b.error?.message || b.error_description || (typeof b.error === 'string' ? b.error : '') || fallback
+    // Google puts HTML links in its messages ("exceeded your <a href=...>quota</a>")
+    const text = String(b.message || b.error?.message || b.error_description || (typeof b.error === 'string' ? b.error : '') || fallback).replace(/<[^>]*>/g, '')
     // OAuth servers like to put the useful part in a separate hint field
     return typeof b.hint === 'string' && b.hint ? `${text} ${b.hint}` : text
   }
