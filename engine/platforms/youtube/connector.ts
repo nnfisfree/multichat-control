@@ -6,6 +6,10 @@ import type { Connector, ConnectorContext } from '../connector'
 import { normalize } from './normalize'
 import { GRPC_ENDED, GRPC_UNAUTHENTICATED, openStream } from './stream'
 import { quota } from './quota'
+
+const QUOTA_TEXT = 'YouTube daily quota used up. It resets at midnight Pacific Time.'
+const QUOTA_RETRY_MS = 10 * 60_000
+const isQuota = (err: unknown): boolean => err instanceof HttpError && (err.status === 403 || err.status === 429) && /quota/i.test(err.message)
 import { log } from '../../log'
 
 const API = 'https://www.googleapis.com/youtube/v3'
@@ -48,8 +52,10 @@ export class YouTubeConnector implements Connector {
     try {
       return await api('youtube', method, `${API}${path}?${new URLSearchParams(query)}`, body)
     } catch (err) {
-      quota.failed(err instanceof HttpError && /quota/i.test(err.message))
-      throw err
+      const out = isQuota(err)
+      quota.failed(out)
+      // Google's own text has HTML links in it; say it plainly instead
+      throw out ? new HttpError((err as HttpError).status, QUOTA_TEXT, (err as HttpError).body) : err
     }
   }
 
@@ -67,7 +73,17 @@ export class YouTubeConnector implements Connector {
     if (!state.loggedIn) return this.ctx.status({ status: 'needs-login' })
     this.loggedIn = true
     this.ctx.status({ status: 'connecting' })
-    const me = await this.api('GET', '/channels', { part: 'snippet', mine: 'true' })
+    let me
+    try {
+      me = await this.api('GET', '/channels', { part: 'snippet', mine: 'true' })
+    } catch (err) {
+      if (!isQuota(err)) throw err
+      // still logged in: try again later instead of looking like a failed login
+      this.ctx.status({ status: 'reconnecting', detail: QUOTA_TEXT })
+      const run = ++this.run
+      setTimeout(() => { if (run === this.run && this.loggedIn) void this.start().catch(() => {}) }, QUOTA_RETRY_MS)
+      return
+    }
     const mine = me.items?.[0]?.snippet
     this.channelName = mine?.title ?? 'YouTube'
     // viewers tag a channel by its @handle (customUrl), sometimes by its plain name
@@ -200,9 +216,9 @@ export class YouTubeConnector implements Connector {
         }
       } catch (err) {
         if (run !== this.run) return
-        const quota = err instanceof HttpError && /quota/i.test(err.message)
-        this.ctx.status({ status: 'reconnecting', account: this.channelName, mentions: this.mentions, detail: quota ? 'YouTube daily quota used up. It resets at midnight Pacific Time.' : message(err) })
-        await sleep(quota ? 600000 : 30000)
+        const out = isQuota(err)
+        this.ctx.status({ status: 'reconnecting', account: this.channelName, mentions: this.mentions, detail: out ? QUOTA_TEXT : message(err) })
+        await sleep(out ? QUOTA_RETRY_MS : 30000)
       }
     }
   }
