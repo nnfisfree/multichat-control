@@ -162,6 +162,8 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     let window = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(url::Url::parse(start).map_err(|e| e.to_string())?))
         .title(title)
         .inner_size(1000.0, 760.0)
+        // or it would open behind a pinned app
+        .always_on_top(crate::window::on_top())
         .data_directory(crate::paths::webview_dir())
         .additional_browser_args(&crate::browser_args())
         .on_navigation(move |u| {
@@ -194,6 +196,15 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     crate::auth::save_site_login(&app, &service, &key)?;
     log(&service, "logged in through the website");
     Ok(())
+}
+
+/// Keeps open login windows in step with the app's Always on Top.
+pub fn set_on_top(app: &AppHandle, enabled: bool) {
+    for service in ["streamelements", "streamlabs", "fourthwall"] {
+        if let Some(w) = app.get_webview_window(&login_label(service)) {
+            let _ = w.set_always_on_top(enabled);
+        }
+    }
 }
 
 /// One hidden window on streamlabs.com at a time.

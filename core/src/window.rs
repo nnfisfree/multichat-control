@@ -84,6 +84,33 @@ pub fn window_corners(app: AppHandle, level: u8) {
     });
 }
 
+/// The pin in the title bar: the window stays over all others.
+static ON_TOP: AtomicBool = AtomicBool::new(false);
+
+pub fn on_top() -> bool {
+    ON_TOP.load(Ordering::Relaxed)
+}
+
+#[tauri::command]
+pub fn window_on_top(app: AppHandle, enabled: bool) {
+    ON_TOP.store(enabled, Ordering::Relaxed);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(w) = main_window(&handle) {
+            let visible = w.is_visible().unwrap_or(false);
+            if let Err(e) = w.set_always_on_top(enabled) {
+                log("window", &format!("always on top failed: {e}"));
+            }
+            // Tauri reapplies its own idea of the visibility too, which can be wrong (see set_shown)
+            if visible {
+                set_shown(&w, true);
+            }
+        }
+        // after the main window, so an open login window ends up in front of it
+        crate::sitelogin::set_on_top(&handle, enabled);
+    });
+}
+
 /// Step 2: shown (in its saved spot) but still cloaked. Only the first call does anything.
 pub fn first_show(app: &AppHandle) {
     if FIRST_SHOWN.swap(true, Ordering::SeqCst) {

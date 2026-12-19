@@ -199,6 +199,7 @@ export async function startEngine(): Promise<void> {
   const applyOpacity = (): Promise<void> => invoke('window_opacity', { value: store.settings.windowOpacity })
   const applyWobble = (): Promise<void> => invoke('window_wobble', { enabled: store.settings.windowWobble, intensity: store.settings.wobbleIntensity })
   const applyCorners = (): Promise<void> => invoke('window_corners', { level: windowCorner(store.settings.cornerRounding).level })
+  const applyOnTop = (): Promise<void> => invoke('window_on_top', { enabled: store.settings.alwaysOnTop })
   const saveSettings = (patch: Partial<Settings>): Settings => {
     const next = store.saveSettings(patch)
     tell(settingsListeners, next)
@@ -308,6 +309,7 @@ export async function startEngine(): Promise<void> {
       if (patch.windowOpacity !== undefined) await applyOpacity()
       if (patch.windowWobble !== undefined || patch.wobbleIntensity !== undefined) await applyWobble()
       if (patch.cornerRounding !== undefined) await applyCorners()
+      if (patch.alwaysOnTop !== undefined) await applyOnTop()
       if (patch.emoteProviders) await hub.refreshEmotes()
       // turning history off wipes the saved log as well
       if (patch.keepChatHistory === false && !demo) chatLog.clear()
@@ -446,6 +448,7 @@ export async function startEngine(): Promise<void> {
   await applyOpacity().catch(() => {})
   await applyWobble().catch(() => {})
   await applyCorners().catch(() => {})
+  await applyOnTop().catch(() => {})
   if (demo) startDemoObs(sendObs)
   else obs.start()
   startSb()
