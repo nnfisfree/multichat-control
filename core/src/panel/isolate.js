@@ -55,9 +55,7 @@ const main = () => {
       box.appendChild(b)
     }
   }
-  // Marks are data attributes, not classes: React rewrites className whenever it re-renders (Twitch's
-  // transition wrapper does on hover), which wiped a class and let that wrapper's transform push the
-  // popover out of place, leaving the safety net below to shift it back.
+  // Data attributes, not classes: React rewrites className on re-render and would wipe the marks.
   const mark = (n, v) => { if (n.getAttribute('data-nnf') !== v) n.setAttribute('data-nnf', v) }
   const isolate = (dialog, content) => {
     if (dialog.getAttribute('data-nnf') !== 'root') {
@@ -71,8 +69,7 @@ const main = () => {
     // rewards content gets stretched, so nothing else can cover the tiles.
     for (let n = dialog.parentElement; n && n !== document.body; n = n.parentElement) mark(n, 'flat')
     for (let n = content; n && n !== dialog; n = n.parentElement) mark(n, 'fill')
-    // Safety net: the popover has to sit at the panel's top-left. If Twitch's layout still pushes
-    // it somewhere else (we've seen it end up below the visible area), shift it back.
+    // Safety net: shift the popover back to the panel's top-left if Twitch's layout pushes it away.
     const r = dialog.getBoundingClientRect()
     if (Math.abs(r.x) > 0.5 || Math.abs(r.y) > 0.5) {
       state.dx = (state.dx || 0) - r.x
@@ -122,9 +119,8 @@ const main = () => {
       notice(null)
       state.hadDialog = true
       state.missingSince = 0
-      // Twitch sometimes leaves the popover open with nothing drawn in it. Normal for a moment while
-      // it loads; if it lasts, reload the page, same as after a redeem. Only while the panel is
-      // actually on screen (Rust tells us).
+      // Twitch sometimes leaves the popover open but blank. If that lasts, reload, but only while it's on
+      // screen.
       if (!state.onScreen) { state.blankSince = 0; return }
       const r = content.getBoundingClientRect()
       const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2)

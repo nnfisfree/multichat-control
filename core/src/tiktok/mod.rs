@@ -1,14 +1,5 @@
-//! TikTok LIVE chat, read-only. TikTok has no official API for this, so it uses the same
-//! unofficial "Webcast" connection as TikFinity and the TikTok-Live-Connector libraries:
-//!
-//! 1. `tiktok_room`: TikTok's own web endpoint says whether @user is live and gives the room id.
-//!    Free, and polled by the engine while the streamer is offline.
-//! 2. `tiktok_connect`: Euler Stream (the user's own API key) signs the connection and hands back
-//!    the first batch plus the push server address, then we hold the WebSocket ourselves, decode
-//!    the protobuf frames and pass the engine plain JSON as "tiktok:items".
-//!
-//! The Euler key is DPAPI-encrypted with the other secrets and never reaches the webview.
-//! Protocol notes: PROTOCOL.md next to this file.
+//! TikTok LIVE chat, read-only, over the unofficial "Webcast" connection (see PROTOCOL.md). The user's Euler
+//! Stream key signs it; checking whether someone is live is free.
 
 mod proto;
 
@@ -47,8 +38,6 @@ pub fn clean_handle(input: &str) -> Option<String> {
     let ok = (2..=24).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.');
     ok.then(|| s.to_ascii_lowercase())
 }
-
-// ---- 1. is @user live? ----
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -97,8 +86,6 @@ pub async fn tiktok_room(username: String) -> Result<Room, String> {
     })
 }
 
-// ---- the user's Euler Stream key ----
-
 /// Saves the key after one free test call (rate limits, which costs nothing). None forgets it.
 /// Returns how many connections a day the key allows, for the Settings line.
 #[tauri::command]
@@ -126,8 +113,6 @@ pub async fn tiktok_key(key: Option<String>) -> Result<Option<i64>, String> {
         _ => Err(format!("Euler Stream couldn't check the key right now (HTTP {status}). Try again in a minute.")),
     }
 }
-
-// ---- 2. the live connection ----
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
@@ -309,7 +294,7 @@ async fn pump(first: FetchResult, cookie: String, room_id: String, id: u64, mut 
     }
 }
 
-// ---- protobuf -> the JSON the engine reads (engine/platforms/tiktok/normalize.ts) ----
+// Into the JSON that engine/platforms/tiktok/normalize.ts reads.
 
 fn img(i: &Option<Image>) -> Option<String> {
     i.as_ref().and_then(|i| i.url_list.iter().find(|u| u.starts_with("https://")).or(i.url_list.first()).cloned())

@@ -1,24 +1,10 @@
-// Rebuilds shared/supporters.json (the Support page) from GitHub Sponsors and
-// shared/supporters-manual.json. Run by .github/workflows/supporters.yml every 30 minutes; the app
-// reads the result from GitHub.
-//
+// Rebuilds shared/supporters.json from GitHub Sponsors and supporters-manual.json.
 //   SPONSORS_TOKEN=... node scripts/update-supporters.mjs
-//
-// GitHub Sponsors show on their own (real GitHub accounts, no free-text notes): name, picture and
-// everything they've given so far. Sponsors who chose to be private never show. Needs SPONSORS_TOKEN,
-// a classic token of the sponsored account with the read:user and read:org scopes. Without it, the
-// sponsors already in the file are kept as they are.
-//
-// Buy Me a Coffee is NOT read on purpose: that page is the streamer's own stream tip jar, where
-// trolls use fake names and rude notes, so nothing from it ever shows in the app.
-//
-// supporters-manual.json, all optional:
+// The token is a classic one with read:user and read:org. Without it, sponsors already in the file stay.
+// Buy Me a Coffee is not read on purpose: trolls use fake names and rude notes there.
+// Entries in supporters-manual.json, every field optional:
 //   { "name": "Someone", "amount": 20, "currency": "EUR", "avatar": "https://...", "url": "https://..." }
-//     a supporter added by hand (money given some other way)
-//   { "name": "emaspa", "collaborator": true, "title": "Senior Dev",
-//     "projects": [{ "name": "OpenXLR", "url": "https://github.com/..." }], "amount": 300, "currency": "EUR", "avatar": "...", "url": "..." }
-//     goes in the Collaborators section ("Senior Dev & creator of OpenXLR"); projects and amount are optional.
-// Names and notes go through shared/moderation.ts.
+//   { "name": "emaspa", "collaborator": true, "title": "Senior Dev", "projects": [{ "name": "OpenXLR", "url": "https://..." }] }
 
 import { readFile, writeFile } from 'node:fs/promises'
 import { safeMessage, safeName, ANONYMOUS } from '../shared/moderation.ts'

@@ -1,8 +1,5 @@
-//! The few TikTok Webcast protobuf messages we read or send, hand-written with the same field
-//! numbers as the `tiktok-live-proto` schemas (v3). prost skips every field not listed here, so
-//! only what the app shows is declared. See PROTOCOL.md next to this file.
-
-// ---- framing ----
+//! The TikTok Webcast messages we use, with the field numbers of the `tiktok-live-proto` schemas (v3). prost
+//! skips every field not listed here.
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct PushFrame {
@@ -65,8 +62,6 @@ pub struct EnterRoom {
     #[prost(string, tag = "9")]
     pub filter_welcome_msg: String,
 }
-
-// ---- shared parts ----
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Common {
@@ -134,8 +129,6 @@ pub struct EmoteAt {
     #[prost(message, optional, tag = "2")]
     pub emote: Option<Emote>,
 }
-
-// ---- events ----
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Chat {

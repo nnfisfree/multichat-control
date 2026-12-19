@@ -8,9 +8,8 @@ const POLL_MS = 1000
 const AUTH_ID = 1
 
 /**
- * Stream health from Streamlabs Desktop's Remote Control API: JSON-RPC over SockJS, which also
- * answers plain WebSockets on <prefix>/websocket. It isn't obs-websocket, and it shares less than
- * OBS does: CPU, FPS, bitrate and dropped frames, plus whether it's live or recording. Read-only.
+ * Stream health from Streamlabs Desktop's Remote Control API: JSON-RPC over SockJS, read-only. SockJS also
+ * answers plain WebSockets on <prefix>/websocket.
  */
 export class StreamlabsLink {
   private ws: WebSocket | null = null

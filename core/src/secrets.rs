@@ -1,6 +1,5 @@
-//! Saved logins and keys in `secrets.json`, encrypted with DPAPI so only this Windows user on this
-//! machine can read them. They never leave Rust: the engine only learns whether a secret exists,
-//! never its value.
+//! Saved logins and keys in `secrets.json`, DPAPI-encrypted for this Windows user. The engine only learns
+//! whether a secret exists, never its value.
 
 use crate::paths::data_dir;
 use crate::storage::write_atomic;

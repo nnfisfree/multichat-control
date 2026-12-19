@@ -233,10 +233,8 @@ function AppSummary({ s, now }: { s: ObsStats; now: number }): JSX.Element {
 }
 
 /**
- * One small pill under the message box for everything about the stream: the streaming app's state
- * (LIVE timer, REC) and the connected platforms' logos. Hover for a card with every channel's
- * followers and subs plus the stream's numbers and graph; click for the streaming app's full stats.
- * Before the streaming app connects, a click opens its settings instead.
+ * One pill for the stream's state and the connected platforms. Hover for numbers and graph, click for full
+ * stats. Before the streaming app connects, a click opens its settings.
  */
 export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   const obs = useStore((s) => s.obs)

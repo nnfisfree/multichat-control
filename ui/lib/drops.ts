@@ -1,12 +1,6 @@
 /**
- * Things raining down over chat: Twitch Bits, gift boxes, and banknotes for tips. Ported from the
- * "Bits Cloud" and "Gift Cloud" OBS overlays without their cloud bank: the pieces start just above
- * the top of the host element and fall through it with their trails, halos, glints and the sparkle
- * dust. The banknotes are the same animation with paper money that flutters and flips as it falls.
- *
- * The overlays drew on a fixed 2560 × 1440 stage. Here the SVG takes the host's real size in pixels,
- * and the number of pieces, their speed and drift follow it, so a narrow chat gets a lighter shower
- * of the same-sized pieces instead of a shrunken copy of the full-screen one.
+ * Bits, gift boxes and banknotes raining over chat, ported from the "Bits Cloud" and "Gift Cloud" overlays. The
+ * count, speed and drift follow the host's real size, so a narrow chat gets a lighter shower.
  */
 
 export type DropKind = 'bits' | 'gifts' | 'money'

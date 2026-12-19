@@ -49,7 +49,6 @@ function platformService(p: (typeof PLATFORMS)[number], st?: ConnectionState): S
     case 'reconnecting': return { ...base, tone: 'warn', text: 'Reconnecting…', tracked: true, pending: true, actions }
     case 'error': return { ...base, tone: 'bad', text: st.detail ? `Error: ${st.detail}` : 'Error', tracked: true, pending: false, actions: [{ label: 'Reconnect', run: () => window.nnf.reconnect(p) }] }
     case 'needs-login':
-      // an expired login is still in use, so it's a problem, not "off"
       return st.detail
         ? { ...base, tone: 'bad', text: 'Login expired', tracked: true, pending: false, actions: [login] }
         : { ...base, tone: 'off', text: 'Not logged in', tracked: false, pending: false, actions: [login] }
@@ -113,7 +112,6 @@ function useServices(): Service[] {
   // Fourthwall too: only once it's been logged in
   const fw = integrations.fourthwall
   if (fw && fw.status !== 'off' && (fw.status !== 'needs-login' || fw.detail)) list.push(alertService('fourthwall', fw))
-  // the streaming app only shows once stats are turned on in Settings
   if (obsEnabled && !demo) {
     const tone: Tone = obs.status === 'connected' ? 'good' : obs.status === 'error' ? 'bad' : 'warn'
     const text = obs.status === 'connected' ? (obs.stats?.stream.active ? 'Connected · live' : 'Connected') : obs.status === 'error' ? (obs.detail ?? 'Error') : `Waiting for ${STREAM_APPS[streamApp]}…`
@@ -123,7 +121,6 @@ function useServices(): Service[] {
       actions: [{ label: 'Reconnect', run: () => window.nnf.obs.reconnect() }]
     })
   }
-  // same for Streamer.bot
   if (sbEnabled) {
     const count = sb.actions.filter((a) => a.enabled).length
     const tone: Tone = sb.status === 'connected' ? 'good' : sb.status === 'error' ? 'bad' : 'warn'
@@ -152,7 +149,6 @@ const counts = (list: Service[]): { tracked: number; up: number; pending: number
   return { tracked: tracked.length, up: tracked.filter((s) => s.tone === 'good' || s.tone === 'wait').length, pending: tracked.filter((s) => s.pending).length }
 }
 
-/** Thin progress bar while services connect, then a summary that fades out. */
 /** Colour of each service's segment in the line: the platform's or service's own colour. */
 const LINE_COLOR: Record<string, string> = {
   twitch: 'var(--twitch)', panel: 'var(--twitch)', youtube: 'var(--youtube)', kick: 'var(--kick)', tiktok: 'var(--tiktok)',
@@ -160,12 +156,8 @@ const LINE_COLOR: Record<string, string> = {
 }
 
 /**
- * Thin, dim line along the bottom of the tab bar: one gradient blending the colours of the services
- * in use, each lit once it's up.
- * - connecting: a small faint comet goes back and forth
- * - all up: the comet passes every ~10 s (or the line fades away, if the user turned it off)
- * - a service fails: its stretch of the line pulses red until it's back (shown either way)
- * The Connections button next to it has the details in words.
+ * The dim line under the tabs. Connecting: a comet goes back and forth. All up: it passes every ~10 s. A failed
+ * service's stretch pulses red until it's back, even with the line switched off.
  */
 export function ConnectBar(): JSX.Element | null {
   const services = useServices()

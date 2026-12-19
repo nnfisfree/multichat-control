@@ -3,10 +3,8 @@ import { fetchJson, message } from '../net'
 import { log } from '../log'
 
 /**
- * 7TV name paints and badges, the cosmetics 7TV subscribers (and event participants) pick.
- * Uses 7TV's public v4 GraphQL API: one query for the whole paint and badge catalogue, then
- * small batched lookups of which paint and badge each chatter has on. Every chatter gets asked
- * about once per session.
+ * 7TV name paints and badges, from its public v4 GraphQL API. The whole catalogue is loaded once, then each
+ * chatter is looked up about once per session.
  */
 
 const GQL = 'https://7tv.io/v4/gql'

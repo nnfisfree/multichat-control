@@ -35,9 +35,8 @@ interface Props {
 }
 
 /**
- * How much the tab bar has to squeeze to fit, whatever is connected: 0 everything in full, 1 the
- * status button down to its count, 2 platform tabs down to their logos. Each step remembers how
- * wide the bar needed to be, so it only grows back once that fits again (no flicker).
+ * How much the tab bar squeezes: 0 in full, 1 the status button down to its count, 2 tabs down to logos. Each
+ * step remembers the width it needed, so it only grows back once that fits (no flicker).
  */
 function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): number {
   const [fit, setFit] = useState(0)

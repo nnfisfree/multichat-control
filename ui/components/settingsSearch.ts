@@ -3,9 +3,8 @@ import { ANIMATION_KINDS, DEFAULT_ANIMATIONS, DEFAULT_SETTINGS, animationPref, t
 export type Category = 'connections' | 'appearance' | 'chat' | 'events' | 'app' | 'about'
 
 /**
- * What the Settings search can find: one entry per setting (or group of them), the page it's on and
- * the section to jump to. `words` are extra terms people might type that aren't in the title.
- * Keep it in step with the pages when a setting is added, moved or renamed.
+ * Everything the Settings search can find. `words` are extra terms that aren't in the title. Keep it in step
+ * with the pages when a setting is added, moved or renamed.
  */
 export interface SearchEntry { title: string; desc: string; cat: Category; target: string; words?: string; needs?: SearchNeed }
 

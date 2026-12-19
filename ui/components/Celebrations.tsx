@@ -84,21 +84,8 @@ const sameKey = (e: StreamEvent, kind: AnimationKind): string | null =>
   kind === 'follow' ? null : `${kind}|${(e.actor ?? '').toLowerCase()}|${kind === 'tips' ? moneyOf(e.amount) : kind === 'bits' ? bitsOf(e) : giftsOf(e)}`
 
 /**
- * Celebration animations, one at a time in the order the events came in:
- * - Twitch follow: confetti from both bottom corners of the window, meeting at the top
- * - Twitch cheer: Bits raining down over chat
- * - Twitch gift bomb: gift boxes raining down over chat
- * - StreamElements / Streamlabs / Buy Me a Coffee / Fourthwall tip: banknotes raining down over chat (each service has its own switch)
- * Each one is set in Settings > Chat > Animations (on/off, how long, smallest amount). Only new, live
- * events, never history or what's already there at startup, and only kinds the Events tab shows.
- *
- * The drop layer covers the whole chat stage from its very top, but is clipped to start where the
- * chat list starts. So while the raid bar, Hype Train or pinned message is up, the pieces fall
- * behind it and only come into view below it, and once it's gone they show from the top again.
- *
- * Twitch ones only show on the All and Twitch tabs; tips belong to no platform and show on every tab.
- * While Settings is open (`covered`) nothing shows: the follow confetti is cleared, and a drop keeps
- * falling out of sight. A follow whose turn comes up while it can't be seen is skipped.
+ * Plays celebrations one at a time, for new live events only (set in Settings > Events & Alerts). Twitch ones
+ * only show on the All and Twitch tabs; tips show on every tab.
  */
 export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolean; covered: boolean }): JSX.Element {
   const events = useStore((s) => s.events)

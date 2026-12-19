@@ -25,16 +25,15 @@ const TWIN_MS = 120000
 const NO_COST_MS = 15_000
 
 const sameKind = (t: string): string => (t === 'bits' ? 'cheer' : t)
-/** Events saved before 0.7.1 have no `bits` field, only "100 bits" in `amount`. */
+/** Older saved events have no `bits` field, only "100 bits" in `amount`. */
 const bitsOf = (e: StreamEvent): number | undefined => {
   if (e.bits != null) return e.bits
   const m = /^(\d+)\s*bits\b/i.exec(e.amount ?? '')
   return m ? Number(m[1]) : undefined
 }
 /**
- * A Twitch Power-up is paid with Bits, so SE / SL report it as a plain cheer. That cheer is the
- * Power-up we already have when it's the same person and the same number of Bits (or, when Twitch
- * didn't say what the Power-up cost, when it came within NO_COST_MS).
+ * SE / SL report a Twitch Power-up as a plain cheer: same person, same number of Bits. Without a known cost, it
+ * has to come within NO_COST_MS.
  */
 const isPowerUpsCheer = (powerUp: StreamEvent, cheer: StreamEvent): boolean => {
   if (!cheer.source || powerUp.source || powerUp.type !== 'powerup' || sameKind(cheer.type) !== 'cheer') return false
@@ -122,7 +121,7 @@ export class Hub {
   restoreEvents(events: StreamEvent[], persist: (events: StreamEvent[]) => void): void {
     this.persist = persist
     const sorted = [...events].filter((e) => !youtubeExpired(e)).sort((a, b) => a.ts - b.ts)
-    // saved before the twin check covered everything: drop SE / SL copies of what the platform reported
+    // older lists can still hold SE / SL copies of what the platform reported
     const own = sorted.filter((e) => !e.source)
     const isServiceCopy = (e: StreamEvent): boolean => !!e.source && e.source !== 'buymeacoffee' && own.some((o) => twins(o, e))
     this.events = sorted.filter((e) => !isServiceCopy(e)).slice(-MAX_EVENTS)
@@ -183,9 +182,8 @@ export class Hub {
   }
 
   /**
-   * Logged out of a platform: drops its chat, events and chatters, here and in the UI. Events another
-   * service (Streamlabs, StreamElements) reported stay, they belong to that login. Not remembered as
-   * removed, so logging in again can show the platform's own history.
+   * Drops a logged-out platform's chat, events and chatters. Events that SE / SL reported stay. Not remembered
+   * as removed, so logging in again can show the platform's own history.
    */
   forget(platform: Platform): void {
     this.messages = this.messages.filter((m) => m.platform !== platform)
@@ -312,10 +310,8 @@ export class Hub {
   }
 
   /**
-   * The platform's own report came in after SE / SL's. The platform's version takes the old one's
-   * place, so the list shows what the platform said (e.g. "used Mute me" instead of "cheered").
-   * `replaces` tells the UI it's not new, so it doesn't pop up a second time. The old one counts as
-   * removed, so the service's 30-day history can't bring it back, however far back it is.
+   * The platform's late report takes the place of SE / SL's. `replaces` stops a second pop-up. The old one
+   * counts as removed, so the service's history can't bring it back.
    */
   private replaceEvent(old: StreamEvent, e: StreamEvent): void {
     const next: StreamEvent = { ...e, history: old.history || e.history || undefined, replaces: old.id }
@@ -330,9 +326,8 @@ export class Hub {
   }
 
   /**
-   * Something that came in live and got saved shows up again in the service's 30-day history on the
-   * next start, sometimes under another id (Streamlabs). Same service, kind, person, text and amount
-   * within 90 seconds means it's the one we already have.
+   * A live event comes back in the service's 30-day history, sometimes under another id (Streamlabs). Same
+   * service, kind, person, text and amount within 90 s means it's the same event.
    */
   private seenBefore(e: StreamEvent): boolean {
     if (!e.history || !e.source || e.source === 'buymeacoffee') return false
@@ -475,9 +470,8 @@ export class Hub {
   }
 
   /**
-   * Initial state for the UI. These have to be copies: the engine shares the page with React, and
-   * handing over our own arrays would make later messages show up twice (once through the shared
-   * array, once in the next batch).
+   * Initial state for the UI. Has to be copies: the engine shares the page with React, so handing over our own
+   * arrays would show later messages twice.
    */
   snapshot() {
     return {

@@ -1,8 +1,5 @@
-//! YouTube's live chat stream (gRPC), which a web page can't open on its own.
-//!
-//! The message types below are hand-written from proto/stream_list.proto (same field numbers), so
-//! no codegen step. Items go to the engine as JSON (camelCase names, enums as strings), the shape
-//! the engine's normalizer reads. The token is added here and never reaches the webview.
+//! YouTube's live chat stream (gRPC), which a web page can't open on its own. The message types are
+//! hand-written from proto/stream_list.proto, so there's no codegen step.
 
 use crate::auth;
 use serde_json::{json, Map, Value};
@@ -180,8 +177,6 @@ struct GiftReceivedDetails {
     gifter_channel_id: Option<String>,
 }
 
-// ---- into the JSON shape the normalizer expects ----
-
 fn type_name(n: i32) -> &'static str {
     match n {
         1 => "TEXT_MESSAGE_EVENT", 2 => "TOMBSTONE", 3 => "FAN_FUNDING_EVENT", 4 => "CHAT_ENDED_EVENT",
@@ -206,7 +201,7 @@ fn obj(fields: Vec<(&str, Option<Value>)>) -> Value {
 fn s(v: &Option<String>) -> Option<Value> { v.clone().map(Value::String) }
 fn b(v: &Option<bool>) -> Option<Value> { v.map(Value::Bool) }
 fn n<T: Into<Value> + Copy>(v: &Option<T>) -> Option<Value> { v.map(Into::into) }
-/// u64s as strings, like grpc-js did.
+/// u64s as strings, which the normalizer expects.
 fn long(v: &Option<u64>) -> Option<Value> { v.map(|x| Value::String(x.to_string())) }
 
 fn item_json(m: &ChatMessage) -> Value {
@@ -248,8 +243,6 @@ fn item_json(m: &ChatMessage) -> Value {
     ]));
     obj(vec![("id", s(&m.id)), ("snippet", snippet), ("authorDetails", author)])
 }
-
-// ---- the stream ----
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
 

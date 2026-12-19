@@ -21,7 +21,7 @@ export async function loadEvents(): Promise<StreamEvent[]> {
   return list.filter((e) => e && typeof e.id === 'string' && typeof e.ts === 'number' && !e.test && e.type !== 'clip').map(({ actions: _old, ...e }) => cleanBmc({ ...e, history: true }))
 }
 
-/** Buy Me a Coffee notes saved before 0.3.2 still have the HTML BMC sends ("<br>Name"). */
+/** Older saved notes still have the HTML BMC sends ("<br>Name"). */
 export function cleanBmc<T extends Pick<StreamEvent, 'source' | 'message' | 'actor'>>(e: T): T {
   return e.source === 'buymeacoffee' && e.message ? { ...e, message: plainNote(e.message, e.actor) } : e
 }

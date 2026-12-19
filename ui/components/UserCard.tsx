@@ -43,9 +43,8 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
   const paint = useStore((s) => (s.settings?.emoteProviders?.seventv ? s.cosmetics[`${platform}:${user.id}`]?.paint : undefined))
   const box = useRef<HTMLElement>(null)
   const [place, setPlace] = useState<{ left: number; top: number; maxHeight: number }>({ left: x + GAP, top: y, maxHeight: 600 })
-  // Next to the pointer, flipping left when there's no room. The card may always use the whole
-  // window height, wherever it was opened: instead of shrinking near the bottom it slides up, and
-  // it re-checks while the details and messages load in (it starts as a small "loading" box).
+  // Next to the pointer, flipping left when there's no room. Near the bottom the card slides up instead of
+  // shrinking.
   useLayoutEffect(() => {
     const fit = (): void => {
       const vw = window.innerWidth

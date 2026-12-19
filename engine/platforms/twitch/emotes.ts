@@ -57,11 +57,8 @@ const bigUrl = (e: any): string => `https://static-cdn.jtvnw.net/emoticons/v2/${
 const TROPHY = 'https://static-cdn.jtvnw.net/twilight-static-assets/trophy.png'
 
 /**
- * The emotes a Piñata gives out. A channel's own Piñata emote comes back from Get Channel Emotes with
- * no emote type ("none", "" before Dec 9 2026: twitchdev/issues#1243); without one Twitch hands out its
- * default FeelingGoated. GloatGoat is the consolation when time runs out. Those two aren't public global
- * emotes (only handed out for 24 hours), so they're looked up by name in the ones the streamer owns and,
- * failing that, in the ones the app has seen in chat (learnPinataEmotes).
+ * A channel's own Piñata emote comes back with no emote type ("none" or ""). The default ones aren't public, so
+ * they're looked up by name in owned emotes, then in ones seen in chat.
  */
 export function pinataRewards(channel: any[], others: any[], learned: LearnedEmotes): PinataRewards {
   const own = channel.find((e) => !e.emote_type || e.emote_type === 'none' || /pi(n|ñ)ata/i.test(e.emote_type))

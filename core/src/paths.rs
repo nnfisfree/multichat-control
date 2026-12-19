@@ -1,6 +1,5 @@
-//! Data lives in `user-data` next to the exe, so the app stays portable. The Microsoft Store copy
-//! is the exception: Windows installs it read-only, so its data goes in the folder Windows keeps
-//! for that app (removed again when it's uninstalled).
+//! Data lives in `user-data` next to the exe, so the app stays portable. The Store copy is installed read-only
+//! and uses its package folder instead.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -143,12 +142,8 @@ fn trim(data: &Path) -> u64 {
     freed
 }
 
-/// Keeps the data folder small. Runs at every start (so also the first start after an update),
-/// before any webview exists:
-/// - removes `session`, the old Electron version's browser profile (nothing reads it any more)
-/// - empties WebView2's disposable caches, which otherwise grow to hundreds of MB
-///
-/// Anything still locked is skipped and cleared on the next start.
+/// Removes the old Electron profile and WebView2's disposable caches, which grow to hundreds of MB. Runs before
+/// any webview exists; locked files wait for the next start.
 pub fn trim_disk() {
     let started = std::time::Instant::now();
     let freed = trim(data_dir());

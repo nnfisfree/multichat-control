@@ -88,7 +88,6 @@ pub fn folder_list(folder: String) -> Result<Vec<String>, String> {
     Ok(names)
 }
 
-/// Deletes all saved chat history.
 #[tauri::command]
 pub fn history_clear() -> Result<(), String> {
     let dir = data_dir().join("chat-history");
@@ -98,7 +97,6 @@ pub fn history_clear() -> Result<(), String> {
     Ok(())
 }
 
-/// Opens the folder with the Streamer.bot logs in Explorer.
 #[tauri::command]
 pub fn sb_logs_open(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
@@ -107,8 +105,6 @@ pub fn sb_logs_open(app: tauri::AppHandle) -> Result<(), String> {
     let dir = fs::canonicalize(&dir).map_err(|e| e.to_string())?.to_string_lossy().into_owned();
     app.opener().open_path(dir.trim_start_matches(r"\\?\"), None::<&str>).map_err(|e| e.to_string())
 }
-
-// ---- log ----
 
 const MAX_LOG_BYTES: u64 = 1_000_000;
 

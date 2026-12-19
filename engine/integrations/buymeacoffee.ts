@@ -69,11 +69,7 @@ export function monthsBetween(a: number, b: number): number {
 const isYearly = (s: any): boolean => /year|annual/i.test(String(pick(s, 'subscription_duration_type', 'duration_type') ?? ''))
 const periodMonths = (s: any): number => (isYearly(s) ? 12 : 1)
 
-/**
- * Months paid on a subscription we're seeing for the first time: every period from its start until
- * now. Pauses aren't visible in the list, so this is a best guess. From here on each renewal adds
- * exactly one.
- */
+/** Months paid so far on a subscription seen for the first time. A best guess: pauses aren't in the list. */
 export function monthsSoFar(s: any): number {
   const started = bmcTime(pick(s, 'subscription_created_on', 'started_at'))
   const period = bmcTime(pick(s, 'subscription_current_period_start', 'current_period_start'))
@@ -91,11 +87,7 @@ async function hashOf(v: string): Promise<string> {
 const isPublic = (v: unknown): boolean => !(v === 0 || v === '0' || v === false || v === 'false' || v === 2 || v === '2')
 const truthy = (v: unknown): boolean => v === true || v === 1 || v === '1' || v === 'true'
 
-/**
- * BMC has no socket and no OAuth for apps. The streamer pastes a read-only token and we poll the
- * API every few seconds. Tips, memberships (every renewal, plus total months paid) and shop
- * purchases all come through here.
- */
+/** BMC has no socket and no OAuth for apps, so the streamer pastes a read-only token and we poll. */
 export class BuyMeACoffee implements AlertService {
   readonly source = 'buymeacoffee' as const
   private run = 0
@@ -242,17 +234,14 @@ export class BuyMeACoffee implements AlertService {
   }
 
   /**
-   * Should something we just found become a chat card? On a session's first pass only the last
-   * 10 minutes count; after that everything new is live. The very first connect shows nothing as
-   * live, otherwise years of supporters would flood chat.
+   * Whether a find becomes a chat card. On a session's first pass only the last 10 minutes count; the very
+   * first connect shows nothing, or years of supporters would flood chat.
    */
   private live(ts: number): boolean {
     if (!this.state.synced) return false
     if (this.warm) return true
     return ts > 0 && Date.now() - ts < 10 * 60_000
   }
-
-  // --- one-time tips ---
 
   private async tips(): Promise<boolean> {
     const seen = new Set(this.state.tips)
@@ -284,8 +273,6 @@ export class BuyMeACoffee implements AlertService {
     }
     return changed
   }
-
-  // --- memberships and monthly donations ---
 
   private async subscriptions(full: boolean): Promise<boolean> {
     const items = await this.list('/subscriptions?status=all', undefined, full ? MAX_PAGES : 1)
@@ -362,8 +349,6 @@ export class BuyMeACoffee implements AlertService {
       }
     })
   }
-
-  // --- shop purchases (Extras) ---
 
   private async extras(): Promise<boolean> {
     const seen = new Set(this.state.extras)

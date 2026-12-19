@@ -23,9 +23,8 @@ function remap(s: Marks, name: (id: string, old: string) => string | undefined):
 export const withoutYoutube = (s: Settings): Partial<Settings> => (keysOf(s).length ? remap(s, () => undefined) : {})
 
 /**
- * YouTube's API policy: names and IDs kept longer than 30 days must be refreshed or deleted. Once a
- * month the people on the ignore and highlight lists are looked up again. If that isn't possible
- * (logged out, offline) until the 30 days are over, they are removed. null = nothing to change.
+ * YouTube's API policy: names and IDs older than 30 days must be refreshed or deleted. People who can't be
+ * looked up in time are removed. null = nothing to change.
  */
 export async function refreshMarks(s: Settings, youtube: Pick<YouTubeConnector, 'names'>, now = Date.now()): Promise<((s: Settings) => Partial<Settings>) | null> {
   const ids = keysOf(s).map((k) => k.slice(PREFIX.length))

@@ -1,9 +1,6 @@
 /**
- * A light filter for names and messages shown publicly (the supporters wall). It isn't meant to be
- * perfect, just to keep the obvious stuff out: English and Italian swear words and slurs, also
- * when written with l33t letters, accents, s.p.a.c.e.s or reeepeated letters, plus links and spam.
- *
- * Plain TypeScript with no imports, so Node can run it straight from scripts/update-supporters.mjs.
+ * Light filter for publicly shown names and messages: English and Italian swear words and slurs, links, spam.
+ * No imports, so Node can run it straight from scripts/update-supporters.mjs.
  */
 
 // l33t and look-alike characters, mapped back to letters

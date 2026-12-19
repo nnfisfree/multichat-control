@@ -1,17 +1,13 @@
 import type { AlertSource, ChatEventGroup, ChatMessage, EventType, StreamEvent } from './types'
 
 /**
- * Tips (from any alert service) and anything from BMC or Fourthwall don't belong to a platform. They get their
- * service's colours and logo, show on every tab and ignore the platform filter. Follows/subs that
- * an alert service relays from Twitch or YouTube still count as that platform's.
+ * Tips and anything from BMC or Fourthwall belong to no platform, so they show on every tab. Follows and subs
+ * that an alert service relays still count as the platform's.
  */
 export const standaloneSource = (e: Pick<StreamEvent, 'type' | 'source'>): AlertSource | undefined =>
   e.source && (e.type === 'donation' || e.source === 'buymeacoffee' || e.source === 'fourthwall') ? e.source : undefined
 
-/**
- * Total months for a resub (2+). Events saved before the `months` field existed only have it in
- * their text ("resubscribed (14 months)") or amount ("14 months"), so fall back to parsing.
- */
+/** Total months for a resub (2+). Older events only have it in their text or amount, so fall back to parsing. */
 export function subMonths(e: Pick<StreamEvent, 'type' | 'months' | 'text' | 'amount'>): number | undefined {
   if (e.type !== 'sub') return undefined
   const n = e.months ?? Number(/\((\d+) months?\)/.exec(e.text)?.[1] ?? /^(\d+) months?$/.exec(e.amount ?? '')?.[1] ?? 0)
@@ -26,9 +22,8 @@ export const EVENT_BADGE: Record<EventType, string> = {
 }
 
 /**
- * The amount as shown next to the badge. The BITS badge already says bits, so "500 bits" shows as
- * "500". A gift bomb shows how many and which tier the same way everywhere: "5x Tier 1" (Twitch,
- * StreamElements, Streamlabs), "5x Sub" (Kick), "5x <level>" or "5x Membership" (YouTube).
+ * The amount next to the badge: "500" for Bits, since the badge already says bits. Gift bombs read the same
+ * everywhere, e.g. "5x Tier 1".
  */
 export const shownAmount = (e: Pick<StreamEvent, 'type' | 'amount' | 'text'> & Partial<Pick<StreamEvent, 'platform' | 'details'>>): string | undefined => {
   if (e.type === 'cheer' || e.type === 'bits') return e.amount?.replace(/\s*bits?$/i, '')
@@ -51,7 +46,8 @@ export const isPurchase = (e: Pick<StreamEvent, 'type' | 'text'>): boolean => e.
 export const isMembership = (e: Partial<Pick<StreamEvent, 'type' | 'source' | 'platform'>>): boolean =>
   e.type === 'sub' && (e.source === 'buymeacoffee' || e.source === 'fourthwall' || e.platform === 'youtube')
 
-// a finished stream says OFF instead of LIVE
+// Event -> chat row. null for events that already show as a message. Every other kind gets a row, so switching
+// one on later also shows the earlier ones.
 export const eventBadge = (e: Pick<StreamEvent, 'type' | 'text'> & Partial<Pick<StreamEvent, 'source' | 'platform'>>): string =>
   e.type === 'stream' && /offline|ended/i.test(e.text) ? 'OFF'
     : isMembership(e) ? 'MEM'
@@ -65,9 +61,8 @@ const GROUP: Partial<Record<EventType, ChatEventGroup>> = {
 export const chatEventGroup = (type: EventType): ChatEventGroup | undefined => GROUP[type]
 
 /**
- * Event -> chat row. null for events that already show as a message. Every other kind gets a row;
- * whether it shows is up to the user's switches (shared/event-prefs.ts), so turning one on later
- * also shows the ones that came in before.
+ * BMC sends notes as HTML, signed with the supporter's name on a new line. Returns plain text without that
+ * signature. Only real tags are removed, so "<3" stays.
  */
 export function eventToMessage(e: StreamEvent): ChatMessage | null {
   if (e.noChat || e.history) return null
@@ -85,9 +80,8 @@ export function eventToMessage(e: StreamEvent): ChatMessage | null {
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
 
 /**
- * Buy Me a Coffee sends supporter notes as HTML, and signs them with the supporter's name on a new
- * line ("See you there!<br>Kiski"). Turns that into plain text and drops a last line that only
- * repeats the name, since the card already starts with it. Only real tags are removed, so "<3" stays.
+ * True the first time an event is seen. False after that, and for the platform's version of one already seen
+ * (its `replaces`).
  */
 export function plainNote(note: string | undefined, name?: string): string | undefined {
   if (!note) return undefined

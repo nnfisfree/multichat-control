@@ -1,13 +1,7 @@
-// The key that signs updates. The app only installs an update whose signature checks out against
-// the public key built into core/src/updater.rs, so someone who gets into the GitHub account still
-// can't push a fake update to people's PCs.
-//
+// Makes the key that signs updates. Its public half is built into core/src/updater.rs.
 //   node scripts/update-key.mjs           show where the key is and its public half
-//   node scripts/update-key.mjs --new     make the key (only once; refuses to overwrite)
-//
-// The private key lives outside the repo, in your user folder, and never goes to GitHub. Back it up
-// (a USB stick, a password manager). If it's lost, installed apps can't auto-update any more and
-// everyone has to download the next version by hand once.
+//   node scripts/update-key.mjs --new     make the key (refuses to overwrite)
+// The private key stays outside the repo. Back it up: without it, installed apps can't auto-update.
 import { createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'

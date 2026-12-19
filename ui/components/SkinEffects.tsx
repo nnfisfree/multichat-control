@@ -2,16 +2,8 @@ import { useEffect, useState, type CSSProperties, type JSX } from 'react'
 import { useStore } from '../lib/store'
 import { skinById } from '../styles/skins'
 
-/*
- * Decorations for skins that have them (Frosty Christmas): falling snow behind the chat, a string of
- * twinkling lights along the top of the window, and a Santa hat on the app icon. The snow caps on the
- * message box and the sparkle on sub/gift pop-ups are plain CSS in theme.css, switched on by
- * the data-fx attributes set here. Everything is CSS animation, so it costs next to nothing, and it
- * never takes a click: the layers ignore the mouse.
- *
- * data-fx-anim: 'on' moves, 'paused' freezes in place (window minimized),
- * 'off' = still version (Animate skin switched off, or the PC asks for reduced motion).
- */
+/* Decorations for skins that have them, all CSS animation and never catching the mouse. data-fx-anim: 'on'
+   moves, 'paused' freezes (window minimized), 'off' is a still version. */
 
 // a fixed random layout, so the snow looks the same every time and never jumps on a re-render
 const FLAKES = (() => {
@@ -230,11 +222,7 @@ export function SkinEffects(): JSX.Element | null {
   )
 }
 
-/*
- * Tokyo Moonlight: a moon in the top-right corner, a few faint stars, and soft clouds drifting slowly
- * across the window (some pass in front of the moon). All behind the chat, faint enough not to fight
- * the text, fixed random layout like the snow.
- */
+/* Tokyo Moonlight: a moon, faint stars and slow clouds behind the chat. Fixed random layout, like the snow. */
 const CLOUD = 'M30 70 C10 70 4 52 18 45 C14 27 36 18 51 28 C57 10 87 5 99 22 C111 8 141 12 143 32 C161 25 185 38 178 54 C193 57 191 70 176 70 Z'
 const CLOUDS = (() => {
   let seed = 23

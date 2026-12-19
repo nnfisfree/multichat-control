@@ -169,7 +169,7 @@ function SupporterWall(): JSX.Element {
 
 const REPO_URL = 'https://github.com/nnfisfree/multichat-control'
 
-// Where to find me. Colours are the platforms' own (var names from theme.css).
+// Colours are the platforms' own (var names from theme.css).
 const LINKS: { name: string; handle?: string; url: string; color: string }[] = [
   { name: 'Twitch', handle: 'nonamefound', url: 'https://www.twitch.tv/nonamefound', color: 'var(--twitch)' },
   { name: 'YouTube', handle: '@NoNameFoundTV', url: 'https://www.youtube.com/@NoNameFoundTV', color: 'var(--youtube)' },
@@ -178,7 +178,7 @@ const LINKS: { name: string; handle?: string; url: string; color: string }[] = [
   { name: 'nonamefound.lol', url: 'https://nonamefound.lol/', color: 'var(--blue)' }
 ]
 
-// UPDATE EVERY RELEASE when a version is worth a dot: the last one is "now".
+// Update every release when a version is worth a dot: the last one is "now".
 const TIMELINE: [version: string, date: string, what: string][] = [
   ['First release', 'Nov 7', 'NNF MultiChat'],
   ['0.2', 'Nov 10', 'Rebuilt, lighter'],
@@ -194,7 +194,7 @@ const TIMELINE: [version: string, date: string, what: string][] = [
   ['0.8.4', 'Dec 17', 'A calmer look'],
   ['0.8.5', 'Dec 17', 'Streamer.bot actions']
 ]
-// UPDATE EVERY RELEASE: shown on the timeline and in Free & Open.
+// Update every release: shown on the timeline and in Free & Open.
 const RELEASES = 37
 const EXE_SIZE = '8.9 MB'
 

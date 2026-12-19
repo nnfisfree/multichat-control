@@ -5,9 +5,8 @@ import { log } from './log'
 import { backoff } from './net'
 import { store } from './store'
 
-// Speaker.bot is by Streamer.bot's developer and its WebSocket server speaks the same protocol: a
-// Hello (with a password challenge when Authentication is on), then { request, id, ... } messages.
-// Its documented requests: Speak, Stop, Enable, Disable, Events, Mode, Pause, Resume, Clear.
+// Speaker.bot speaks Streamer.bot's protocol: a Hello (with a challenge when Authentication is on), then {
+// request, id, ... } messages.
 const HELLO_WAIT_MS = 1500
 // Speaker.bot's docs say 7680, but it really listens on 7580 by default. Both are tried after the
 // port in Settings, and whichever answers is saved.

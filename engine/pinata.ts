@@ -1,13 +1,8 @@
 import type { HypeTrain, Pinata, PinataHit, PinataHitLevel, StreamEvent } from '../shared/types'
 import { log } from './log'
 
-/*
- * Twitch Piñatas (Dec 2026). Inside Twitch a Piñata is a kind of Hype Train, so it arrives as one
- * whose type says "pinata". Twitch's own page also gets each hit and the crack stage from its private
- * feed, which apps don't have. So the hits here come from the support events we already get (Bits,
- * subs, gifts) while one is up, sized the way Twitch sizes them, and the crack stage follows the
- * train's progress. The ending comes from the train ending: before its timer ran out = it broke.
- */
+/* Twitch Piñatas arrive as a kind of Hype Train, and apps don't get the hits or the crack stage. So hits come
+   from Bits, subs and gifts, and the stage follows the train's progress. */
 
 /** How many Hype Train points a contribution is worth: Bits 1 each, subs 500 / 1000 / 2500. */
 const SUB_POINTS: Record<string, number> = { 'Tier 1': 500, Prime: 500, 'Tier 2': 1000, 'Tier 3': 2500 }

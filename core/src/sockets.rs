@@ -1,6 +1,5 @@
-//! WebSockets opened from Rust on the engine's behalf, for servers that only accept connections
-//! claiming to come from their own site (Kick refuses everything else). A web page can't set the
-//! Origin header, so Rust opens the socket and relays messages both ways. Only Kick hosts allowed.
+//! WebSockets for servers that check the Origin header, which a web page can't set. Only Kick hosts are
+//! allowed.
 
 use futures_util::{SinkExt, StreamExt};
 use serde_json::json;

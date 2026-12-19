@@ -63,9 +63,8 @@ function Main(): JSX.Element {
   const settings = useStore((s) => s.settings!)
   const messages = useStore((s) => s.messages)
   useEffect(() => applySkin(settings.theme), [settings.theme])
-  // The first screen is on the page, in the right skin: the window is shown cloaked (app_ready), and
-  // once the browser has painted it, uncloaked (app_painted). So it appears finished, never white
-  // or empty for a moment (window.rs). Animation frames only run in a visible window, hence the order.
+  // The window is shown cloaked (app_ready), then uncloaked once painted (app_painted, see window.rs).
+  // Animation frames only run in a visible window, hence the order.
   useEffect(() => {
     const t = setTimeout(() => {
       void invoke('app_ready').then(() => requestAnimationFrame(() => requestAnimationFrame(() => void invoke('app_painted').catch(() => {}))), () => {})

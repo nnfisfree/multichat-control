@@ -85,9 +85,8 @@ function Details({ run, now }: { run: SbRun; now: number }): JSX.Element {
 }
 
 /**
- * What Streamer.bot is doing: running actions on top, what ran since the app connected below. Each
- * one opens to its variables and steps. Streamer.bot doesn't announce actions waiting in a queue,
- * so only the ones started from this app show up before they run.
+ * Streamer.bot's running and finished actions. It doesn't announce queued ones, so those only show if this app
+ * started them.
  */
 export function SbActions({ onClose }: { onClose(): void }): JSX.Element {
   const runs = useStore((s) => s.sbRuns)

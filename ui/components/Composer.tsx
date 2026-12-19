@@ -19,9 +19,8 @@ const GROUP_HEAD: Record<CommandGroup, { label: string; icon: ReactNode }> = {
   speakerbot: { label: 'Speaker.bot', icon: <SpeakerbotLogo size={16} /> }
 }
 
-// Everything sent with Enter this session (messages and commands of any kind, worked or not), for
-// Up / Down recall. Lives in memory only, so it's gone on the next launch, and outside the
-// component so it survives the composer remounting. The cap only guards against a runaway session.
+// Everything sent this session, worked or not, for Up / Down recall. Outside the component so it survives
+// remounting.
 const HISTORY_MAX = 1000
 const history: string[] = []
 function remember(body: string): void {
@@ -267,8 +266,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     input.current?.focus()
   }
 
-  // Up / Down walk through what was sent this session. Only from the first line going up and the
-  // last line going down, so moving around inside a multi-line message still works.
+  // Up / Down walk through what was sent, only from the first or last line so multi-line editing still works.
   // Returns false when the key should keep its normal caret behaviour.
   const recall = (dir: -1 | 1, el: HTMLTextAreaElement): boolean => {
     const value = el.value

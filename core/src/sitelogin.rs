@@ -1,18 +1,5 @@
-//! Log in to StreamElements or Streamlabs with the streamer's own account, inside the app.
-//!
-//! Neither service hands out app logins, so instead of OAuth the app opens their real website in a
-//! window. The streamer signs in there as usual (Twitch, YouTube, Google...) and the session stays
-//! in their own copy of the app's browser profile. Nothing goes through anyone else's account or
-//! server: the app is just a bridge to the streamer's own data.
-//!
-//! - StreamElements: the dashboard keeps a personal key (the `se-token` cookie, a JWT) that its
-//!   public API and live socket accept. We take it once and use the API from then on.
-//! - Streamlabs: the session cookie can't be read by scripts, so history is read by a hidden window
-//!   on streamlabs.com, which makes the same calls its own dashboard makes. Live alerts use the
-//!   socket token that page hands out.
-//!
-//! As everywhere else, pages hand results back by navigating to a private address that we intercept
-//! and block, so a website never gets a way to call into the app.
+//! Logs in to StreamElements, Streamlabs and Fourthwall on their own websites, in an app window. Pages hand
+//! results back by navigating to a private address we block, so they can't call into the app.
 
 use crate::storage::log;
 use std::collections::HashMap;
@@ -69,10 +56,8 @@ fn login_probe(service: &str) -> String {
     ws.onerror = () => { clearTimeout(t); done(false) };
   });
   return live ? token : null;"#,
-        // The dashboard shows the shop's own Open API login (Settings > For developers) to its
-        // owner; it's the same one any tool the streamer connected uses, so it's reused as is and
-        // never removed. A shop without one gets it made, the same call the "Create API user"
-        // button makes. Only the owner (super admin) can do that; anyone else is shown the page.
+        // Reuses the shop's own Open API login, which other tools may use too, so it's never removed. If
+        // there's none it's created, which only the owner (super admin) can do.
         "fourthwall" => r#"
   if (location.hostname !== 'admin.fourthwall.com') return null;
   const slug = (location.pathname.match(/^\/store\/([^/]+)/) || [])[1];
@@ -134,9 +119,7 @@ fn login_probe(service: &str) -> String {
     )
 }
 
-/// Opens the service's website in a window and waits until the streamer is logged in and
-/// everything needed works. The key is saved, the window closes on its own, and we return.
-/// Closing the window first cancels.
+/// Opens the service's website and returns once the login works and is saved. Closing the window cancels.
 #[tauri::command]
 pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     let start = match service.as_str() {
@@ -210,8 +193,8 @@ pub fn set_on_top(app: &AppHandle, enabled: bool) {
 /// One hidden window on streamlabs.com at a time.
 static SL_TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// Streamlabs: the last 30 days (recent events + every tip) and the live socket address, read with
-/// the saved website session. `{ "error": "login" }` means the session is gone.
+/// Streamlabs' last 30 days and socket address, read by a hidden page: scripts can't read its session cookie.
+/// `{ "error": "login" }` means the session is gone.
 #[tauri::command]
 pub async fn streamlabs_fetch(app: AppHandle) -> Result<serde_json::Value, String> {
     let token = crate::auth::site_key("streamlabs").ok_or("Not logged in to Streamlabs.")?;

@@ -1,13 +1,5 @@
-//! Logins and authenticated requests for Twitch, Kick, YouTube, StreamElements, Streamlabs and
-//! Buy Me a Coffee. Twitch, Kick and YouTube use OAuth. Buy Me a Coffee has none: the user pastes a
-//! personal token (`auth_set_token`). StreamElements and Streamlabs never gave us an app login, so
-//! the streamer logs in on their website inside the app and the key it hands back is kept here
-//! (see sitelogin.rs).
-//!
-//! Tokens only ever live here. The engine says "GET this Helix URL as Twitch" and this module
-//! attaches the token, refreshes it shortly before expiry, retries once on a 401, and only ever
-//! sends a token to that service's own hosts. The webview never sees a token, with one exception:
-//! StreamElements needs its token inside the socket, which `socket_token` hands out on purpose.
+//! Logins and authenticated requests. Tokens stay in Rust and only go to their own service's hosts. The one
+//! exception is StreamElements, whose socket needs its token in the page (`socket_token`).
 
 use crate::secrets;
 use crate::storage::log;
@@ -25,7 +17,7 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-/// Twitch public client. Public clients have no secret, so it's fine to ship this.
+/// Public client: it has no secret, so shipping the id is fine.
 const TWITCH_CLIENT_ID: &str = "4m3nuqjxsh7i77pmmhicljsoomghwd";
 const TWITCH_SCOPES: &str = "user:read:chat user:write:chat user:read:emotes \
 moderator:manage:announcements moderator:manage:shoutouts moderator:manage:chat_settings \
@@ -147,8 +139,6 @@ fn client() -> &'static reqwest::Client {
     })
 }
 
-// ---- which developer app each service logs in with ----
-
 struct Creds { id: String, secret: Option<String> }
 
 fn built_in(s: Service) -> Option<Creds> {
@@ -164,16 +154,13 @@ fn built_in(s: Service) -> Option<Creds> {
     }
 }
 
-/// Every login uses the app's own built-in developer apps: people log in with their own accounts,
-/// never their own developer apps (developers building the app put theirs in .env.local).
+/// Every login uses the app's built-in developer apps, never the user's own.
 fn creds(s: Service) -> Option<Creds> {
     match s {
         Service::Twitch => Some(Creds { id: TWITCH_CLIENT_ID.into(), secret: None }),
         _ => built_in(s),
     }
 }
-
-// ---- token refresh ----
 
 static REFRESHING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -241,8 +228,6 @@ async fn fresh(app: &AppHandle, s: Service) -> Result<Tokens, String> {
     if t.expires_at - 60_000.0 > now_ms() { Ok(t) } else { refresh(app, s, Some(&t.access)).await }
 }
 
-// ---- requests ----
-
 #[derive(Serialize)]
 pub struct HttpReply { status: u16, body: String }
 
@@ -306,8 +291,6 @@ pub async fn net_fetch(method: String, url: String, headers: Option<HashMap<Stri
     let u = checked_url(&url)?;
     send(&method, &u, &headers.unwrap_or_default(), body.as_ref(), None).await
 }
-
-// ---- logging in ----
 
 fn cancel_flag(s: Service) -> &'static AtomicBool {
     static FLAGS: [AtomicBool; 6] = [const { AtomicBool::new(false) }; 6];
@@ -631,8 +614,6 @@ pub fn slobs_auth(id: u32) -> Option<String> {
     let token = secrets::get("streamlabs.token")?;
     Some(serde_json::json!({ "jsonrpc": "2.0", "id": id, "method": "auth", "params": { "resource": "TcpServerService", "args": [token] } }).to_string())
 }
-
-// ---- for the rest of the Rust side (YouTube's gRPC stream) ----
 
 /// A token that's valid right now, refreshed first if it's about to expire. Never leaves Rust.
 pub(crate) async fn access_token(app: &AppHandle, service: &str) -> Result<String, String> {

@@ -1,6 +1,4 @@
-//! The window is drawn by Edge WebView2, which ships with Windows 10 and 11. On the odd machine
-//! without it we say so plainly and offer Microsoft's installer, instead of failing to start
-//! without a word.
+//! Checks for Edge WebView2, which draws the window, and offers Microsoft's installer if it's missing.
 
 /// Microsoft's direct link to the WebView2 Evergreen Bootstrapper.
 const INSTALLER: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";

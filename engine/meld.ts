@@ -12,9 +12,8 @@ const RESPONSE = 10
 const TICK_MS = 1000
 
 /**
- * Meld Studio's WebChannel API (the one its Stream Deck plugin uses). It isn't obs-websocket and
- * only shares whether Meld is live or recording; no FPS, CPU, bitrate or dropped frames. We time
- * the stream ourselves from the moment it went live. Read-only.
+ * Meld Studio's WebChannel API. It only shares whether Meld is live or recording, so we time the stream
+ * ourselves.
  */
 export class MeldLink {
   private ws: WebSocket | null = null

@@ -1,7 +1,5 @@
-//! "Raid Now", which the API doesn't offer: only Twitch's own page can send a raid before the
-//! 90s countdown ends. While a raid counts down we keep the streamer's Twitch chat page open
-//! off-screen (signed in via the same WebView2 profile as the Rewards panel), and Raid Now clicks
-//! Twitch's own button on it (panel/raid.js).
+//! "Raid Now" isn't in Twitch's API, so this clicks the button on Twitch's own chat page. The page stays open
+//! off-screen during a raid, signed in through the shared WebView2 profile.
 
 use crate::panel::{is_twitch, popout_url, ActionResult};
 use crate::storage::log;

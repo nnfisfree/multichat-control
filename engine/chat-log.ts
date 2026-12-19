@@ -40,10 +40,8 @@ function parse(text: string | null): Line[] {
 }
 
 /**
- * Writes chat to one small file per stream under user-data/chat-history and keeps the last five
- * streams. Deletions and bans get logged too, so removed messages don't come back when history
- * loads. Everything is read once at startup and kept in memory; new lines are appended every few
- * seconds.
+ * Keeps the last five streams' chat under user-data/chat-history, one file per stream. Deletions and bans are
+ * logged too, so removed messages don't come back.
  */
 export class ChatLog {
   private streams = new Map<string, Line[]>()
@@ -129,7 +127,10 @@ export class ChatLog {
     }
   }
 
-  /** YouTube chat may be kept for 30 days at most (YouTube API policy). Other platforms are untouched. Runs on start, on a new stream and once a day. */
+  /**
+   * YouTube's API policy allows keeping its chat for 30 days at most. Runs on start, on a new stream and once a
+   * day.
+   */
   expireYoutube(): void {
     const now = Date.now()
     // a stream that ended a while ago is no longer being written, so it ages like the others

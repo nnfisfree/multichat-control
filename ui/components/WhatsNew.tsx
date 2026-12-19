@@ -3,11 +3,7 @@ import { updateSettings, useStore } from '../lib/store'
 import { Icon, StreamerbotMark } from './Icons'
 import type { SettingsFocus } from './Settings'
 
-/**
- * What changed in THIS version only. Replace the whole list every release (don't append to the
- * last one) so the window stays short. Shows once, on the first start of a new version or a fresh
- * install, until the user clicks "Cool!".
- */
+/** What changed in this version only. Replace the whole list every release so the window stays short. */
 interface NewThing {
   icon: ReactNode
   title: string

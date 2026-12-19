@@ -1,8 +1,5 @@
-//! Kick channel details for when Cloudflare blocks plain requests.
-//!
-//! A hidden webview opens kick.com/<channel> and makes the same calls from inside the real page.
-//! The page hands the result back by navigating to a private URL that we intercept (and block), so
-//! the remote site never gets any way to call into the app.
+//! Kick channel details for when Cloudflare blocks plain requests: a hidden webview makes the calls. It hands
+//! the result back by navigating to a private URL we block, so the site can't call into the app.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -80,10 +77,7 @@ fn allowed_json_path(path: &str) -> bool {
     path.strip_prefix("/api/v2/channels/").and_then(|rest| rest.strip_suffix("/clips?sort=date&time=day")).is_some_and(name)
 }
 
-/// Clip details (link cards and new-clip checks) when Cloudflare blocks plain requests.
-///
-/// Lighter than kick_via_page: the hidden window opens the JSON URL itself instead of the channel
-/// page, so no live player loads. Reads the text once Cloudflare's check lets it through.
+/// Clip details when Cloudflare blocks plain requests. Opens the JSON URL itself, so no live player loads.
 #[tauri::command]
 pub async fn kick_json_via_page(app: AppHandle, path: String) -> Result<serde_json::Value, String> {
     if !allowed_json_path(&path) {

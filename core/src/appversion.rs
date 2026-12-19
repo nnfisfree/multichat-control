@@ -1,8 +1,5 @@
-//! Version of a running streaming app, read from its .exe's version info.
-//!
-//! OBS tells its version over obs-websocket, but Streamlabs Desktop's and Meld Studio's APIs don't
-//! share one, so for those we find the running program and read the same version Windows shows in
-//! the file's Properties. Nothing leaves the machine.
+//! Version of a running streaming app, read from its .exe like Windows' file Properties. Streamlabs Desktop and
+//! Meld Studio don't share theirs over their APIs.
 
 /// "streamlabs" or "meld"; None when the app isn't running or has no version info.
 #[tauri::command]

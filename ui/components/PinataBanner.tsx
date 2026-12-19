@@ -3,12 +3,8 @@ import type { Pinata, PinataHitLevel, PinataReward } from '../../shared/types'
 import { useStore } from '../lib/store'
 import type { Tab } from './Tabs'
 
-/*
- * Twitch's Piñata, the way twitch.tv draws it on top of chat. The goat, its cracks, the hit markers
- * and the break are Twitch's own files, loaded from Twitch's public image server like emotes and
- * badges are (nothing of Twitch's is shipped in the app). Sizes, colours, swing physics, timings and
- * wording follow twitch.tv's own code. Texts use the app's chat font, the timer its interface font.
- */
+/* Twitch's Piñata banner. The art is loaded from Twitch's public image server, nothing is shipped in the app.
+   Sizes, physics, timings and wording follow twitch.tv's own code. */
 
 const CDN = 'https://static-cdn.jtvnw.net/twilight-static-assets/'
 const STAGE_IMG = ['Pinata_Stage1', 'Pinata_Stage2', 'Pinata_Stage3']
@@ -24,7 +20,6 @@ const PAPER = ['#ffffff', '#f3ecf7', '#c9b2f5', '#9d7cf0', '#7b4fe0']
 // past the timer by this much with no break reported: it ran out
 const EXPIRE_GRACE_MS = 1500
 
-// ---- swing physics, as twitch.tv does it ----
 const EASE_IN_OUT = 'ease-in-out', STRIKE = 'cubic-bezier(0.36, 0.07, 0.19, 0.97)', LINEAR = 'linear'
 const kf = (offset: number, deg: number, easing: string): Keyframe => ({ offset, transform: `rotate(${deg}deg)`, easing })
 const steps = (decay: number, x: number): number => Math.max(1, Math.ceil(Math.log(x) / Math.log(1 - decay)))
@@ -135,7 +130,6 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
   const later = useCallback((ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)) }, [])
   useEffect(() => () => { timers.current.forEach(clearTimeout); anim.current?.cancel() }, [])
 
-  // ---- swinging ----
   const angleNow = (): number => {
     const el = swingEl.current
     const m = el ? /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform) : null
@@ -168,7 +162,6 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
   done.current = onDone
   useEffect(() => { if (phase === 'done') done.current() }, [phase])
 
-  // ---- effects ----
   const add = (parent: HTMLElement | null, el: HTMLElement, ms: number): void => {
     if (!parent) return
     parent.appendChild(el)
@@ -198,7 +191,7 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     paper(BITS[level], false)
   }
 
-  // ---- the line in the header: hits queue (2 s each, quicker when busy), otherwise two texts take turns ----
+  // hits queue (2 s each, quicker when busy), otherwise two texts take turns
   const queue = useRef<Line[]>([])
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const showingIdle = useRef(true)
@@ -287,7 +280,6 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     if (left > 10_000) runningOut.current = false
   }, [now])
 
-  // ---- endings ----
   const panels = (): Panel[] => {
     const p = latest.current, list: Panel[] = []
     if (p.breaker) list.push({ name: p.breaker, action: 'landed the final swing!' })

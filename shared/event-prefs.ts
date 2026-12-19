@@ -58,9 +58,8 @@ export function eventShow(s: Pick<Settings, 'platformPrefs'>, platform: PrefPlat
 }
 
 /**
- * Whether an event shows in chat or in the Events tab (and its pop-ups). Alert services, Buy Me a
- * Coffee and Fourthwall all follow the one "Tips and Supporters" switch (the donations group), TikTok
- * follows its own Follows / Subs / Gifts switches.
+ * Whether an event shows in chat or the Events tab. Tips and shops follow the "Tips and Supporters" switch (the
+ * donations group); TikTok has its own.
  */
 export function eventShown(s: Pick<Settings, 'platformPrefs' | 'chatEvents'>, e: Pick<StreamEvent, 'type' | 'platform' | 'source'>, where: keyof EventShow): boolean {
   const standalone = standaloneSource(e)
@@ -73,9 +72,8 @@ export function eventShown(s: Pick<Settings, 'platformPrefs' | 'chatEvents'>, e:
 }
 
 /**
- * Whether an event shows in the Events tab right now: its kind is on for the Events tab in Settings,
- * and the tab's own platform and type filters let it through. Every event is still recorded, so
- * switching a kind back on shows the ones that came in meanwhile. The unread badge only counts these.
+ * Whether an event shows in the Events tab right now. Everything is still recorded, so switching a kind back on
+ * shows what came in meanwhile.
  */
 export function inEventsTab(s: Pick<Settings, 'platformPrefs' | 'chatEvents' | 'eventFilter'>, e: Pick<StreamEvent, 'type' | 'platform' | 'source'>): boolean {
   const f = s.eventFilter

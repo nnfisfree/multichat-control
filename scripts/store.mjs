@@ -1,18 +1,8 @@
-// Packs the app for the Microsoft Store as an MSIX package. The Store signs it with Microsoft's own
-// certificate, so people who install from there never see "Windows protected your PC".
-//   npm run store                 pack release/Multichat-Control-<v>-portable.exe (make it first
-//                                 with npm run release, or npm run release -- --dry)
-//   npm run store -- --build      build the exe here first (clean build, same as a release) and
-//                                 pack that one instead
-//   npm run store -- --test       pack with a stand-in identity and install it on this PC to try it
-//                                 (needs Windows "Developer Mode"); --remove takes it off again
-//
-// The package holds the very same exe as the portable release. At start the exe sees that it runs
-// from a package (paths::store_package) and then keeps its data in the package's own folder and
-// leaves updates to the Store.
-//
-// The identity (store/identity.json) comes from Partner Center: Apps and games → the app →
-// Product identity. It's public (anyone can read it from the Store), so it's committed.
+// Packs the app for the Microsoft Store as an MSIX package, which the Store signs.
+//   npm run store               pack release/Multichat-Control-<v>-portable.exe
+//   npm run store -- --build    build the exe here first and pack that one
+//   npm run store -- --test     install a test copy on this PC (needs Developer Mode); --remove takes it off
+// store/identity.json comes from Partner Center (Product identity). It's public, so it's committed.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -45,7 +35,7 @@ if (remove) {
   process.exit(0)
 }
 
-// 1. Identity. The Store refuses a package whose identity doesn't match the reserved app exactly.
+// The Store refuses a package whose identity doesn't match the reserved app exactly.
 const idFile = join(root, 'store', 'identity.json')
 let id
 if (test) {
@@ -62,8 +52,7 @@ const [major, minor, patch] = version.split(/[.-]/).map(Number)
 if ([major, minor, patch].some((n) => !Number.isInteger(n))) stop(`Can't turn version ${version} into a package version.`)
 const pkgVersion = `${major}.${minor}.${patch}.0`
 
-// 2. The exe: the portable release, so the Store gets exactly what GitHub has.
-// --build packs a fresh exe straight from the build, leaving the released one in release/ alone.
+// The released exe, so the Store gets exactly what GitHub has. --build leaves that one alone.
 let portable = join(out, `Multichat-Control-${version}-portable.exe`)
 if (build) {
   step('Building from clean')
@@ -75,7 +64,6 @@ if (build) {
 if (!existsSync(portable)) stop(`No ${portable}. Run npm run release -- --dry first, or add --build.`)
 if (!existsSync(join(root, '.env.local'))) console.warn('  Note: no .env.local, so if this exe was built here, YouTube, Kick and alert logins are not built in.')
 
-// 3. Windows SDK tools.
 const sdk = 'C:\\Program Files (x86)\\Windows Kits\\10\\bin'
 const tool = (name) => {
   const versions = existsSync(sdk) ? readdirSync(sdk).filter((v) => /^10\./.test(v)).sort((a, b) => b.localeCompare(a, 'en', { numeric: true })) : []
@@ -93,9 +81,8 @@ rmSync(layout, { recursive: true, force: true })
 mkdirSync(join(layout, 'Assets'), { recursive: true })
 copyFileSync(portable, join(layout, EXE))
 
-// 4. Tile and taskbar images, each drawn at its own size from assets/icon.svg (same idea as the
-// app's own icons: one big PNG shrunk down comes out blurry). One headless Edge run draws them all
-// on canvases and hands them back as PNG data.
+// Each image is drawn at its own size from assets/icon.svg; one big PNG shrunk down comes out blurry. One
+// headless Edge run draws them all.
 const edge = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find(existsSync)
 if (!edge) stop('Microsoft Edge wasn\'t found; it draws the tile images.')
 // [file, width, height, icon size]. Tiles leave a margin like Windows' own apps; small icons fill.
@@ -146,7 +133,7 @@ img.src = ${JSON.stringify(svg)}
   console.log(`  ${images.length} images drawn`)
 }
 
-// 5. The manifest. A normal desktop app: full trust, nothing else asked for.
+// A normal desktop app: full trust, nothing else asked for.
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 writeFileSync(join(layout, 'AppxManifest.xml'), `<?xml version="1.0" encoding="utf-8"?>
 <Package
@@ -181,7 +168,7 @@ writeFileSync(join(layout, 'AppxManifest.xml'), `<?xml version="1.0" encoding="u
 </Package>
 `)
 
-// 6. resources.pri tells Windows which image to use at which size, then pack.
+// resources.pri tells Windows which image to use at which size.
 const run = (exe, a) => {
   const r = spawnSync(exe, a, { encoding: 'utf8' })
   if (r.status !== 0) stop(`${exe.split('\\').pop()} failed:\n${r.stdout}${r.stderr}`)

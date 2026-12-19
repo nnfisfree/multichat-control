@@ -116,9 +116,8 @@ const RELOGIN_FADE_MS = 600
 let reloginTimer: ReturnType<typeof setTimeout> | null = null
 
 /**
- * Once a platform connects with every scope it needs, its "log in again" notices fade out (ChatRow
- * checks the same status) and then get removed. The timer runs here rather than in the row, so
- * notices that are scrolled out of view go away too.
+ * Fades out and removes a platform's "log in again" notices once it has every scope. The timer is here and not
+ * in the row, so notices scrolled out of view go away too.
  */
 function retireRelogin(platforms: Platform[]): void {
   if (!platforms.length || reloginTimer) return
