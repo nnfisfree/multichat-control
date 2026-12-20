@@ -17,3 +17,6 @@ user-data/
 
 # Release builds made by scripts/release.mjs
 release/
+
+# Helper scripts and picture sources, only for this PC
+claude-tools/
