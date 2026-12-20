@@ -209,7 +209,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 Take **`Multichat-Control-x.y.z-portable.exe`** from **[Releases](https://github.com/nnfisfree/multichat-control/releases/latest)** and put it in its own folder: it keeps its data in a `user-data` folder next to itself. Each release lists the exe's **SHA-256 checksum** (and a `SHA256SUMS.txt`), so you can check your copy is exactly the one published.
 
-This exe isn't code-signed, so Windows SmartScreen may warn on its first run: choose **More info**, then **Run anyway**. Its future versions arrive through the app's own update banner.
+Windows will probably warn you the first time you open it: [here's why, and what to click](#%EF%B8%8F-windows-warns-about-the-portable-exe). Its future versions arrive through the app's own update banner.
 
 </details>
 
@@ -228,6 +228,22 @@ The app opens on your chat with a **welcome card**: click **Log in** next to eac
 </td>
 </tr>
 </table>
+
+### ⚠️ Windows warns about the portable exe
+
+<div align="center">
+<img src="docs/media/smartscreen.webp" width="800" alt="Why Windows warns you: the blue Windows protected your PC message in two steps. Step 1, click More info. Step 2, the publisher shows as Unknown publisher: click Run anyway" />
+</div>
+
+<br />
+
+**This only happens with the portable exe.** The [Microsoft Store version](https://multichat.nonamefound.lol/get) is signed by Microsoft and opens without this message.
+
+**What to do:** click **More info**, then **Run anyway**. Only do this if you downloaded the exe from this project's [Releases](https://github.com/nnfisfree/multichat-control/releases/latest) page. To be sure, compare its SHA-256 checksum with the one in the release notes.
+
+**Why it happens:** it isn't a virus alert. Windows SmartScreen warns about apps it doesn't know yet. To tell Windows who made an app, the developer has to sign it with a certificate from an outside company, and that costs money every year. This app is free and made in my spare time, so the portable exe isn't signed, and Windows shows **Unknown publisher**.
+
+**Will it be fixed?** I'd like to. If [sponsors](https://github.com/sponsors/nnfisfree) one day cover the cost of a certificate, I'll sign the portable exe too. Windows will then show a verified publisher, and the warning should fade as more people use the signed app: even a paid certificate doesn't remove it on the first day.
 
 New to all this? The **[step-by-step guide](https://multichat.nonamefound.lol/#guide)** walks through download, first start and logins.
 
