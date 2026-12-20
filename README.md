@@ -38,7 +38,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin, with a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a video preview, a TikTok follow, a Twitch resub and a YouTube Super Chat as cards between the messages, a spam warning with Delete and Ban, and under the message box one bar with the stream status (OBS live timer and the connected platforms) on the left and the braille clock on the right" />
+<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin, with a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a Kick redemption, a YouTube Super Chat and a TikTok gift as cards between the messages, a spam warning with Delete and Ban, and under the message box one bar with the stream status (OBS live timer and the connected platforms) on the left and the braille clock on the right" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -47,14 +47,12 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.8.5
-> **🤖 See what Streamer.bot is doing.** Its logo next to Saved messages opens the actions running now and the last 200 that ran. Open one for the viewer, every variable and every step.
+> ### 🎉 New in 0.8.6
+> **📌 Always on Top.** The new pin in the title bar keeps the app visible over your browser, your game or anything else. It's off until you click it, and stays the way you left it.
 >
-> **📁 A log for every stream.** Finished actions are saved as plain text on your PC, for your last 10 streams.
+> **▶️ YouTube's daily limit is explained.** When it's used up, the app says so and when it resets, and keeps trying by itself.
 >
-> **▶️ YouTube's official icon** everywhere in the app, and a click on it in chat opens the YouTube tab.
->
-> <img src="docs/media/streamerbot.webp" width="800" alt="The Streamer.bot actions list open above the message box: Hydrate Reminder running now, and below it Shoutout Last Raider opened to show its queue, what started it, the viewer, the times, Run again and Copy everything, and the first of its 12 variables" />
+> <img src="docs/media/always-on-top.webp" width="800" alt="MultichatControl floating over a game that fills the screen, with the lit pin in its title bar enlarged in a circle: chat, a Twitch cheer and YouTube gift memberships stay readable while the game runs behind it" />
 
 ## 🚀 Features
 
@@ -150,6 +148,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 - **The open tab** is filled with your skin's own colour
 - **A thin line** under the tabs in your platforms' colours, that turns red if one drops
 - **Square or rounded corners**: square by default, or slide **Rounded Corners** to round the window and everything in it, as much as you like
+- **Always on Top**: the pin in the title bar keeps the app over your other windows
 - **Wobbly window**, inspired by KDE Plasma: it bends like jelly while you drag it
 - **Remembers its size and place**, monitor included, and its edges are easy to grab to resize it
 - **Settings opens over your chat** as a card you can resize, with **tabs along the top**, a **search box** for every setting, and sections side by side on a wide window
@@ -180,14 +179,14 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for 50 gifted subs, then a shower of banknotes for a tip, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a Fourthwall merch order, two new YouTube members folded into one, two TikTok follows and a Kick resub" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: 50 gifted Twitch subs, seven Kick followers folded into one, two TikTok subs and a Twitch resub with its message" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a clip preview, a Kick resub, spam warnings and a TikTok gift" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: Kick follows and a resub, a Twitch raid and sub, YouTube gift memberships, a TikTok sub and a Fourthwall merch order with its message, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a YouTube Super Chat, a Kick resub and two clip previews" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: TikTok and Twitch subs, a resub with its message, YouTube members and a Super Chat, Kick resubs, gifted subs and a redemption, and TikTok gifts, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for bullying with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, YouTube gift memberships, a Kick follow and a Buy Me a Coffee membership" /><br /><b>Held messages, suspicious users and spam bots</b></td>
+<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for a blocked term with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, YouTube gift memberships, a TikTok sub, a Kick redemption and 50 gifted Twitch subs" /><br /><b>Held messages, suspicious users and spam bots</b></td>
 <td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
@@ -385,7 +384,7 @@ These limits come from the platforms, not the app.
 <br />
 
 - Chat exists only during a live broadcast. The app waits and connects by itself.
-- Each Google project gets 10,000 quota units a day, shared by everyone using that build, and each message sent costs 20. Messages are limited to 200 characters.
+- Each Google project gets 10,000 quota units a day, shared by everyone using that build, and each message sent costs 20. If the day's units run out, the app says so and reconnects after they reset at midnight Pacific Time. Messages are limited to 200 characters.
 - Custom member emoji have no documented API, so they show as text. The subscriber count is rounded by YouTube.
 
 </details>
@@ -420,6 +419,7 @@ These limits come from the platforms, not the app.
 - Platforms only list viewers who are logged in. **Twitch** shares who is in chat; **YouTube**, **Kick** and **TikTok** don't, so their lists show who has chatted this stream, next to the viewer count.
 - The user card's history covers your channel only: this stream plus the saved chat of your last 5 streams.
 - Kick and YouTube don't flag spam to apps, so **spam warnings there come from the app's own check**. It only marks messages that offer followers or viewers and point somewhere, and never deletes anything by itself.
+- **Always on Top can't cover a game in exclusive fullscreen**: Windows keeps those above everything. Set the game to borderless or windowed fullscreen and the app stays visible.
 - **Showing the app on stream:** add it in OBS or Streamlabs Desktop as a **Window Capture**. The default **Automatic** capture method shows it live, Settings and pop-ups included. If an older capture source shows black after updating, open it and pick the MultichatControl window again.
 - Streamer.bot's chat commands (like `!lurk`) run when Streamer.bot sees them in chat, so they're sent as normal messages. If a StreamElements test alert shows without the **TEST** tag, please [report](../../issues) it.
 

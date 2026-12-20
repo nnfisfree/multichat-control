@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.6
+
+**New**
+
+- **Always on Top.** A new pin in the title bar, left of Minimize, keeps the app visible over your other windows, like your browser or your game. Click it again to turn it off. The same switch is in Settings > Appearance > Window. It's off until you turn it on, and the app remembers your choice after a restart. Games in exclusive fullscreen still cover the app, because Windows doesn't allow anything above them: set the game to borderless or windowed fullscreen instead.
+
+**Fixed**
+
+- **YouTube's daily limit is explained.** When YouTube's daily quota is used up, the app now says so and tells you when it resets (midnight Pacific Time), instead of showing Google's raw error. If that happens while the app starts, it no longer gets stuck on "Connecting": it tries again every 10 minutes by itself.
+
 ## 0.8.5
 
 **New**

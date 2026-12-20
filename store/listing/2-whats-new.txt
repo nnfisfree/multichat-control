@@ -1,5 +1,5 @@
-See what Streamer.bot is doing: its logo next to Saved messages opens the actions running now and the ones that ran. Open any of them for its queue, the viewer who started it, every variable and every step, and run it again with one click.
+Always on Top: the new pin in the title bar keeps the app visible over your browser, your game or any other window. It is off until you click it, and the app remembers your choice. You can also find it in Settings, Appearance, Window.
 
-A log of those actions: saved on your PC as plain text, one file per stream, for your last 10 streams. You can turn it off in Settings, Connections, Streamer.bot.
+Games in exclusive fullscreen still cover the app, because Windows keeps them above everything. Set the game to borderless or windowed fullscreen instead.
 
-YouTube's official icon everywhere in the app. Click it in chat to open the YouTube tab. Saved YouTube chat and events are now cleaned up every day.
+Fixed: when YouTube's daily limit is used up, the app now says so and when it resets, and keeps trying by itself.

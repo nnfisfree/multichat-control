@@ -3,10 +3,10 @@
 //   npm run store -- --build    build the exe here first and pack that one
 //   npm run store -- --test     install a test copy on this PC (needs Developer Mode); --remove takes it off
 // store/identity.json comes from Partner Center (Product identity). It's public, so it's committed.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 const root = resolve(import.meta.dirname, '..')
 const args = process.argv.slice(2)
@@ -101,11 +101,10 @@ for (const size of [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256]) {
 }
 {
   const svg = `data:image/svg+xml;base64,${readFileSync(join(root, 'assets', 'icon.svg')).toString('base64')}`
-  const html = join(stage, 'draw.html')
-  writeFileSync(html, `<!doctype html><html><body><pre id="out"></pre><script>
+  const html = `<!doctype html><html><body><img id="icon" src="${svg}"><script>
 const list = ${JSON.stringify(images)}
-const img = new Image()
-img.onload = () => {
+onload = () => {
+  const img = document.getElementById('icon')
   const done = {}
   for (const [file, w, h, size] of list) {
     const c = document.createElement('canvas')
@@ -115,21 +114,35 @@ img.onload = () => {
     g.drawImage(img, (w - size) / 2, (h - size) / 2, size, size)
     done[file] = c.toDataURL('image/png').split(',')[1]
   }
-  document.getElementById('out').textContent = JSON.stringify(done)
+  // synchronous, so Edge can't close before everything is sent
+  const x = new XMLHttpRequest()
+  x.open('POST', '/', false)
+  x.send(JSON.stringify(done))
 }
-img.src = ${JSON.stringify(svg)}
-</script></body></html>`)
-  const r = spawnSync(edge, ['--headless=new', '--disable-gpu', `--user-data-dir=${join(stage, 'edge-profile')}`, '--virtual-time-budget=10000',
-    '--dump-dom', pathToFileURL(html).href], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  rmSync(join(stage, 'edge-profile'), { recursive: true, force: true })
-  rmSync(html, { force: true })
-  const json = /<pre id="out">([^<]*)<\/pre>/.exec(r.stdout ?? '')?.[1]
-  if (!json) stop(`Edge didn't draw the tile images.${r.stderr ? `\n${r.stderr}` : ''}`)
-  const drawn = JSON.parse(json.replace(/&quot;/g, '"').replace(/&amp;/g, '&'))
+</script></body></html>`
+  // Edge can detach from this process, which loses its output, so the page posts the images back.
+  const profile = join(stage, 'edge-profile')
+  const drawn = await new Promise((done) => {
+    const server = createServer((req, res) => {
+      if (req.method !== 'POST') return res.setHeader('Content-Type', 'text/html').end(html)
+      const parts = []
+      req.on('data', (d) => parts.push(d)).on('end', () => {
+        res.setHeader('Connection', 'close').end()
+        server.close()
+        done(JSON.parse(Buffer.concat(parts).toString('utf8')))
+      })
+    }).listen(0, '127.0.0.1', () => {
+      spawn(edge, ['--headless=new', '--disable-gpu', `--user-data-dir=${profile}`, '--dump-dom', `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' })
+    })
+    setTimeout(() => done(null), 30000).unref()
+  })
+  if (!drawn) stop("Edge didn't draw the tile images.")
   for (const [file] of images) {
     if (!drawn[file]) stop(`Edge didn't draw ${file}.`)
     writeFileSync(join(layout, 'Assets', file), Buffer.from(drawn[file], 'base64'))
   }
+  // Edge needs a moment to let go of its profile; a leftover is never packed
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }) } catch {}
   console.log(`  ${images.length} images drawn`)
 }
 

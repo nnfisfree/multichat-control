@@ -1,6 +1,6 @@
 import { useState, type JSX, type ReactNode } from 'react'
 import { updateSettings, useStore } from '../lib/store'
-import { Icon, StreamerbotMark } from './Icons'
+import { Icon } from './Icons'
 import type { SettingsFocus } from './Settings'
 
 /** What changed in this version only. Replace the whole list every release so the window stays short. */
@@ -16,20 +16,16 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <StreamerbotMark />,
-    title: 'See what Streamer.bot is doing',
-    text: 'Its logo next to Saved messages opens the actions running now and the ones that ran, each with its viewer, variables and steps. The dot is green while something runs.',
-    show: { cat: 'connections', target: 'streamerbot-settings' }
-  },
-  {
-    icon: <Icon.saved />,
-    title: 'A log of those actions',
-    text: 'Saved on this PC as text files you can read, one per stream, for your last 10 streams. Open logs in the list opens the folder.'
+    icon: <Icon.pin />,
+    title: 'Always on Top',
+    text: 'The new pin in the title bar keeps the app visible over your other windows. Games in exclusive fullscreen still cover it, so set them to borderless.',
+    show: { cat: 'appearance', target: 'window-settings' }
   },
   {
     icon: <Icon.check />,
-    title: 'YouTube’s official icon',
-    text: 'A little bigger, and a click on it in chat opens the YouTube tab. Saved YouTube chat is now cleaned up every day.'
+    title: 'YouTube’s daily limit is explained',
+    text: 'When it’s used up, the app says so and when it resets, and keeps trying by itself.',
+    fixed: true
   }
 ]
 
