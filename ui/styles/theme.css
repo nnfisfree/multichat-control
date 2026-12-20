@@ -820,8 +820,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @keyframes t-blink { 50% { opacity: 0; } }
 .about-body .story-pull { margin: 16px 0; padding: 14px 20px; border-left: 3px solid var(--purple); background: linear-gradient(90deg, rgba(var(--purple-rgb), 0.18), transparent); font-size: 21px; font-weight: 700; font-style: italic; }
 .about-kicker { display: block; margin: 26px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--blue-2); }
-.story-timeline { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0; padding: 16px 18px; list-style: none; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
-.story-timeline::before { content: ''; position: absolute; left: 7%; right: 7%; top: 25px; height: 2px; background: linear-gradient(90deg, var(--purple), var(--blue)); opacity: 0.6; }
+.story-timeline { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 18px 4px; margin: 0; padding: 16px 18px; overflow: hidden; list-style: none; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.story-timeline li:not(:last-child)::after { content: ''; position: absolute; left: calc(50% + 9px); width: calc(100% - 14px); top: 9px; height: 2px; background: linear-gradient(90deg, var(--purple), var(--blue)); opacity: 0.6; }
 .story-timeline li { position: relative; padding-top: 24px; text-align: center; font-size: 12px; line-height: 1.35; }
 .story-timeline li::before { content: ''; position: absolute; top: 3px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: calc(50% * var(--round)); background: var(--solid); box-shadow: 0 0 0 2px var(--purple), 0 0 10px rgba(var(--purple-rgb), 0.8); }
 .story-timeline li.now::before { background: var(--good); box-shadow: 0 0 0 2px var(--good), 0 0 14px var(--good); }
@@ -1013,8 +1013,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
   .story-chips { justify-content: center; }
   .story-two, .free-data, .about-cards { grid-template-columns: 1fr; }
   .free-stats { grid-template-columns: repeat(3, 1fr); }
-  .story-timeline { grid-auto-flow: row; text-align: left; }
-  .story-timeline::before { display: none; }
+  .story-timeline { grid-template-columns: 1fr; text-align: left; }
+  .story-timeline li:not(:last-child)::after { display: none; }
   .memorial-pair { gap: 24px; }
   .about-body { padding: 14px 16px 22px; }
 }
