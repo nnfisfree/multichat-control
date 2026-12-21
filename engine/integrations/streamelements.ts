@@ -42,7 +42,7 @@ function toEvent(a: any, fallback: Platform): StreamEvent | null {
       return { ...base, type: 'donation', actor: who, text: 'bought', subject: text(d.items?.[0]?.name) ?? text(d.itemName) ?? 'merch', amount: money(d.amount, d.currency) }
     case 'subscriber':
       // SE's note on a gift only repeats "X gifted a Tier 1 sub to Y!", so it's left out
-      if (d.gifted) return { ...base, message: undefined, type: 'gift', actor: text(d.sender) ?? 'Someone', text: `gifted a sub to ${who}`, amount: tier(d.tier) }
+      if (d.gifted) return { ...base, message: undefined, type: 'gift', actor: text(d.sender) ?? 'Someone', text: `gifted a sub to ${who}`, giftTo: who, amount: tier(d.tier) }
       return { ...base, type: 'sub', actor: who, text: amount > 1 ? `resubscribed (${amount} months)` : 'subscribed', amount: tier(d.tier), months: amount || undefined }
     case 'communityGiftPurchase':
       return { ...base, type: 'gift', big: amount >= 5, actor: text(d.sender) ?? who, text: `gifted ${amount || 'some'} subs to the community`, amount: tier(d.tier) }
@@ -86,7 +86,6 @@ export class StreamElements implements AlertService {
   private account = ''
   private queue: any[] = []
   private flush: ReturnType<typeof setTimeout> | null = null
-  private bombs = new Map<string, number>()
 
   constructor(private ctx: AlertContext) {}
 
@@ -183,8 +182,8 @@ export class StreamElements implements AlertService {
   }
 
   /**
-   * SE lists every gifted sub on its own, and some gift bombs only that way. Singles covered by a bomb are
-   * dropped; the rest from one person within minutes become one entry.
+   * SE lists every gifted sub on its own, and some gift bombs only that way: one person's singles within minutes
+   * with no bomb become one "gifted N subs" entry. The singles always follow, the app puts them inside the bomb.
    */
   private history(list: any[]): void {
     const at = (a: any): number => Date.parse(a?.createdAt) || 0
@@ -197,40 +196,31 @@ export class StreamElements implements AlertService {
       const e = toEvent(a, this.platform)
       if (e) this.ctx.event({ ...e, history: true })
     }
-    const runs: { first: any; last: number; count: number; key: string }[] = []
+    const runs: { first: any; last: number; singles: any[]; key: string }[] = []
+    const covered: any[] = []
     for (const a of real.filter(isSingle).sort((x, y) => at(x) - at(y))) {
-      if ((bombs.get(sender(a)) ?? []).some((t) => Math.abs(at(a) - t) < 120000)) continue
+      if ((bombs.get(sender(a)) ?? []).some((t) => Math.abs(at(a) - t) < 120000)) { covered.push(a); continue }
       const e = toEvent(a, this.platform)
       const key = `${e?.platform}|${sender(a)}`
       const run = [...runs].reverse().find((r) => r.key === key)
-      if (run && at(a) - run.last < 120000) { run.count++; run.last = at(a) } else runs.push({ first: a, last: at(a), count: 1, key })
+      if (run && at(a) - run.last < 120000) { run.singles.push(a); run.last = at(a) } else runs.push({ first: a, last: at(a), singles: [a], key })
     }
     for (const r of runs) {
       const e = toEvent(r.first, this.platform)
-      if (!e) continue
-      if (r.count === 1) { this.ctx.event({ ...e, history: true }); continue }
-      this.ctx.event({ ...e, id: `${e.id}-x${r.count}`, history: true, big: r.count >= 5, text: `gifted ${r.count} subs to the community` })
+      if (!e || r.singles.length === 1) continue
+      this.ctx.event({ ...e, id: `${e.id}-x${r.singles.length}`, history: true, big: r.singles.length >= 5, text: `gifted ${r.singles.length} subs to the community`, giftTo: undefined })
+    }
+    for (const a of [...covered, ...runs.flatMap((r) => r.singles)]) {
+      const e = toEvent(a, this.platform)
+      if (e) this.ctx.event({ ...e, history: true })
     }
   }
 
   private handle(list: any[], history: boolean): void {
     if (history) return this.history(list)
-    const now = Date.now()
-    for (const a of list) {
-      if (a?.type !== 'communityGiftPurchase') continue
-      const who = lower(a.data?.sender ?? a.data?.username)
-      this.bombs.set(who, Math.max(this.bombs.get(who) ?? 0, Date.parse(a.createdAt) || now))
-    }
-    for (const [k, t] of this.bombs) if (t < now - HISTORY_DAYS * 86400000) this.bombs.delete(k)
-    // gift bombs (and everything else) first, single gifted subs last: the app folds a single gift
-    // into a bomb from the same person, but only once that bomb is in the list
+    // gift bombs (and everything else) first, single gifted subs last, so the bomb is listed when its singles come
     const singleLast = (a: any): number => (a?.type === 'subscriber' && a.data?.gifted ? 1 : 0)
     for (const a of [...list].sort((x, y) => singleLast(x) - singleLast(y))) {
-      // every sub in a gift bomb is also listed on its own; the bomb row already covers them
-      if (a?.type === 'subscriber' && a.data?.gifted) {
-        const bomb = this.bombs.get(lower(a.data.sender))
-        if (bomb && Math.abs((Date.parse(a.createdAt) || now) - bomb) < 120000) continue
-      }
       const e = toEvent(a, this.platform)
       if (!e) continue
       // emulated alert from the dashboard: shown until restart, never saved

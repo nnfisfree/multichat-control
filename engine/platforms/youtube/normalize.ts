@@ -71,8 +71,12 @@ export function normalize(item: any): YtResult {
       const d = s.membershipGiftingDetails ?? {}
       return { event: ev({ type: 'gift', big: d.giftMembershipsCount >= 5, text: `gifted ${d.giftMembershipsCount} memberships`, amount: String(d.giftMembershipsCount), details: { Level: d.giftMembershipsLevelName ?? '' } }) }
     }
-    case 'giftMembershipReceivedEvent':
-      return { event: ev({ type: 'gift', noChat: true, text: 'received a gift membership', details: { Level: s.giftMembershipReceivedDetails?.memberLevelName ?? '' } }) }
+    case 'giftMembershipReceivedEvent': {
+      const d = s.giftMembershipReceivedDetails ?? {}
+      // goes inside the row of the gifting message it came from
+      const from = d.associatedMembershipGiftingMessageId
+      return { event: ev({ type: 'gift', noChat: true, text: 'received a gift membership', giftTo: name || undefined, partOf: from ? `ev-${from}` : undefined, details: { Level: d.memberLevelName ?? '' } }) }
+    }
     case 'messageDeletedEvent':
       return { deleted: s.messageDeletedDetails?.deletedMessageId }
     case 'tombstone':

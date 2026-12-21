@@ -111,8 +111,8 @@ export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { me
     case 'resub':
       return { event: event(id, { type: 'sub', actor: who, text: `resubscribed to the channel (${e.resub?.cumulative_months ?? '?'} months)`, message: said, amount: TIER[e.resub?.is_prime ? 'prime' : e.resub?.sub_tier], months: Number(e.resub?.cumulative_months) || undefined, streak: Number(e.resub?.streak_months) || undefined, details: {} }) }
     case 'sub_gift':
-      // A gift bomb sends the summary notice first, then one of these per recipient. Each gets its own line.
-      return { event: event(id, { type: 'gift', actor: who, text: `gifted a ${TIER[e.sub_gift?.sub_tier] ? `${TIER[e.sub_gift.sub_tier]} ` : ''}sub to`, subject: e.sub_gift?.recipient_user_name, details: { Recipient: e.sub_gift?.recipient_user_name ?? '', Tier: TIER[e.sub_gift?.sub_tier] ?? '', Months: String(e.sub_gift?.duration_months ?? 1) } }) }
+      // A gift bomb sends the summary notice first, then one of these per recipient. They go inside the bomb's row.
+      return { event: event(id, { type: 'gift', actor: who, text: `gifted a ${TIER[e.sub_gift?.sub_tier] ? `${TIER[e.sub_gift.sub_tier]} ` : ''}sub to`, subject: e.sub_gift?.recipient_user_name, giftTo: e.sub_gift?.recipient_user_name || undefined, details: { Recipient: e.sub_gift?.recipient_user_name ?? '', Tier: TIER[e.sub_gift?.sub_tier] ?? '', Months: String(e.sub_gift?.duration_months ?? 1) } }) }
     case 'community_sub_gift':
       return { event: event(id, { type: 'gift', big: e.community_sub_gift?.total >= 5, actor: who, text: `gifted ${e.community_sub_gift?.total} subs to the community`, amount: `${TIER[e.community_sub_gift?.sub_tier] ?? ''} x${e.community_sub_gift?.total}`.trim(), details: { Tier: TIER[e.community_sub_gift?.sub_tier] ?? '', 'Total gifted': String(e.community_sub_gift?.cumulative_total ?? 'hidden') } }) }
     case 'gift_paid_upgrade':
@@ -178,7 +178,8 @@ export function eventFromSub(type: string, id: string, e: any, manageable: Reado
   switch (type) {
     case 'channel.follow': {
       const ts = Date.parse(e.followed_at) || Date.now()
-      return { ...mk({ type: 'follow', actor: e.user_name, text: 'followed' }), id: `follow-${e.user_id}-${ts}`, ts }
+      // whole seconds, like the follower list Twitch sends at startup, so both give the same id
+      return { ...mk({ type: 'follow', actor: e.user_name, text: 'followed' }), id: `follow-${e.user_id}-${Math.floor(ts / 1000) * 1000}`, ts }
     }
     case 'channel.channel_points_custom_reward_redemption.add': {
       const canManage = e.status === 'unfulfilled' && manageable.has(e.reward.id)

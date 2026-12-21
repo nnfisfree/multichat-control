@@ -30,7 +30,7 @@ function toEvent(type: string, m: any, platform: Platform, eventId: string): Str
     case 'subscription':
     case 'resub': {
       const gifter = text(m?.gifter_display_name) ?? text(m?.gifter)
-      if (gifter) return { ...base, type: 'gift', actor: gifter, text: `gifted a sub to ${who}`, amount: tier(m?.sub_plan) }
+      if (gifter) return { ...base, type: 'gift', actor: gifter, text: `gifted a sub to ${who}`, giftTo: who, amount: tier(m?.sub_plan) }
       if (platform === 'youtube') return { ...base, type: 'sub', actor: who, text: months > 1 ? `is a member (${months} months)` : 'became a member', months: months || undefined }
       return { ...base, type: 'sub', actor: who, text: months > 1 ? `resubscribed (${months} months)` : 'subscribed', amount: tier(m?.sub_plan), months: months || undefined }
     }
@@ -137,8 +137,8 @@ export class Streamlabs implements AlertService {
       })
     }
     // Streamlabs lists a gift bomb as its single gifted subs: one person's gifts within a couple of
-    // minutes on one platform become one "gifted N subs" entry, like the platforms show it
-    const bombs = new Map<string, { first: any; ts: number; count: number; platform: StreamEvent['platform'] }[]>()
+    // minutes on one platform become one "gifted N subs" entry, with the singles inside it
+    const bombs = new Map<string, { first: any; ts: number; count: number; platform: StreamEvent['platform']; singles: any[] }[]>()
     for (const [category, type] of Object.entries(RECENT)) {
       const list = data?.recent?.[category]
       if (!Array.isArray(list)) continue
@@ -151,7 +151,7 @@ export class Streamlabs implements AlertService {
           const key = `${platform}|${gifter.toLowerCase()}`
           const runs = bombs.get(key) ?? []
           const last = runs[runs.length - 1]
-          if (last && ts - last.ts < 2 * 60_000) { last.count++; last.ts = ts } else runs.push({ first: m, ts, count: 1, platform })
+          if (last && ts - last.ts < 2 * 60_000) { last.count++; last.ts = ts; last.singles.push(m) } else runs.push({ first: m, ts, count: 1, platform, singles: [m] })
           bombs.set(key, runs)
           continue
         }
@@ -169,8 +169,12 @@ export class Streamlabs implements AlertService {
         if (r.count === 1) { this.ctx.event({ ...e, id, ts: when, history: true }); continue }
         this.ctx.event({
           ...e, id: `${id}-x${r.count}`, ts: when, history: true, big: r.count >= 5, message: undefined,
-          text: `gifted ${r.count} subs to the community`, amount: tier(r.first?.sub_plan)
+          text: `gifted ${r.count} subs to the community`, giftTo: undefined, amount: tier(r.first?.sub_plan)
         })
+        for (const m of r.singles) {
+          const one = toEvent('subscription', m, r.platform, '')
+          if (one) this.ctx.event({ ...one, id: `sl-subscriptions-${m?.id ?? m?._id ?? at(m?.created_at)}`, ts: at(m?.created_at), history: true })
+        }
       }
     }
   }
