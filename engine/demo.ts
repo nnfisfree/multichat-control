@@ -131,6 +131,14 @@ const PRONOUNS = ['He/Him', 'She/Her', 'They/Them', 'Any']
 const DEMO_GIF = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 135"><rect width="240" height="135" fill="#5b35f0"/><text x="120" y="78" font-size="26" text-anchor="middle" fill="#fff" font-family="sans-serif">GIF</text></svg>')
 
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)]
+// invented viewers who get the subs of a demo gift bomb
+const GIFTEES = [
+  'MossyMoth', 'ByteBandit', 'SleepyOtter', 'PixelPanda', 'RetroRaven', 'NeonNoodle', 'FrostByte_', 'LazyLlama', 'CaptainCrumb', 'VelvetVortex',
+  'MapleMango', 'EchoFox', 'StarlitSam', 'TinyTitan', 'GlitchGoblin', 'SunnySprout', 'OrbitOwl', 'PepperPixel', 'CloudCobra', 'JollyJelly',
+  'NovaNomad', 'RustyRocket', 'MintyMoose', 'ZenZebra', 'BlazeBunny', 'QuirkyQuail', 'HoneyHawk', 'ShadowSnail', 'LuckyLynx', 'WaffleWizard',
+  'CosmoCrab', 'DizzyDingo', 'ArcticAnt', 'BubblyBear', 'TurboTurtle', 'PlasmaPug', 'GingerGecko', 'MarbleMole', 'SpicySquid', 'ChillChinchilla',
+  'IvyIguana', 'ToastyToucan', 'DuskDolphin', 'KiwiKoala', 'PrismPuffin', 'MochiMonkey', 'SaltySeal', 'BreezyBadger', 'CrispyCrane', 'LemonLemur'
+]
 
 // fake channel avatar for the demo raid
 const DEMO_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#9146ff"/></linearGradient></defs>' + '<rect width="64" height="64" fill="url(#g)"/><circle cx="32" cy="26" r="12" fill="#ffe3c7"/><path d="M10 64c2-14 12-20 22-20s20 6 22 20z" fill="#1b1440"/><path d="M19 24c0-10 6-15 13-15s13 5 13 15c-3-5-8-7-13-7s-10 2-13 7z" fill="#3a1f12"/></svg>')
@@ -226,8 +234,9 @@ export class DemoConnector implements Connector {
     const n = Number(/^gifted (\d+) (subs?|memberships)\b/.exec(bomb.text)?.[1])
     // Kick names them in the bomb itself
     if (bomb.type !== 'gift' || bomb.source || bomb.gifts || !(n > 1)) return
-    const names = CHATTERS[this.platform]
-    Array.from({ length: n }, (_, i) => `${names[i % names.length]}${i >= names.length ? Math.floor(i / names.length) + 1 : ''}`).forEach((name, i) => {
+    // never the gifter, and enough names that a big bomb doesn't repeat any
+    const names = [...new Set([...CHATTERS[this.platform], ...GIFTEES])].filter((x) => x !== bomb.actor).sort(() => Math.random() - 0.5)
+    Array.from({ length: n }, (_, i) => `${names[i % names.length]}${i >= names.length ? `_${Math.floor(i / names.length) + 1}` : ''}`).forEach((name, i) => {
       const one: StreamEvent = this.platform === 'youtube'
         ? { id: `${bomb.id}-g${i}`, platform: 'youtube', ts: Date.now(), type: 'gift', actor: name, text: 'received a gift membership', giftTo: name, partOf: bomb.id, noChat: true, details: {} }
         : { id: `${bomb.id}-g${i}`, platform: bomb.platform, ts: Date.now(), type: 'gift', actor: bomb.actor, text: 'gifted a Tier 1 sub to', subject: name, giftTo: name, details: {} }

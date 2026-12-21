@@ -521,7 +521,7 @@ select option { background: var(--solid); }
 .event-body { padding: 4px 16px 12px 40px; }
 .event-body.with-gifts { display: flex; gap: 8px 32px; flex-wrap: wrap; align-items: flex-start; }
 .event-body.with-gifts .event-main { flex: 0 1 auto; min-width: 0; }
-.event-gifts { flex: 1 1 260px; min-width: 0; max-height: 260px; overflow-y: auto; list-style: none; margin: 8px 0 0; padding: 0; font: 500 13px var(--chat-font), 'Segoe UI', sans-serif; color: var(--muted); }
+.event-gifts { flex: 1 1 340px; min-width: 0; max-height: 260px; overflow-y: auto; list-style: none; margin: 8px 0 0; padding: 0; font: 500 13px var(--chat-font), 'Segoe UI', sans-serif; color: var(--muted); }
 .event-gifts li { display: flex; align-items: center; gap: 6px; padding: 5px 2px; border-bottom: 1px solid var(--line); }
 .event-gifts li:last-child { border-bottom: 0; }
 .event-gifts b { color: var(--text); font-weight: 700; }

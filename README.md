@@ -53,6 +53,8 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 > **🌸 Rosé Pine Dawn.** A new light skin: Rosé Pine's soft cream look, with iris and pine colours.
 >
 > **✅ No more double events.** Twitch follows and stream start and stop showed up twice. They show once now, older doubles included.
+>
+> <img src="docs/media/gift-bomb-dawn.webp" width="800" alt="MultichatControl in the new light Rosé Pine Dawn skin, cream with violet and teal, with Events open: a Twitch gift bomb of 50 subs is one row, opened to show its time, platform and type on the left and the recipients of each gift on the right, between a Kick gift bomb, a YouTube membership, a Kick follow and a YouTube Super Chat" />
 
 ## 🚀 Features
 
@@ -183,14 +185,14 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 </tr>
 <tr>
 <td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a YouTube Super Chat, a Kick resub and two clip previews" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: TikTok and Twitch subs, a resub with its message, YouTube members and a Super Chat, Kick resubs, gifted subs and a redemption, and TikTok gifts, each with its platform and time" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list in the default Tokyo Moonlight skin, with filters for each platform, type and order: a Kick follow, then a Twitch gift bomb of 50 subs opened as one row, its time, platform and type on the left and every recipient on the right, then a TikTok gift and a Kick resub" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
 <td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for a blocked term with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, YouTube gift memberships, a TikTok sub, a Kick redemption and 50 gifted Twitch subs" /><br /><b>Held messages, suspicious users and spam bots</b></td>
 <td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Tokyo Moonlight skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the current skin, nineteen skin chips split into Dark and Light, and the Animate Skin switch" /><br /><b>Settings with tabs and search, nineteen skins one click each</b></td>
+<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Tokyo Moonlight skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the current skin, twenty skin chips split into Dark and Light, Rosé Pine Dawn among them, and the Animate Skin switch" /><br /><b>Settings with tabs and search, nineteen skins one click each</b></td>
 </tr>
 </table>
 
