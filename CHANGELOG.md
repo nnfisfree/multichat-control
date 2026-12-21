@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.7
+
+**New**
+
+- **One row per gift bomb.** When someone gifts several subs or memberships, Events now shows one row instead of the bomb plus a row for every gift. Open it to see who got each one, next to the details. This works on Twitch, YouTube and Kick, and for gifts reported by StreamElements and Streamlabs, both live and in their 30-day history. Gift bombs you already have in Events are tidied up the same way.
+- **Rosé Pine Dawn skin.** The light version of Rosé Pine: a soft cream window, ink-coloured text, iris first and pine second, like the dark Rosé Pine skin. Find it in Settings > Appearance > Skins.
+
+**Fixed**
+
+- **No more double events.** Twitch follows showed up twice: once live and once from the follower list Twitch sends when the app starts. "Stream went live" and "Stream went offline" could also show two or three times. Each one shows once now, and the doubles already in Events are gone.
+
 ## 0.8.6
 
 **New**

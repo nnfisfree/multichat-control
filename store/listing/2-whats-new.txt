@@ -1,5 +1,5 @@
-Always on Top: the new pin in the title bar keeps the app visible over your browser, your game or any other window. It is off until you click it, and the app remembers your choice. You can also find it in Settings, Appearance, Window.
+One row per gift bomb: gifted subs and memberships are one event in Events now. Open it to see who got each gift, on Twitch, YouTube and Kick, and from StreamElements and Streamlabs too.
 
-Games in exclusive fullscreen still cover the app, because Windows keeps them above everything. Set the game to borderless or windowed fullscreen instead.
+New light skin, Rosé Pine Dawn: Rosé Pine's soft cream look, with iris and pine colours. Find it in Settings, Appearance, Skins.
 
-Fixed: when YouTube's daily limit is used up, the app now says so and when it resets, and keeps trying by itself.
+Fixed: Twitch follows and stream start and stop no longer show up twice in Events, older doubles included.

@@ -47,12 +47,12 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.8.6
-> **📌 Always on Top.** The new pin in the title bar keeps the app visible over your browser, your game or anything else. It's off until you click it, and stays the way you left it.
+> ### 🎉 New in 0.8.7
+> **🎁 One row per gift bomb.** Gifted subs and memberships are one event in Events now. Open it to see who got each gift, on Twitch, YouTube and Kick, and from StreamElements and Streamlabs too.
 >
-> **▶️ YouTube's daily limit is explained.** When it's used up, the app says so and when it resets, and keeps trying by itself.
+> **🌸 Rosé Pine Dawn.** A new light skin: Rosé Pine's soft cream look, with iris and pine colours.
 >
-> <img src="docs/media/always-on-top.webp" width="800" alt="MultichatControl floating over a game that fills the screen, with the lit pin in its title bar enlarged in a circle: chat, a Twitch cheer and YouTube gift memberships stay readable while the game runs behind it" />
+> **✅ No more double events.** Twitch follows and stream start and stop showed up twice. They show once now, older doubles included.
 
 ## 🚀 Features
 
@@ -91,7 +91,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 - **You choose where each event shows**, per platform: in chat, in the Events tab, or both. The Events badge only counts what you picked
 - **Test alerts** from Streamer.bot, StreamElements and Streamlabs tagged **TEST** and never saved
 - **Twitch Power-ups as on Twitch**: RGB Message Effects, giant emotes, On-Screen Celebrations
-- **Gift bombs in one line** with how many and which tier: **5x Tier 1**, **3x Sub** on Kick, **2x Membership** on YouTube
+- **Gift bombs in one line** with how many and which tier: **5x Tier 1**, **3x Sub** on Kick, **2x Membership** on YouTube. Open one in Events to see **who got each gift**
 - **Celebrations over chat**: confetti for a Twitch follow, **Bits** raining for a cheer, **gift boxes** for a gift bomb and **banknotes** for a StreamElements, Streamlabs, Buy Me a Coffee or Fourthwall tip, one after the other. Each one on or off (tips per service), how long it lasts, and the smallest amount that sets it off
 - **Twitch Piñatas** swing at the top of chat like on Twitch, with the hits, cracks, timer, break and your channel's Piñata emote
 - Hype Train banner (Golden Kappa, Treasure and Mythic Trains too), and animated icons on every badge
@@ -142,7 +142,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td valign="top">
 
 ### 🎨 Look and feel
-- **19 skins**, dark and light, A to Z with a big live preview: Tokyo Moonlight (the default, with a moon and drifting clouds), Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Frosty Christmas Night, Gruvbox Material, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Frosty Christmas, Nord Light, Tokyo Night Day
+- **20 skins**, dark and light, A to Z with a big live preview: Tokyo Moonlight (the default, with a moon and drifting clouds), Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Frosty Christmas Night, Gruvbox Material, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Frosty Christmas, Nord Light, Rosé Pine Dawn, Tokyo Night Day
 - **Animated skins**: **Frosty Christmas** and **Frosty Christmas Night** (falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then) and **Tokyo Moonlight** (Tokyo Night Day's colours on a black-to-Twitch-purple sky, with a glowing moon, drifting clouds and twinkling stars). One switch keeps them still
 - **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour
 - **The open tab** is filled with your skin's own colour
