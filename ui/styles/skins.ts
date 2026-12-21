@@ -268,6 +268,23 @@ export const SKINS: Skin[] = [
     }
   },
   {
+    id: 'rose-pine-dawn', name: 'Rosé Pine Dawn', by: 'rosepinetheme.com', light: true,
+    swatch: ['#faf4ed', '#f2e9e1', '#907aa9', '#286983'],
+    vars: {
+      ...make({
+        // Dawn's iris leads like on the dark Rosé Pine, with pine second
+        bg: '#faf4ed', bgDeep: '#f2e9e1', window: 'linear-gradient(135deg, #f2e9e1, #faf4ed 50%, #f4ede8 80%, #efe6e4)',
+        solid: '#fffaf3', solid2: '#f2e9e1', accent: '#907aa9', accent2: '#a28fb8', second: '#286983', second2: '#56949f',
+        text: '#575279', muted: '#797593', onAccent: '#fffaf3', warn: '#ea9d34', good: '#56949f', bad: '#b4637a',
+        line: 'rgba(87, 82, 121, 0.16)',
+        hype: 'linear-gradient(90deg, rgba(144, 122, 169, 0.45), rgba(40, 105, 131, 0.35))',
+        win: ['#ea9d34', '#56949f', '#b4637a', '#fffaf3']
+      }),
+      '--surface': 'rgba(255, 255, 255, 0.5)',
+      '--surface-2': 'rgba(255, 255, 255, 0.75)'
+    }
+  },
+  {
     id: 'frosty-christmas', name: 'Frosty Christmas', by: 'Snow, lights and a Santa hat', light: true, effects: 'xmas',
     swatch: ['#d5e5f1', '#ffffff', '#c8102e', '#1b7f4b'],
     vars: {
