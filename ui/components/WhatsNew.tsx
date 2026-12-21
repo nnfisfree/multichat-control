@@ -16,15 +16,20 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.pin />,
-    title: 'Always on Top',
-    text: 'The new pin in the title bar keeps the app visible over your other windows. Games in exclusive fullscreen still cover it, so set them to borderless.',
-    show: { cat: 'appearance', target: 'window-settings' }
+    icon: <Icon.events />,
+    title: 'One row per gift bomb',
+    text: 'Gifted subs and memberships are one event now. Open it to see who got each gift, on every platform.'
+  },
+  {
+    icon: <Icon.palette />,
+    title: 'Rosé Pine Dawn',
+    text: 'A new light skin: Rosé Pine’s soft cream look, with iris and pine colours.',
+    show: { cat: 'appearance', target: 'skins-settings' }
   },
   {
     icon: <Icon.check />,
-    title: 'YouTube’s daily limit is explained',
-    text: 'When it’s used up, the app says so and when it resets, and keeps trying by itself.',
+    title: 'No more double events',
+    text: 'Twitch follows and stream start and stop showed up twice. They show once now, older doubles included.',
     fixed: true
   }
 ]
