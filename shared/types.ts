@@ -238,6 +238,12 @@ export interface StreamEvent {
   months?: number
   /** Twitch resubs: consecutive months, if the viewer shares it. */
   streak?: number
+  /** One gifted sub or membership: who got it. A gift bomb from the same person takes it in. */
+  giftTo?: string
+  /** The gift bomb this single gift belongs to, when the platform says so (YouTube). */
+  partOf?: string
+  /** A gift bomb's single gifts, shown when the bomb is opened instead of as rows of their own. */
+  gifts?: StreamEvent[]
 }
 
 export type AlertSource = 'streamelements' | 'streamlabs' | 'buymeacoffee' | 'fourthwall'
@@ -744,6 +750,10 @@ export interface HubBatch {
   events: StreamEvent[]
   /** The platform's report of something SE / SL reported first. Swap out the event named in `replaces`. */
   replacedEvents?: StreamEvent[]
+  /** Changed events (a gift bomb took in a single gift). Swap out the one with the same id. */
+  updatedEvents?: StreamEvent[]
+  /** Single gifts a gift bomb took in after they were listed: their rows go. */
+  foldedEvents?: string[]
   deleted: string[]
   /** Changed messages (e.g. a held message got allowed). Replace the ones with the same id. */
   updated?: ChatMessage[]

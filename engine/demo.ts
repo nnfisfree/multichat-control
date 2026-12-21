@@ -76,7 +76,7 @@ function DEMO_GIFT(bg: string, face: string): string {
   return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${bg}"/><text x="16" y="21" font-size="14" text-anchor="middle" fill="#fff" font-family="sans-serif">${face}</text></svg>`)
 }
 
-const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string; amount?: string; message?: string; details?: Record<string, string>; big?: boolean; months?: number; streak?: number; source?: StreamEvent['source']; preview?: LinkPreview; image?: string; products?: StreamEvent['products'] }[]> = {
+const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string; amount?: string; message?: string; details?: Record<string, string>; big?: boolean; months?: number; streak?: number; source?: StreamEvent['source']; preview?: LinkPreview; image?: string; products?: StreamEvent['products']; gifts?: StreamEvent[] }[]> = {
   twitch: [
     { type: 'follow', text: 'followed' },
     { type: 'redemption', text: 'redeemed', subject: 'Daily Check-in', amount: '1', details: { Reward: 'KEKW! [MP3]', Status: 'Unfulfilled' } },
@@ -109,7 +109,10 @@ const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string
   ],
   kick: [
     { type: 'sub', text: 'resubscribed (7 months)', months: 7 },
-    { type: 'gift', text: 'gifted 3 subs', amount: '3' },
+    {
+      type: 'gift', text: 'gifted 3 subs', amount: '3', details: { 'Total gifted': '12' },
+      gifts: ['PixelNomad', 'TurboTaco', 'MossyMoth'].map((to, i) => ({ id: `kick-demo-gift-${i}`, platform: 'kick', ts: Date.now(), type: 'gift', text: 'gifted a sub to', subject: to, giftTo: to, details: {} }))
+    },
     { type: 'follow', text: 'followed' },
     { type: 'redemption', text: 'redeemed', subject: 'Hydrate!', amount: '250' }
   ],
@@ -209,11 +212,27 @@ export class DemoConnector implements Connector {
       id, platform: this.platform, ts: Date.now(), actor, details: {},
       ...e,
       preview: e.preview && { ...e.preview, clippedBy: actor },
+      gifts: e.gifts?.map((g) => ({ ...g, id: `${id}-${g.id}`, actor })),
       actions: e.type === 'redemption'
         ? [{ actionId: 'reward.fulfill', label: 'Fulfil', args: { id }, tone: 'good' }, { actionId: 'reward.cancel', label: 'Refund', args: { id }, tone: 'bad' }]
         : undefined
     }
     this.ctx.event(ev)
+    this.giftSingles(ev)
+  }
+
+  /** A gift bomb's recipients, sent the way each platform does it (they end up inside the bomb's row). */
+  private giftSingles(bomb: StreamEvent): void {
+    const n = Number(/^gifted (\d+) (subs?|memberships)\b/.exec(bomb.text)?.[1])
+    // Kick names them in the bomb itself
+    if (bomb.type !== 'gift' || bomb.source || bomb.gifts || !(n > 1)) return
+    const names = CHATTERS[this.platform]
+    Array.from({ length: n }, (_, i) => `${names[i % names.length]}${i >= names.length ? Math.floor(i / names.length) + 1 : ''}`).forEach((name, i) => {
+      const one: StreamEvent = this.platform === 'youtube'
+        ? { id: `${bomb.id}-g${i}`, platform: 'youtube', ts: Date.now(), type: 'gift', actor: name, text: 'received a gift membership', giftTo: name, partOf: bomb.id, noChat: true, details: {} }
+        : { id: `${bomb.id}-g${i}`, platform: bomb.platform, ts: Date.now(), type: 'gift', actor: bomb.actor, text: 'gifted a Tier 1 sub to', subject: name, giftTo: name, details: {} }
+      this.timers.push(setTimeout(() => this.ctx.event(one), 300 + i * 40))
+    })
   }
 
   async start(): Promise<void> {

@@ -519,6 +519,13 @@ select option { background: var(--solid); }
 .types-item:hover { background: var(--surface-2); }
 .event.announcement { background: rgba(255, 179, 71, 0.08); }
 .event-body { padding: 4px 16px 12px 40px; }
+.event-body.with-gifts { display: flex; gap: 8px 32px; flex-wrap: wrap; align-items: flex-start; }
+.event-body.with-gifts .event-main { flex: 0 1 auto; min-width: 0; }
+.event-gifts { flex: 1 1 260px; min-width: 0; max-height: 260px; overflow-y: auto; list-style: none; margin: 8px 0 0; padding: 0; font: 500 13px var(--chat-font), 'Segoe UI', sans-serif; color: var(--muted); }
+.event-gifts li { display: flex; align-items: center; gap: 6px; padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.event-gifts li:last-child { border-bottom: 0; }
+.event-gifts b { color: var(--text); font-weight: 700; }
+.event-gifts span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .event-msg { margin: 0 0 8px; font-size: 16px; }
 .event-quote { margin: -3px 16px 7px 40px; padding: 3px 10px; font: 500 15px/1.4 var(--chat-font), 'Segoe UI', sans-serif; color: var(--text); border-left: 3px solid rgba(var(--purple-rgb), 0.6); background: rgba(var(--purple-rgb), 0.1); border-radius: 0 calc(6px * var(--round)) calc(6px * var(--round)) 0; overflow-wrap: anywhere; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 1px 14px; margin: 0; }

@@ -14,6 +14,7 @@ import { SevenTvCosmetics } from './emotes/seventv-cosmetics'
 import { message } from './net'
 import { store } from './store'
 import { youtubeExpired } from '../shared/app-config'
+import { bombFor, foldGifts, idsOf, singlesOf, withGifts } from './gifts'
 
 const MAX_MESSAGES = 3000
 const MAX_EVENTS = 1500
@@ -57,11 +58,18 @@ function twins(o: StreamEvent, e: StreamEvent): boolean {
   return !!a && a === b
 }
 
-// gift bombs read "gifted 5 subs to the community" / "gifted 10 memberships"; single gifts read
-// "gifted a sub to X" (Kick: "gifted 1 sub")
-const SINGLE_GIFT = /^gifted (a|1) (sub|membership)\b/i
-const GIFT_BOMB = /^gifted (\d+|some) (subs?|memberships?)\b/i
-const BOMB_MS = 2 * 60_000
+/**
+ * The same thing reported twice by one source under two ids. Twitch's live follow has milliseconds, its follower
+ * list only whole seconds. A stream going live or offline comes live and again from the VOD (Twitch's VOD end is
+ * off by seconds), and Kick sometimes sends "live" twice.
+ */
+function sameReport(o: StreamEvent, e: StreamEvent): boolean {
+  if (o.type !== e.type || o.test || e.test || o.platform !== e.platform || (o.source ?? '') !== (e.source ?? '')) return false
+  if (e.type === 'follow') return !!o.actor && o.actor.toLowerCase() === e.actor?.toLowerCase() && Math.abs(o.ts - e.ts) < 2000
+  if (e.type === 'stream') return o.text === e.text && Math.abs(o.ts - e.ts) < 3 * 60_000
+  return false
+}
+
 // a live alert and the same thing in the 30-day history are seconds apart; two real gift bombs from
 // one person can be just minutes apart, so this stays tight
 const SAME_MS = 90_000
@@ -120,12 +128,14 @@ export class Hub {
   /** Loaded before the window opens, so the first snapshot already has them. */
   restoreEvents(events: StreamEvent[], persist: (events: StreamEvent[]) => void): void {
     this.persist = persist
-    const sorted = [...events].filter((e) => !youtubeExpired(e)).sort((a, b) => a.ts - b.ts)
+    // older lists can still hold the same follow or stream start twice, and gift bombs with their singles as rows of their own
+    const sorted = foldGifts([...events].filter((e) => !youtubeExpired(e)).sort((a, b) => a.ts - b.ts))
+      .filter((e, i, all) => !all.slice(Math.max(0, i - 50), i).some((o) => sameReport(o, e)))
     // older lists can still hold SE / SL copies of what the platform reported
     const own = sorted.filter((e) => !e.source)
     const isServiceCopy = (e: StreamEvent): boolean => !!e.source && e.source !== 'buymeacoffee' && own.some((o) => twins(o, e))
     this.events = sorted.filter((e) => !isServiceCopy(e)).slice(-MAX_EVENTS)
-    this.eventIds = new Set(this.events.map((e) => e.id))
+    this.eventIds = new Set(idsOf(this.events))
     // remembered as removed, so the service's 30-day history doesn't bring them back
     for (const e of sorted) if (isServiceCopy(e)) this.removed.add(e.id)
   }
@@ -138,7 +148,7 @@ export class Hub {
     this.persistRemoved = persist
     if (this.removed.size > ids.length || before) persist([...this.removed])
     this.events = this.events.filter((e) => !this.removed.has(e.id))
-    this.eventIds = new Set(this.events.map((e) => e.id))
+    this.eventIds = new Set(idsOf(this.events))
   }
 
   removeEvents(ids: string[]): void {
@@ -146,6 +156,8 @@ export class Hub {
     if (!gone.size) return
     // test alerts are never persisted, so there's nothing to remember about removing them
     const tests = new Set(this.events.filter((e) => e.test).map((e) => e.id))
+    // a removed gift bomb takes its singles with it, or the service's history would list them again
+    for (const e of this.events) if (gone.has(e.id)) for (const g of e.gifts ?? []) gone.add(g.id)
     for (const id of gone) {
       if (!tests.has(id)) this.removed.add(id)
       this.eventIds.delete(id)
@@ -168,7 +180,7 @@ export class Hub {
   expireYoutube(): void {
     if (!this.events.some((e) => youtubeExpired(e))) return
     this.events = this.events.filter((e) => !youtubeExpired(e))
-    this.eventIds = new Set(this.events.map((e) => e.id))
+    this.eventIds = new Set(idsOf(this.events))
     this.persistSoon()
   }
 
@@ -188,7 +200,7 @@ export class Hub {
   forget(platform: Platform): void {
     this.messages = this.messages.filter((m) => m.platform !== platform)
     this.events = this.events.filter((e) => e.platform !== platform || e.source)
-    this.eventIds = new Set(this.events.map((e) => e.id))
+    this.eventIds = new Set(idsOf(this.events))
     this.seen.delete(platform)
     this.pending.messages = this.pending.messages.filter((m) => m.platform !== platform)
     this.pending.events = this.pending.events.filter((e) => e.platform !== platform || e.source)
@@ -314,7 +326,7 @@ export class Hub {
    * counts as removed, so the service's history can't bring it back.
    */
   private replaceEvent(old: StreamEvent, e: StreamEvent): void {
-    const next: StreamEvent = { ...e, history: old.history || e.history || undefined, replaces: old.id }
+    const next: StreamEvent = { ...withGifts(e, old.gifts ?? []), history: old.history || e.history || undefined, replaces: old.id }
     this.events = this.events.map((x) => (x === old ? next : x))
     this.eventIds.add(next.id)
     this.removed.add(old.id)
@@ -330,6 +342,9 @@ export class Hub {
    * service, kind, person, text and amount within 90 s means it's the same event.
    */
   private seenBefore(e: StreamEvent): boolean {
+    if (e.type === 'follow' || e.type === 'stream') {
+      for (let i = this.events.length - 1, n = 0; i >= 0 && n < 800; i--, n++) if (sameReport(this.events[i], e)) return true
+    }
     if (!e.history || !e.source || e.source === 'buymeacoffee') return false
     const key = `${e.type}|${e.actor?.toLowerCase() ?? ''}|${e.text}|${e.amount ?? ''}`
     for (let i = this.events.length - 1, n = 0; i >= 0 && n < 800; i--, n++) {
@@ -339,35 +354,52 @@ export class Hub {
     return false
   }
 
-  /**
-   * A single gifted sub that's part of a gift bomb already listed: same person, same platform, a few
-   * minutes apart, whichever service reported either one. The bomb's one entry covers them all.
-   */
-  private inGiftBomb(e: StreamEvent): boolean {
-    const actor = e.actor?.toLowerCase()
-    if (e.type !== 'gift' || e.test || !actor || !SINGLE_GIFT.test(e.text)) return false
-    for (let i = this.events.length - 1, n = 0; i >= 0 && n < 800; i--, n++) {
-      const o = this.events[i]
-      if (o.type === 'gift' && !o.test && o.platform === e.platform && o.actor?.toLowerCase() === actor
-        && GIFT_BOMB.test(o.text) && !SINGLE_GIFT.test(o.text) && Math.abs(o.ts - e.ts) < BOMB_MS) return true
-    }
-    return false
+  /** Puts `singles` inside `bomb`'s row. Their ids count as seen, so a history reload can't list them again. */
+  private addGifts(bomb: StreamEvent, singles: StreamEvent[]): void {
+    for (const s of singles) this.eventIds.add(s.id)
+    const next = withGifts(bomb, singles)
+    if (next === bomb) return
+    this.events = this.events.map((x) => (x === bomb ? next : x))
+    // still waiting to go out: the new copy goes instead
+    const i = this.pending.events.findIndex((x) => x.id === bomb.id)
+    if (i >= 0) this.pending.events[i] = next
+    else this.pending.updatedEvents = [...(this.pending.updatedEvents ?? []).filter((x) => x.id !== next.id), next]
+    this.patchMessage(`event:${bomb.id}`, () => ({ event: next }))
+    this.persistSoon()
+    this.schedule()
+  }
+
+  /** Singles listed before their gift bomb came in: they leave the list and the bomb takes them. */
+  private takeSingles(bomb: StreamEvent): StreamEvent[] {
+    const taken = singlesOf(this.events.slice(-800), bomb)
+    if (!taken.length) return []
+    const gone = new Set(taken.map((t) => t.id))
+    this.events = this.events.filter((x) => !gone.has(x.id))
+    this.pending.events = this.pending.events.filter((x) => !gone.has(x.id))
+    this.pending.foldedEvents = [...(this.pending.foldedEvents ?? []), ...gone]
+    return taken
   }
 
   private addEvent(e: StreamEvent): void {
     // history can overlap with what's already loaded
-    if (this.eventIds.has(e.id) || this.removed.has(e.id) || youtubeExpired(e) || this.seenBefore(e) || this.inGiftBomb(e)) return
+    if (this.eventIds.has(e.id) || this.removed.has(e.id) || youtubeExpired(e) || this.seenBefore(e)) return
+    // one gifted sub of a gift bomb: it goes inside the bomb's row
+    const bomb = bombFor(this.events, e)
+    if (bomb && !this.removed.has(bomb.id)) return this.addGifts(bomb, [e])
+    const taken = this.takeSingles(e)
     const twin = this.twinOf(e)
     if (twin) {
       // the platform's own report wins over an alert service's
-      if (!e.source && twin.source && !this.removed.has(twin.id)) this.replaceEvent(twin, e)
+      if (!e.source && twin.source && !this.removed.has(twin.id)) this.replaceEvent(twin, withGifts(e, taken))
+      else this.addGifts(twin, taken)
       return
     }
+    e = withGifts(e, taken)
     this.eventIds.add(e.id)
     // new stream, start the chatter list over
     if (e.type === 'stream' && !e.history && /went live/i.test(e.text)) this.seen.delete(e.platform)
     this.events.push(e)
-    if (this.events.length > MAX_EVENTS) for (const old of this.events.splice(0, this.events.length - MAX_EVENTS)) this.eventIds.delete(old.id)
+    if (this.events.length > MAX_EVENTS) for (const id of idsOf(this.events.splice(0, this.events.length - MAX_EVENTS))) this.eventIds.delete(id)
     this.persistSoon()
     this.pending.events.push(e)
     this.schedule()

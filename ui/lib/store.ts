@@ -94,6 +94,14 @@ function apply(b: HubBatch): void {
     const swap = new Map(b.replacedEvents.map((e) => [e.replaces, e]))
     events = events.map((e) => swap.get(e.id) ?? e)
   }
+  if (b.updatedEvents?.length) {
+    const swap = new Map(b.updatedEvents.map((e) => [e.id, e]))
+    events = events.map((e) => swap.get(e.id) ?? e)
+  }
+  if (b.foldedEvents?.length) {
+    const gone = new Set(b.foldedEvents)
+    events = events.filter((e) => !gone.has(e.id))
+  }
   if (b.forgotten?.length) events = events.filter((e) => e.source || !b.forgotten!.includes(e.platform))
   const statuses = { ...state.statuses }
   for (const s of b.statuses) statuses[s.platform] = s

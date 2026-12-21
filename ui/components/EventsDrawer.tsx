@@ -16,6 +16,20 @@ function when(ts: number): string {
   return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`
 }
 
+/** One gift inside a gift bomb: "Gifter gifted a sub to **Recipient**", recipient in bold wherever it sits. */
+function GiftLine({ g }: { g: StreamEvent }): JSX.Element {
+  const to = g.giftTo
+  const named = !g.subject && to && g.text.endsWith(to) && g.actor?.toLowerCase() !== to.toLowerCase()
+  const text = named ? g.text.slice(0, -to.length).trimEnd() : g.text
+  const bold = g.subject ?? (named ? to : undefined)
+  return (
+    <li>
+      <EventIcon e={g} size={12} />
+      <span>{g.actor && <b>{g.actor} </b>}{text}{bold && <b> {bold}</b>}</span>
+    </li>
+  )
+}
+
 function EventRow({ e, open, onToggle }: { e: StreamEvent; open: boolean; onToggle(): void }): JSX.Element {
   const [note, setNote] = useState('')
   const details = Object.entries(e.details).filter(([, v]) => v)
@@ -41,7 +55,8 @@ function EventRow({ e, open, onToggle }: { e: StreamEvent; open: boolean; onTogg
       {/* the supporter's message always shows, no need to expand the event */}
       {e.message && <p className="event-msg event-quote">{e.message}</p>}
       {open && (
-        <div className="event-body">
+        <div className={e.gifts?.length ? 'event-body with-gifts' : 'event-body'}>
+          <div className="event-main">
           {e.preview && <PreviewCard p={e.preview} />}
           <dl>
             <dt>Time</dt><dd>{new Date(e.ts).toLocaleString()}</dd>
@@ -62,6 +77,8 @@ function EventRow({ e, open, onToggle }: { e: StreamEvent; open: boolean; onTogg
               {note && <span className="note">{note}</span>}
             </div>
           )}
+          </div>
+          {e.gifts?.length ? <ul className="event-gifts" aria-label="Gifted to">{e.gifts.map((g) => <GiftLine key={g.id} g={g} />)}</ul> : null}
         </div>
       )}
     </li>

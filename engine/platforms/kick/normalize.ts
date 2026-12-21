@@ -63,7 +63,10 @@ export function normalize(rawName: string, d: any, third: EmoteLookup): KickResu
       return { event: ev({ type: 'sub', actor: d?.username ?? d?.usernames?.[0], text: d?.months > 1 ? `resubscribed (${d.months} months)` : 'subscribed', months: Number(d?.months) || undefined }) }
     case 'GiftedSubscriptionsEvent': {
       const list: string[] = d?.gifted_usernames ?? []
-      return { event: ev({ type: 'gift', big: list.length >= 5, actor: d?.gifter_username, text: `gifted ${list.length} sub${list.length === 1 ? '' : 's'}`, amount: String(list.length), details: { Recipients: list.join(', '), 'Total gifted': String(d?.gifter_total ?? '') } }) }
+      const bomb = ev({ type: 'gift', big: list.length >= 5, actor: d?.gifter_username, text: `gifted ${list.length} sub${list.length === 1 ? '' : 's'}`, amount: String(list.length), details: { 'Total gifted': String(d?.gifter_total ?? '') } })
+      // Kick names every recipient in the one event: they show inside its row, like the other platforms' singles
+      const gifts = list.map((to, i): StreamEvent => ({ id: `${bomb.id}-${i}`, platform: 'kick', ts: bomb.ts, type: 'gift', actor: bomb.actor, text: 'gifted a sub to', subject: to, giftTo: to, details: {} }))
+      return { event: list.length > 1 ? { ...bomb, gifts } : { ...bomb, text: list[0] ? 'gifted a sub to' : bomb.text, subject: list[0] } }
     }
     case 'StreamHostEvent':
       return { event: ev({ type: 'raid', big: true, actor: d?.host_username, text: `hosted with ${d?.number_viewers} viewers`, amount: String(d?.number_viewers ?? ''), message: d?.optional_message || undefined }) }
