@@ -809,11 +809,16 @@ function SkinPicker(): JSX.Element {
     <div className="skin-picker">
       <div className="skin-hero" aria-live="polite">
         <SkinShot skin={shown} />
-        <div className="skin-hero-info">
-          <span className="skin-hero-tag">{shown.id === current.id ? 'Current skin' : 'Preview'}</span>
-          <strong className="skin-hero-name">{shown.name}</strong>
-          <span className="skin-by">{shown.by}</span>
-          <span className="skin-hero-dots" aria-hidden="true">{shown.swatch.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+        {/* all of them on one spot, only one visible: a taller text would push the chips away from the mouse */}
+        <div className="skin-hero-infos">
+          {SKINS.map((k) => (
+            <div key={k.id} className={k === shown ? 'skin-hero-info shown' : 'skin-hero-info'} aria-hidden={k !== shown}>
+              <span className="skin-hero-tag">{k.id === current.id ? 'Current skin' : 'Preview'}</span>
+              <strong className="skin-hero-name">{k.name}</strong>
+              <span className="skin-by">{k.by}</span>
+              <span className="skin-hero-dots" aria-hidden="true">{k.swatch.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+            </div>
+          ))}
         </div>
       </div>
       <div className="skin-groups" role="radiogroup" aria-label="Skin" onMouseLeave={() => setHover(null)}>

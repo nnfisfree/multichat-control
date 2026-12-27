@@ -1,3 +1,12 @@
+import { REMOVED_SKINS } from '../../shared/types'
+
+/** Measured from screenshots of each skin's background. */
+export type Backdrop = [usual: number, worst: number]
+const DARK: Backdrop = [0.018, 0.03]
+const LIGHT: Backdrop = [0.85, 0.8]
+
+export const backdropOf = (s: Skin): Backdrop => s.backdrop ?? (s.light ? LIGHT : DARK)
+
 /**
  * Each skin swaps the colour variables but never the window edge gradient (--edge). Palettes come from popular
  * open-source themes, credited in `by`.
@@ -11,13 +20,15 @@ export interface Skin {
   vars: Record<string, string>
   /** Light skin (dark text on a pale window). theme.css swaps the dark translucent fills for light ones. */
   light?: boolean
-  /** Extra decorations drawn by SkinEffects.tsx (snow, lights...), styled in theme.css under [data-fx]. */
-  effects?: 'xmas' | 'night'
+  /** How bright the background behind names is (relative luminance): usually, and at its worst spot. */
+  backdrop?: Backdrop
+  /** Extra decorations drawn by SkinEffects.tsx (aurora, night sky), styled in theme.css under [data-fx]. */
+  effects?: 'aurora' | 'night'
 }
 
 /** What "Animate Skin" moves, for each kind of skin effects (Settings > Appearance). */
 export const EFFECT_MOTION: Record<NonNullable<Skin['effects']>, string> = {
-  xmas: 'Snow falls, the lights twinkle, the pom-pom on the Santa hat bounces, and now and then Santa\'s sleigh flies across the title bar. Sub and gift pop-ups burst into red and gold stars.',
+  aurora: 'Northern lights drift across the window. The logo hides at the bottom, peeks out now and then, looks around, and jumps up smiling when a sub or gift comes in.',
   night: 'Clouds drift slowly across the sky and past the moon, and the stars twinkle.'
 }
 
@@ -65,9 +76,22 @@ const make = (p: Palette): Record<string, string> => ({
 // The first skin is the default for new installs and the fallback for unknown ids.
 export const SKINS: Skin[] = [
   {
+    // the app's own skins, in the colours of its logo: purple to blue hood, near-black face, cyan eyes
+    id: 'multichat-dark', name: 'MCC Black', by: 'The official skin: northern lights and The Nameless', effects: 'aurora', backdrop: [0.03, 0.1],
+    swatch: ['#080920', '#171540', '#9a4ff5', '#62f4ff'],
+    vars: make({
+      bg: '#080920', bgDeep: '#04050d',
+      window: 'radial-gradient(ellipse at 50% 120%, rgba(110, 60, 240, 0.42), transparent 62%), linear-gradient(180deg, #04050d, #080920 45%, #150f3a)',
+      solid: '#0b0b24', solid2: '#19173f', accent: '#9a4ff5', accent2: '#b98bfa', second: '#2f9fd8', second2: '#62f4ff',
+      text: '#eceaff', muted: '#a5a3cc', onAccent: '#ffffff', warn: '#ffb454', good: '#4fdc9a', bad: '#f2547d',
+      line: 'rgba(165, 163, 204, 0.18)',
+      win: ['#62f4ff', '#9a4ff5', '#f2547d', '#07081f']
+    })
+  },
+  {
     // Tokyo Night Day's purple and blue at night: black sky fading into Twitch purple, a moon and drifting clouds.
     // The Day palette's dark text and deep accents are swapped for its pale and brighter tones so they read on black.
-    id: 'tokyo-moonlight', name: 'Tokyo Moonlight', by: 'Tokyo Night Day colours by enkia, after dark', effects: 'night',
+    id: 'tokyo-moonlight', name: 'Tokyo Moonlight', by: 'Tokyo Night Day colours by enkia, after dark', effects: 'night', backdrop: [0.01, 0.1],
     swatch: ['#05020c', '#1c1233', '#9854f1', '#2e7de9'],
     vars: make({
       bg: '#0b0518', bgDeep: '#000000',
@@ -102,17 +126,7 @@ export const SKINS: Skin[] = [
     })
   },
   {
-    id: 'pos', name: 'POS Club', by: 'The official POS Club',
-    swatch: ['#090b3f', '#1e1180', '#8d1fc8', '#27a9e8'],
-    vars: make({
-      bg: '#090b3f', bgDeep: '#090b3f', window: 'linear-gradient(135deg, #090b3f, #120d5c 45%, #1e1180 75%, #163a9c)',
-      solid: '#100c50', solid2: '#171268', accent: '#8d1fc8', accent2: '#a838e0', second: '#27a9e8', second2: '#52bff2',
-      text: '#ffffff', muted: '#b7b9d8', onAccent: '#ffffff', warn: '#ffb347', good: '#34e39f', bad: '#ff6b81',
-      hype: 'linear-gradient(90deg, rgba(141, 31, 200, 0.75), rgba(39, 100, 232, 0.6))'
-    })
-  },
-  {
-    id: 'dracula', name: 'Dracula', by: 'draculatheme.com',
+    id: 'dracula', name: 'Dracula', by: 'draculatheme.com', backdrop: [0.024, 0.031],
     swatch: ['#282a36', '#44475a', '#bd93f9', '#ff79c6'],
     vars: make({
       bg: '#282a36', bgDeep: '#1e1f29', window: 'linear-gradient(135deg, #1e1f29, #282a36 50%, #2f3142)',
@@ -156,18 +170,6 @@ export const SKINS: Skin[] = [
     })
   },
   {
-    id: 'solarized-dark', name: 'Solarized Dark', by: 'Solarized by Ethan Schoonover',
-    swatch: ['#002b36', '#073642', '#268bd2', '#2aa198'],
-    vars: make({
-      bg: '#002b36', bgDeep: '#00212b', window: 'linear-gradient(135deg, #00212b, #002b36 50%, #073642)',
-      solid: '#00252f', solid2: '#073642', accent: '#268bd2', accent2: '#4ba3e3', second: '#2aa198', second2: '#35c4b9',
-      // base1, a touch brighter so long chat stays easy to read
-      text: '#a3b1b1', muted: '#7f9399', onAccent: '#fdf6e3', warn: '#cb4b16', good: '#859900', bad: '#dc322f',
-      line: 'rgba(147, 161, 161, 0.16)',
-      win: ['#b58900', '#859900', '#dc322f', '#002b36']
-    })
-  },
-  {
     // Nightfox's graphite variant, after IBM Carbon. It has no orange, so its pink marks warnings
     id: 'carbonfox', name: 'Carbonfox', by: 'Nightfox by EdenEast',
     swatch: ['#161616', '#252525', '#be95ff', '#78a9ff'],
@@ -180,7 +182,7 @@ export const SKINS: Skin[] = [
     })
   },
   {
-    id: 'everforest-dark', name: 'Everforest Dark', by: 'Everforest by sainnhe',
+    id: 'everforest-dark', name: 'Everforest Dark', by: 'Everforest by sainnhe', backdrop: [0.034, 0.046],
     swatch: ['#2d353b', '#343f44', '#a7c080', '#7fbbb3'],
     vars: make({
       bg: '#2d353b', bgDeep: '#232a2e', window: 'linear-gradient(135deg, #232a2e, #2d353b 50%, #343f44)',
@@ -235,7 +237,7 @@ export const SKINS: Skin[] = [
     }
   },
   {
-    id: 'tokyo-night-day', name: 'Tokyo Night Day', by: 'Tokyo Night by enkia', light: true,
+    id: 'tokyo-night-day', name: 'Tokyo Night Day', by: 'Tokyo Night by enkia', light: true, backdrop: [0.75, 0.67],
     swatch: ['#e1e2e7', '#c4c8da', '#9854f1', '#2e7de9'],
     vars: {
       ...make({
@@ -285,37 +287,21 @@ export const SKINS: Skin[] = [
     }
   },
   {
-    id: 'frosty-christmas', name: 'Frosty Christmas', by: 'Snow, lights and a Santa hat', light: true, effects: 'xmas',
-    swatch: ['#d5e5f1', '#ffffff', '#c8102e', '#1b7f4b'],
+    id: 'multichat-light', name: 'MCC Light', by: 'The official skin by day', light: true, effects: 'aurora', backdrop: [0.68, 0.44],
+    swatch: ['#f3f0ff', '#ffffff', '#6a3de8', '#0b7f9e'],
     vars: {
       ...make({
-        // winter sky at the top, a pine-green glow at the bottom and a warm red one in the corner,
-        // light enough for dark text but deep enough for white snow to show
-        bg: '#dbe8f3', bgDeep: '#cddff0',
-        window: 'radial-gradient(ellipse at 100% 0%, rgba(200, 16, 46, 0.12), transparent 45%), radial-gradient(ellipse at 0% 100%, rgba(27, 127, 75, 0.2), transparent 55%), linear-gradient(180deg, #c9dcee, #d9e6f2 45%, #d3e6da)',
-        solid: '#ffffff', solid2: '#e8f1f8', accent: '#c8102e', accent2: '#e03a50', second: '#1b7f4b', second2: '#23995c',
-        text: '#1a2a33', muted: '#56697a', onAccent: '#ffffff', warn: '#c05f00', good: '#1b7f4b', bad: '#c8102e',
-        line: 'rgba(26, 42, 51, 0.14)',
-        hype: 'linear-gradient(90deg, rgba(230, 57, 70, 0.75), rgba(43, 182, 115, 0.6))',
-        win: ['#e0a91b', '#1b7f4b', '#c8102e', '#ffffff']
+        bg: '#f3f0ff', bgDeep: '#e4defd',
+        window: 'radial-gradient(ellipse at 50% 120%, rgba(150, 110, 255, 0.36), transparent 62%), linear-gradient(180deg, #fdfcff, #f3f0ff 50%, #e4defd)',
+        solid: '#ffffff', solid2: '#ebe6fd', accent: '#6a3de8', accent2: '#8158f0', second: '#0b7f9e', second2: '#0a7290',
+        text: '#1d1842', muted: '#625d8a', onAccent: '#ffffff', warn: '#b45f06', good: '#1b7f55', bad: '#cf2f5d',
+        line: 'rgba(70, 55, 140, 0.17)',
+        hype: 'linear-gradient(90deg, rgba(106, 61, 232, 0.4), rgba(11, 127, 158, 0.32))',
+        win: ['#0b7f9e', '#6a3de8', '#cf2f5d', '#ffffff']
       }),
-      '--surface': 'rgba(255, 255, 255, 0.6)',
+      '--surface': 'rgba(255, 255, 255, 0.55)',
       '--surface-2': 'rgba(255, 255, 255, 0.8)'
     }
-  },
-  {
-    // the same skin after dark: a midnight sky, the same red and green glows, brighter so they show on navy
-    id: 'frosty-christmas-night', name: 'Frosty Christmas Night', by: 'Snow, lights and a Santa hat, after dark', effects: 'xmas',
-    swatch: ['#0d1726', '#172538', '#e63946', '#2bb673'],
-    vars: make({
-      bg: '#0d1726', bgDeep: '#08111d',
-      window: 'radial-gradient(ellipse at 100% 0%, rgba(230, 57, 70, 0.16), transparent 45%), radial-gradient(ellipse at 0% 100%, rgba(43, 182, 115, 0.2), transparent 55%), linear-gradient(180deg, #0a1424, #0f1d33 45%, #0c2220)',
-      solid: '#0f1a2a', solid2: '#172538', accent: '#e63946', accent2: '#ff5c6c', second: '#2bb673', second2: '#4cd38a',
-      text: '#e8f1f8', muted: '#9fb3c5', onAccent: '#ffffff', warn: '#f4a14a', good: '#3ccf7f', bad: '#ff5c6c',
-      line: 'rgba(200, 225, 255, 0.14)',
-      hype: 'linear-gradient(90deg, rgba(230, 57, 70, 0.7), rgba(43, 182, 115, 0.55))',
-      win: ['#f4c95d', '#2bb673', '#e63946', '#08111d']
-    })
   },
   {
     id: 'oled', name: 'OLED Black', by: 'Pure black, made for this app',
@@ -329,7 +315,7 @@ export const SKINS: Skin[] = [
   }
 ]
 
-export const skinById = (id: string | undefined): Skin => SKINS.find((s) => s.id === id) ?? SKINS[0]
+export const skinById = (id: string | undefined): Skin => SKINS.find((s) => s.id === (REMOVED_SKINS[id ?? ''] ?? id)) ?? SKINS[0]
 
 /** Applies a skin's colours to the page. Leaves the edge gradient alone. */
 export function applySkin(id: string | undefined): void {

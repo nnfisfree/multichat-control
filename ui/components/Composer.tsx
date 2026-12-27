@@ -9,6 +9,7 @@ import { Clock } from './Clock'
 import { SupportIcons } from './SupportPill'
 import { AppLogo, Icon, PlatformIcon, SpeakerbotLogo, StreamerbotLogo } from './Icons'
 import { connected, updateSettings, useStore } from '../lib/store'
+import { readable, useBackdrop } from '../lib/nameColor'
 import { activeToken, candidates, handleFor, stillTagged, type MentionUser, type PickedMention } from '../lib/tagging'
 import type { Tab } from './Tabs'
 
@@ -358,9 +359,12 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     }
   }
 
+  const backdrop = useBackdrop()
+  // Twitch always sends to all of them, an app can't choose just ours
+  const toShared = useStore((s) => !!s.sharedChat) && (tab === 'twitch' || (tab === 'all' && destinations.includes('twitch')))
   const placeholder = readOnly ? `${PLATFORM_LABEL[replyTo?.platform ?? (tab as Platform)]} is read-only for now. Use the All tab to message your other platforms`
     : replyTo ? `Reply to ${replyTo.author.name}…`
-    : composerPlaceholder(tab, destinations, PLATFORMS.some((p) => connected(statuses, p)))
+    : composerPlaceholder(tab, destinations, PLATFORMS.some((p) => connected(statuses, p))) + (toShared ? tab === 'twitch' ? ' (every channel in the Shared Chat)' : ' (Twitch goes to every channel in the Shared Chat)' : '')
 
   return (
     <footer className="composer-wrap">
@@ -423,7 +427,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
               title={`Tag ${u.name} on ${PLATFORM_LABEL[u.platform]}`}
               onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setSel(i)} onClick={() => pickMention(u)}>
               <span className={`pf ${u.platform}`}><PlatformIcon platform={u.platform} size={16} /></span>
-              <span className="mention-name" style={u.color ? { color: u.color } : undefined}>{u.name}</span>
+              <span className="mention-name" style={u.color ? { color: readable(u.color, backdrop) } : undefined}>{u.name}</span>
               {u.handle.toLowerCase() !== u.name.toLowerCase() && <small>@{u.handle}</small>}
               <kbd>{i === sel ? 'Enter' : ''}</kbd>
             </button>

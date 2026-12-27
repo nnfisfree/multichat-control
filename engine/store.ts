@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type PlatformPrefs, type Settings } from '../shared/types'
+import { DEFAULT_SETTINGS, REMOVED_SKINS, type PlatformPrefs, type Settings } from '../shared/types'
 import { PLATFORM_EVENTS, PREF_PLATFORMS } from '../shared/event-prefs'
 import { chatEventGroup } from '../shared/events'
 import { core } from './core'
@@ -33,8 +33,9 @@ export async function loadStore(): Promise<void> {
     // Migration for files from before obsSetUp existed: count OBS as set up if it was ever enabled
     // (it used to default to off) or given a custom port.
     if (!('obsSetUp' in saved)) saved.obsSetUp = saved.obsEnabled === true || (typeof saved.obsPort === 'number' && saved.obsPort !== DEFAULT_SETTINGS.obsPort)
-    // A file without a theme is from before skins existed, when everyone had POS Club.
+    // A file without a theme is from before skins existed, when everyone had POS Club (gone, REMOVED_SKINS).
     if (!('theme' in saved)) saved.theme = 'pos'
+    saved.theme = REMOVED_SKINS[saved.theme] ?? saved.theme
     // Same for the window look from before 0.8.4.
     for (const [key, old] of Object.entries(OLD_WINDOW)) if (!(key in saved)) saved[key] = old
     // These are nested, so the shallow merge below wouldn't add TikTok.

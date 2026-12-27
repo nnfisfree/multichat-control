@@ -2,7 +2,7 @@ import { parseText, type PreviewTarget } from '../shared/parts'
 import { PLATFORMS, type HistorySession, type ObsState, type ObsStats, type SbAction, type StreamerbotState, type UserEntry, type UserProfile, type UsersInfo } from '../shared/types'
 import type { SbRuns } from './streamerbot-runs'
 import type {
-  ActionDef, ActionResult, ChannelStats, ChatMessage, CommandOutcome, Emote, EventType, HypeTrain, LinkPreview, ModerationRequest, Platform, StreamEvent
+  ActionDef, ActionResult, ChannelStats, ChatMessage, CommandOutcome, Emote, EventType, HypeTrain, LinkPreview, ModerationRequest, Platform, SevenTvLook, SharedChannel, StreamEvent
 } from '../shared/types'
 import type { Connector, ConnectorContext } from './platforms/connector'
 import { READ_ONLY_TEXT } from './platforms/tiktok/connector'
@@ -126,7 +126,36 @@ const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string
   ]
 }
 
+// Real 7TV name paints and badges from its catalogue, so the demo shows them on some chatters
+const LOOKS: Record<string, SevenTvLook> = {
+  'PixelNomad': { paint: { name: 'Rainbow Road B', image: 'url("https://cdn.7tv.app/paint/01GD0NK7R0000DP5QEBFTV76CT/layer/01JAMR1RGXNVY6S7VA6D8YKWQF/2x.webp")', size: 'cover' }, badge: { id: '7tv-01JAT9B20KQK8DK8FT13XV83YC', title: '7TV Subscriber (3 Years)', url: 'https://cdn.7tv.app/badge/01JAT9B20KQK8DK8FT13XV83YC/2x.webp' } },
+  'LunaByte': { paint: { name: 'Outer Space', image: 'url("https://cdn.7tv.app/paint/01HSVMYFRG0007F5QFAKKG3XS2/layer/01JG9AGKB8JPC823J1MQH0D3FD/2x.webp")', size: 'cover', shadow: 'drop-shadow(0px 0px 0.1px #F07AFFFF)' }, badge: { id: '7tv-01FEGX9TZR000E2A0BEAW5DD6M', title: '7TV Subscriber (Founder)', url: 'https://cdn.7tv.app/badge/01FEGX9TZR000E2A0BEAW5DD6M/2x.webp' } },
+  'NovaRush_': { paint: { name: 'Inferno B', image: 'url("https://cdn.7tv.app/paint/01GE4PYJX0000DVM5C2W93N2GX/layer/01JAMR1SMP7P1SX1ZKQ3WVZWV1/2x.webp")', size: 'cover', shadow: 'drop-shadow(0px 0px 0.5px #FF8800FF) drop-shadow(0px 0px 1px #000000FF)' } },
+  'CosmicKiwi': { paint: { name: 'Vaporwave', image: 'repeating-linear-gradient(135deg, #1AFFD9FF 29%, #FFFFFFFF 45%, #667FFFFF 60%, #FF38EEFF 75%, #1AFFD9FF 81%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #667FFFFF)' }, badge: { id: '7tv-01GAF9GYD8000E8VNG1S1RMTBF', title: '7TV Subscriber (1 Year)', url: 'https://cdn.7tv.app/badge/01GAF9GYD8000E8VNG1S1RMTBF/2x.webp' } },
+  'kickfan99': { paint: { name: 'Magma', image: 'linear-gradient(180deg, #FFDD26FF 0%, #C43901FF 30%, #FEDD26FF 60%, #C43901FF 81%, #992304FF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #C43901FF)' }, badge: { id: '7tv-01FNXRJNPG0005RKDHEQMRMQN3', title: '7TV Subscriber (6 Months)', url: 'https://cdn.7tv.app/badge/01FNXRJNPG0005RKDHEQMRMQN3/2x.webp' } },
+  'mira.gg': { paint: { name: 'Crazy Confetti', image: 'url("https://cdn.7tv.app/paint/01G5F2K1Y8000CGS5QN0V9QGZG/layer/01JAMR1F03ZWJPHDFHEAWA42T4/2x.webp")', size: 'cover' } },
+  'NeonNoodle': { paint: { name: 'Peacock', image: 'linear-gradient(90deg, #3017A1FF 0%, #3017A1FF 20%, #1F727EFF 8%, #1F727EFF 40%, #359CBBFF 0%, #359CBBFF 60%, #46D1BFFF 15%, #46D1BFFF 80%, #00FF6CFF 0%, #00FF6CFF 0%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #1F727EFF)' }, badge: { id: '7tv-01H85BS7G000020G66EN3RFP99', title: '7TV Subscriber (2 Years)', url: 'https://cdn.7tv.app/badge/01H85BS7G000020G66EN3RFP99/2x.webp' } },
+  'StarlitSam': { paint: { name: 'Popsicle', image: 'linear-gradient(315deg, #A03BFEFF 0%, #FE4EC4FF 25%, #F3F0F1FF 50%, #C8E6FDFF 50%, #00EAEDFF 75%, #0D59EAFF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.5px #A03BFEFF)' } },
+  'CosmoCrab': { paint: { name: 'Emerald Doppler', image: 'url("https://cdn.7tv.app/paint/01JHXJFACX42RV996VE9933TB8/layer/01JMMQ2PBAK6PK2XYX8NT1QYB4/2x.webp")', size: 'cover', shadow: 'drop-shadow(0px 0px 0.1px #39D21EFF) drop-shadow(1px 1px 0.1px #005557FF)' } },
+  'OrbitOwl': { paint: { name: 'Mana Potion', image: 'linear-gradient(270deg, #FF00D9FF 12%, #00DDFFFF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #D70FFFFF) drop-shadow(1px 1px 0.1px #40004DFF)' }, badge: { id: '7tv-01GAF994D8000E8VNG1S1RMTBC', title: '7TV Subscriber (3 Months)', url: 'https://cdn.7tv.app/badge/01GAF994D8000E8VNG1S1RMTBC/2x.webp' } }
+}
+
 const PRONOUNS = ['He/Him', 'She/Her', 'They/Them', 'Any']
+
+// drawn portraits: the demo's streamers are made up, the real app shows their Twitch profile pictures
+const sharedChannel = (name: string, bg: string, hair: string, skin: string, top: string): SharedChannel => ({
+  id: `demo-${name}`, name,
+  avatar: 'data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><path d="M14 50V28a18 18 0 0 1 36 0v22z" fill="${hair}"/><path d="M8 64c2-12 12-17 24-17s22 5 24 17z" fill="${top}"/><rect x="27" y="38" width="10" height="12" rx="4" fill="${skin}"/><ellipse cx="32" cy="30" rx="12" ry="14" fill="${skin}"/><path d="M19 28c0-11 6-16 13-16s13 5 13 16c-5-1-9-4-11-8-3 5-9 8-15 8z" fill="${hair}"/><circle cx="27" cy="31" r="1.6" fill="#241a33"/><circle cx="37" cy="31" r="1.6" fill="#241a33"/><path d="M28 37q4 3.500 8 0" stroke="#241a33" stroke-width="1.500" fill="none" stroke-linecap="round"/></svg>`)
+})
+const SHARED_ME = sharedChannel('DemoStreamer', '#7d4be0', '#2b1a4a', '#ffd9b8', '#27a9e8')
+const SHARED_PARTNERS = [
+  sharedChannel('LunaPlays', '#2cc9c4', '#8c2f39', '#ffe3cf', '#f25f8b'),
+  sharedChannel('PixelFox', '#ffb454', '#d9541e', '#f3c9a5', '#1f6f5c'),
+  sharedChannel('NordicNova', '#3f6fd1', '#f2d57e', '#e8b48e', '#20283f'),
+  sharedChannel('MossyOwl', '#5c9a3a', '#4a2f1b', '#c98f66', '#e6d04a'),
+  sharedChannel('RetroKai', '#e23d6d', '#1d1d29', '#f1cda9', '#6a35d9')
+]
 
 const DEMO_GIF = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 135"><rect width="240" height="135" fill="#5b35f0"/><text x="120" y="78" font-size="26" text-anchor="middle" fill="#fff" font-family="sans-serif">GIF</text></svg>')
 
@@ -151,6 +180,7 @@ export class DemoConnector implements Connector {
   private raidTimer: ReturnType<typeof setTimeout> | undefined
   private timers: ReturnType<typeof setTimeout>[] = []
   private seq = 0
+  private partners: SharedChannel[] = []
   private toggles: Record<string, boolean> = { slow: false, subonly: false }
   private lookup = new Map<string, { name: string; url: string }>()
 
@@ -171,6 +201,7 @@ export class DemoConnector implements Connector {
   private msg(name: string, text: string, over: Partial<ChatMessage> = {}): ChatMessage {
     const i = CHATTERS[this.platform].indexOf(name)
     const login = name.toLowerCase()
+    if (LOOKS[name]) this.ctx.cosmetic?.(name, LOOKS[name])
     if (this.platform === 'twitch' && i >= 0 && store.settings.showPronouns) this.ctx.pronoun(login, PRONOUNS[i % PRONOUNS.length])
     return {
       id: `${this.platform}-${++this.seq}`,
@@ -183,7 +214,25 @@ export class DemoConnector implements Connector {
     }
   }
 
+  /** Shared Chat: starts with one partner, more join, then it ends and starts over. */
+  private startShared(): void {
+    const show = (n: number, startedAt?: number): void => {
+      this.partners = SHARED_PARTNERS.slice(0, n)
+      this.ctx.sharedChat?.(n ? { id: 'demo', channels: [SHARED_ME, ...this.partners], startedAt } : null)
+    }
+    const round = (): void => {
+      show(1, Date.now())
+      this.timers.push(setTimeout(() => show(2), 40_000), setTimeout(() => show(3), 60_000), setTimeout(() => show(4), 80_000), setTimeout(() => show(5), 100_000), setTimeout(() => show(0), 240_000))
+    }
+    this.timers.push(setTimeout(round, 8000), setInterval(round, 270_000))
+  }
+
   private tickChat(): void {
+    if (this.partners.length && Math.random() < 0.45) {
+      const name = pick(GIFTEES)
+      const m = this.msg(name, pick(LINES.filter((l) => !l.includes('https://'))), { shared: pick(this.partners) })
+      return this.ctx.message({ ...m, author: { ...m.author, color: COLORS[name.length % COLORS.length] }, ...(Math.random() < 0.05 ? { kind: 'announcement' as const, label: 'Announcement' } : {}) })
+    }
     const r = Math.random()
     if (this.platform === 'twitch' && r < 0.05) {
       const bits = pick([100, 500, 1000])
@@ -259,6 +308,7 @@ export class DemoConnector implements Connector {
     this.timers.push(setInterval(() => this.tickChat(), 60000 / this.ratePerMinute))
     this.timers.push(setInterval(() => this.tickEvent(), 5000 + Math.random() * 2000))
     if (this.platform === 'twitch' && this.hype) this.startHype()
+    if (this.platform === 'twitch') this.startShared()
     for (let i = 0; i < 12; i++) this.tickChat()
     for (let i = 0; i < 4; i++) this.tickEvent()
     // one of each mod warning shortly after start, then every so often

@@ -60,6 +60,18 @@ export interface UserEntry { id: string; name: string; login?: string; color?: s
 
 export interface PinnedMessage { id: string; text: string; sender: string; endsAt?: number }
 
+/** One channel in a Twitch Shared Chat. */
+export interface SharedChannel { id: string; name: string; avatar?: string }
+
+/** The Twitch Shared Chat this channel is in right now. */
+export interface SharedChat {
+  id: string
+  /** Every channel in it, ours first. */
+  channels: SharedChannel[]
+  /** Set when we saw it start, not when it was already running at launch. */
+  startedAt?: number
+}
+
 /** Our outgoing raid during Twitch's countdown. */
 export interface RaidInfo {
   login: string
@@ -146,6 +158,8 @@ export interface ChatMessage {
   firstTime?: boolean
   /** Short tag on highlighted rows, e.g. a Super Chat amount. */
   label?: string
+  /** Twitch Shared Chat: the other channel it was written in. Not set on messages from our own chat. */
+  shared?: SharedChannel
   /** Loaded from a past stream's saved history. */
   history?: boolean
   /** Divider between past streams and this one (not a message). */
@@ -424,9 +438,16 @@ export interface PlatformPrefs {
   events?: Partial<Record<EventType, Partial<EventShow>>>
   /** Twitch: show GIFs in messages, or just their name. */
   showGifs?: boolean
+  /** Twitch Shared Chat: show messages written in the other channels. */
+  showShared?: boolean
 }
 
 export interface EventFilter { platforms: Record<Platform, boolean>; hiddenTypes: EventType[]; oldestFirst?: boolean }
+
+/** Skins that are gone -> the one their users get instead. */
+export const REMOVED_SKINS: Record<string, string> = {
+  'frosty-christmas': 'multichat-light', 'frosty-christmas-night': 'multichat-dark', pos: 'multichat-dark', 'solarized-dark': 'multichat-dark'
+}
 
 export interface Settings {
   /** TikTok @handle to read (no login: TikTok chat is read by username). */
@@ -450,7 +471,7 @@ export interface Settings {
   connectionLine: boolean
   /** A small light slowly circles the window's 1px edge. */
   edgeLight: boolean
-  /** Skins with effects (Frosty Christmas): snow and twinkling lights move. Off keeps them still. */
+  /** Skins with an animated background: it moves. Off keeps them still. */
   skinEffects: boolean
   /** 0-100 */
   wobbleIntensity: number
@@ -611,7 +632,7 @@ export const DEFAULT_SETTINGS: Settings = {
   spReadChat: false,
   spReadEvents: false,
   // engine/store.ts keeps the old skin for anyone upgrading
-  theme: 'tokyo-moonlight',
+  theme: 'multichat-dark',
   youtubeNoticeSeen: false,
   platformPrefs: {},
   ignoredUsers: {},
@@ -729,6 +750,7 @@ export interface Bootstrap {
   integrations: IntegrationState[]
   pinned: PinnedMessage | null
   raid: RaidInfo | null
+  sharedChat: SharedChat | null
   update: UpdateState
   panelSignedIn: boolean | null
   obs: ObsState
@@ -777,6 +799,8 @@ export interface HubBatch {
   pinned?: PinnedMessage | null
   /** null = sent or cancelled, undefined = no change. */
   raid?: RaidInfo | null
+  /** null = ended or left, undefined = no change. */
+  sharedChat?: SharedChat | null
   /** The streamer just triggered one of their own rewards or Power-ups (time it happened). */
   selfRedeem?: number
 }

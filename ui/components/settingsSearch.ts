@@ -21,9 +21,9 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Save Streamer.bot Actions', desc: 'A log of every action from your last 10 streams', cat: 'connections', target: 'streamerbot-settings', words: 'logs history variables folder file' },
   { title: 'Speaker.bot', desc: 'Hear chat and events read aloud', cat: 'connections', target: 'speakerbot-settings', words: 'tts text to speech voice read aloud speak websocket' },
 
-  { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light christmas xmas frosty snow night everforest nord gruvbox material' },
+  { title: 'Skins', desc: 'The colours of the whole app', cat: 'appearance', target: 'skins-settings', words: 'theme colour color dark light official multichatcontrol aurora night everforest nord gruvbox material' },
   { title: 'Fourthwall', desc: 'Donations, orders, gifts, memberships and more from your Fourthwall shop', cat: 'connections', target: 'fourthwall-settings', words: 'fourthwall shop merch store orders donations gifts gift draw memberships newsletter products thank you' },
-  { title: 'Animate Skin', desc: 'Snow, twinkling lights and drifting clouds for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation snow lights christmas xmas effects moon clouds night' },
+  { title: 'Animate Skin', desc: 'Northern lights, the peeking logo and drifting clouds for skins that have them', cat: 'appearance', target: 'skins-settings', words: 'animation effects aurora northern lights logo background moon clouds night' },
   { title: 'Window Opacity', desc: 'See through the whole window', cat: 'appearance', target: 'window-settings', words: 'transparent transparency' },
   { title: 'Always on Top', desc: 'Keeps the app visible over your other windows', cat: 'appearance', target: 'window-settings', words: 'pin topmost front overlay float' },
   { title: 'Rounded Corners', desc: 'How round the corners of the window and the app are', cat: 'appearance', target: 'window-settings', words: 'round radius square corner shape border' },
@@ -36,7 +36,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Keep Chat History', desc: 'Chat from your last 5 streams, on this PC', cat: 'chat', target: 'messages-settings', words: 'clearhistory saved' },
   { title: 'Link Previews', desc: 'A card under video and clip links', cat: 'chat', target: 'messages-settings', words: 'youtube clip' },
   { title: 'Spam Warnings', desc: 'Marks messages selling followers or viewers', cat: 'chat', target: 'messages-settings', words: 'bot ban delete' },
-  { title: 'Platforms', desc: 'Username colours, pronouns, GIFs and which events show where', cat: 'chat', target: 'platform-settings', words: 'colour color name role mod vip pronouns gif events subs follows' },
+  { title: 'Platforms', desc: 'Username colours, pronouns, GIFs and which events show where', cat: 'chat', target: 'platform-settings', words: 'colour color name role mod vip pronouns gif events subs follows shared chat partners stream together' },
   { title: 'Ignored and Highlighted', desc: 'People whose messages are hidden or stand out', cat: 'chat', target: 'people-settings', words: 'ignore highlight block' },
   { title: 'Emotes', desc: 'BetterTTV, 7TV and FrankerFaceZ', cat: 'chat', target: 'emote-settings', words: 'bttv 7tv ffz paint paints badge' },
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type JSX, type ReactNode } from 'react'
 import { PLATFORM_EVENTS, PREF_PLATFORMS, defaultShow, eventShow, type PrefPlatform } from '../../shared/event-prefs'
 import { ALERT_SOURCE_LABEL, ANIMATION_KINDS, PLATFORM_LABEL, TIP_ANIMATION_SOURCES, animationPref, tipSourceOn, type AlertSource, type AnimationKind, type IntegrationState, type ChatEventGroup, type EventShow, type EventType, type NameColorMode, type NameRole, type PlatformPrefs, type Settings, type TipAnimationSource } from '../../shared/types'
 import { updateSettings, useStore } from '../lib/store'
-import { NAME_ROLES, nameColor, useLightSkin } from '../lib/nameColor'
+import { NAME_ROLES, nameColor, useBackdrop } from '../lib/nameColor'
 import { Icon, PlatformIcon } from './Icons'
 import { MarkedUsers, Row, Toggle } from './SettingsParts'
 
@@ -80,11 +80,11 @@ const SAMPLE: { name: string; color: string; role?: NameRole }[] = [
 ]
 
 function NamePreview({ platform, prefs }: { platform: PrefPlatform; prefs: PlatformPrefs | undefined }): JSX.Element {
-  const light = useLightSkin()
+  const backdrop = useBackdrop()
   return (
     <div className="name-preview" aria-label="Preview">
       {SAMPLE.map((u) => (
-        <b key={u.name} style={{ color: nameColor({ platform, author: { id: u.name, name: u.name, color: u.color, badges: [], isBroadcaster: u.role === 'broadcaster', isMod: u.role === 'mod', isVip: u.role === 'vip', isMember: u.role === 'member' } }, prefs, light) }}>{u.name}</b>
+        <b key={u.name} style={{ color: nameColor({ platform, author: { id: u.name, name: u.name, color: u.color, badges: [], isBroadcaster: u.role === 'broadcaster', isMod: u.role === 'mod', isVip: u.role === 'vip', isMember: u.role === 'member' } }, prefs, backdrop) }}>{u.name}</b>
       ))}
     </div>
   )
@@ -200,6 +200,9 @@ function PlatformPanel({ s }: { s: Settings }): JSX.Element {
         </Row>
         <Row title="Show GIFs" desc="Animated GIFs sent in Twitch chat. Off shows just their name.">
           <Toggle label="Show GIFs" on={prefs?.showGifs ?? true} onChange={(v) => save({ showGifs: v ? undefined : false })} />
+        </Row>
+        <Row title="Show Partners' Messages" desc="Messages from the other channels during a Shared Chat">
+          <Toggle label="Show partners' messages" on={prefs?.showShared ?? true} onChange={(v) => save({ showShared: v ? undefined : false })} />
         </Row>
       </>}
 

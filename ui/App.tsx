@@ -19,6 +19,7 @@ import { Welcome } from './components/Welcome'
 import { ObsTip } from './components/ObsTip'
 import { PinnedBar } from './components/PinnedBar'
 import { RaidBar } from './components/RaidBar'
+import { SharedChatBar } from './components/SharedChatBar'
 import { HypeBanner } from './components/HypeBanner'
 import { PinataBanner } from './components/PinataBanner'
 import { ResizeEdges } from './components/ResizeEdges'
@@ -206,7 +207,7 @@ function Main(): JSX.Element {
 
   return (
     <div className="app" style={{ '--chat-scale': settings.fontScale, '--ui-font': `"${settings.uiFont}"`, '--chat-font': `"${settings.chatFont}"` } as React.CSSProperties}>
-      {/* snow behind everything, lights and the hat over the title bar (only for skins with effects) */}
+      {/* the skin's animated background, only for skins that have one */}
       <SkinEffects />
       <TitleBar demo={boot.demo} />
       <UpdateBanner />
@@ -218,6 +219,8 @@ function Main(): JSX.Element {
           {(tab === 'all' || tab === 'twitch') && <RaidBar />}
           <PinataBanner tab={tab} />
           <HypeBanner tab={tab} />
+          {/* after the three above: theme.css folds it away while one of them shows */}
+          <SharedChatBar tab={tab} />
           {(tab === 'all' || tab === 'twitch') && <PinnedBar />}
           {/* inside the chat area, so pop-ups always stay below the raid / Piñata / Hype Train / pinned bars */}
           <div className="chat-area">

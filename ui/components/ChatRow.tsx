@@ -1,12 +1,14 @@
 import { memo, useEffect, useMemo, useState, type JSX, type MouseEvent } from 'react'
 import { firstPreviewLink, plainText, speakable } from '../../shared/parts'
 import { isReloginNotice, reloginDone } from '../../shared/relogin'
-import { READ_ONLY, type ChatMessage, type HeldInfo, type MessagePart } from '../../shared/types'
+import { READ_ONLY, type ChatMessage, type HeldInfo, type MessagePart, type SharedChannel } from '../../shared/types'
 import { Icon, PlatformIcon, PlatformLink } from './Icons'
+import { ChannelPicture } from './SharedChatBar'
 import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
+import { useChannelGradient } from '../lib/channelColor'
 import { mentionsStreamer } from '../lib/mentions'
-import { nameColor, useLightSkin } from '../lib/nameColor'
+import { nameColor, paintShadow, useBackdrop } from '../lib/nameColor'
 import { EventCard } from './EventCard'
 import { LinkPreviewFor } from './LinkPreview'
 import { ModBar } from './ModBar'
@@ -52,6 +54,12 @@ export function Pieces({ parts }: { parts: MessagePart[] }): JSX.Element {
         ))}
     </>
   )
+}
+
+/** "from LunaPlays" on a partner's message in a Shared Chat, in that streamer's colours. */
+function FromChannel({ c }: { c: SharedChannel }): JSX.Element {
+  const background = useChannelGradient(c)
+  return <span className="from-channel" style={background ? { background } : undefined}>from <b>{c.name}</b></span>
 }
 
 interface Props {
@@ -132,7 +140,7 @@ export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu
   // A "log in again" notice fades out once the new login has the scopes it asked for.
   const reloginFixed = useStore((s) => isReloginNotice(m) && reloginDone(s.statuses[m.platform]))
   const prefs = useStore((s) => s.settings?.platformPrefs?.[m.platform])
-  const lightSkin = useLightSkin()
+  const backdrop = useBackdrop()
   // 7TV name paint and badge, under the same switch as the 7TV emotes
   const look = useStore((s) => (s.settings?.emoteProviders?.seventv ? s.cosmetics[`${m.platform}:${m.author.id}`] : undefined))
   const paint = look?.paint
@@ -164,6 +172,7 @@ export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu
       <div className="line">
         {showTime && <time>{new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>}
         {showPlatform && <PlatformLink platform={m.platform} size={16} />}
+        {m.shared && <ChannelPicture c={m.shared} title={`From ${m.shared.name}'s chat`} />}
         {(m.author.badges ?? []).map((b, i) => (b.url
           ? <img key={i} className="badge" src={b.url} alt={b.title} title={b.title} />
           : <span key={i} className="badge-text" title={b.title}>{b.title.slice(0, 1)}</span>))}
@@ -171,8 +180,9 @@ export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu
         {pronoun && <span className="pronoun" title="Pronouns">{pronoun}</span>}
         <button
           className={paint ? 'name painted' : 'name'}
-          style={{ color: nameColor(m, prefs, lightSkin), ...(paint && { backgroundImage: paint.image, backgroundSize: paint.size, filter: paint.shadow }) }}
+          style={{ color: nameColor(m, prefs, backdrop), ...(paint && { backgroundImage: paint.image, backgroundSize: paint.size, filter: paintShadow(paint, backdrop) }) }}
           title={paint ? `7TV paint: ${paint.name}. Click for user card, right-click for moderation` : 'Click for user card, right-click for moderation'} onClick={(e) => onMenu(e, m)}>{m.author.name}</button>
+        {m.shared?.name && <FromChannel c={m.shared} />}
         <span className="colon">: </span>
         {m.deleted
           ? <span className="deleted" title={plainText(m.parts)}>[message deleted]</span>

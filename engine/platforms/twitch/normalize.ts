@@ -1,6 +1,6 @@
 import { parseText } from '../../../shared/parts'
 import type { EmoteLookup } from '../../../shared/parts'
-import type { Badge, ChatMessage, HypeTrain, MessagePart, StreamEvent } from '../../../shared/types'
+import type { Badge, ChatMessage, HypeTrain, MessagePart, SharedChannel, StreamEvent } from '../../../shared/types'
 import { log } from '../../log'
 import { isPinataType } from '../../pinata'
 
@@ -87,6 +87,18 @@ export function chatMessage(e: any, badges: BadgeMap, third: EmoteLookup, cheers
   }
 }
 
+/** Written in another channel of a Shared Chat. */
+export const fromPartner = (e: any): boolean => !!e.source_broadcaster_user_id && e.source_broadcaster_user_id !== e.broadcaster_user_id
+
+/** A partner channel's message: their channel and badges. Mod, VIP and sub status stay the ones in our channel. */
+export function asPartner(m: ChatMessage, e: any, channel: SharedChannel, badges: BadgeMap): ChatMessage {
+  return {
+    ...m,
+    shared: channel,
+    author: { ...m.author, badges: badgesOf(e.source_badges, badges), isBroadcaster: e.chatter_user_id === e.broadcaster_user_id }
+  }
+}
+
 const event = (id: string, partial: Omit<StreamEvent, 'id' | 'platform' | 'ts' | 'details'> & { details?: Record<string, string> }): StreamEvent => ({
   id, platform: 'twitch', ts: Date.now(), details: {}, ...partial
 })
@@ -98,8 +110,11 @@ export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { me
   const who = e.chatter_is_anonymous ? 'Anonymous' : e.chatter_user_name
   const said = e.message?.text || undefined
   const id = e.message_id
-  // Shared chat: the other channels' subs/gifts/raids are theirs, not ours.
-  if (e.source_broadcaster_user_id && e.source_broadcaster_user_id !== e.broadcaster_user_id) return {}
+  // Shared Chat: the other channels' subs/gifts/raids are theirs, not ours. Only announcements show, in chat.
+  if (fromPartner(e)) {
+    if (e.notice_type !== 'shared_chat_announcement') return {}
+    return { message: { ...chatMessage({ ...e, message_type: 'text', reply: null }, badges, third), kind: 'announcement', label: 'Announcement' } }
+  }
   switch (e.notice_type) {
     case 'announcement':
       return {

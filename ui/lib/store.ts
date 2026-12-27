@@ -3,7 +3,7 @@ import { standaloneSource } from '../../shared/events'
 import { eventShown, inEventsTab } from '../../shared/event-prefs'
 import { PLATFORMS } from '../../shared/types'
 import { isReloginNotice, reloginDone } from '../../shared/relogin'
-import type { SbRun, AlertSource, HistorySession, ObsState, StreamerbotState, SpeakerbotState, PinnedMessage, PlatformUsers, RaidInfo, Bootstrap, ChatMessage, ConnectionState, HubBatch, HypeTrain, IntegrationState, Pinata, Platform, Settings, StreamEvent, SecretState, SevenTvLook, UpdateState } from '../../shared/types'
+import type { SbRun, AlertSource, HistorySession, ObsState, StreamerbotState, SpeakerbotState, PinnedMessage, PlatformUsers, RaidInfo, SharedChat, Bootstrap, ChatMessage, ConnectionState, HubBatch, HypeTrain, IntegrationState, Pinata, Platform, Settings, StreamEvent, SecretState, SevenTvLook, UpdateState } from '../../shared/types'
 
 const MAX_MESSAGES = 3000
 const MAX_EVENTS = 1500
@@ -43,11 +43,12 @@ export interface State {
   speakerbot: SpeakerbotState
   pinned: PinnedMessage | null
   raid: RaidInfo | null
+  sharedChat: SharedChat | null
   /** When the streamer last triggered one of their own rewards or Power-ups. */
   selfRedeemAt: number
 }
 
-let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, spPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, focus: null, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, sbRuns: [], speakerbot: { status: 'off' }, pinned: null, raid: null, selfRedeemAt: 0 }
+let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, spPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, focus: null, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, sbRuns: [], speakerbot: { status: 'off' }, pinned: null, raid: null, sharedChat: null, selfRedeemAt: 0 }
 const listeners = new Set<() => void>()
 let eventsOpen = false
 // while the user is scrolled up reading, keep old rows so their scroll position doesn't jump
@@ -114,9 +115,10 @@ function apply(b: HubBatch): void {
   for (const p of b.actionsChanged ?? []) actionsVersion = { ...actionsVersion, [p]: (actionsVersion[p] ?? 0) + 1 }
   const pinned = b.pinned === undefined ? state.pinned : b.pinned
   const raid = b.raid === undefined ? state.raid : b.raid
+  const sharedChat = b.sharedChat === undefined ? state.sharedChat : b.sharedChat
   const selfRedeemAt = b.selfRedeem ?? state.selfRedeemAt
   const integrations = b.integrations?.length ? { ...state.integrations, ...Object.fromEntries(b.integrations.map((i) => [i.source, i])) } : state.integrations
-  set({ messages, history, events, statuses, pronouns, cosmetics, hype, pinata, actionsVersion, integrations, pinned, raid, selfRedeemAt, unreadEvents: eventsOpen ? 0 : state.unreadEvents + incoming.events.filter((e) => !e.history && (!state.settings || inEventsTab(state.settings, e))).length })
+  set({ messages, history, events, statuses, pronouns, cosmetics, hype, pinata, actionsVersion, integrations, pinned, raid, sharedChat, selfRedeemAt, unreadEvents: eventsOpen ? 0 : state.unreadEvents + incoming.events.filter((e) => !e.history && (!state.settings || inEventsTab(state.settings, e))).length })
 }
 
 // must match the .relogin-done transition in theme.css
@@ -157,7 +159,8 @@ async function init(): Promise<void> {
     sbRuns: boot.sbRuns,
     speakerbot: boot.speakerbot,
     pinned: boot.pinned,
-    raid: boot.raid
+    raid: boot.raid,
+    sharedChat: boot.sharedChat ?? null
   })
   // only the latest past stream up front, older ones load on request
   const sessions = await window.nnf.history.sessions().catch((): HistorySession[] => [])
@@ -278,6 +281,7 @@ export function useFiltered(items: ChatMessage[], tab: Platform | 'all', s: Pick
   const ignored = ignoredUsers ?? {}
   return useMemo(() => items.filter((m) => {
     if (m.divider) return true
+    if (m.shared && platformPrefs?.twitch?.showShared === false) return false
     if (tab !== 'all' && m.platform !== tab && !(m.event && standaloneSource(m.event))) return false
     // ignored chatters: their messages leave chat, their events (subs, gifts...) still show
     if (!m.event && m.kind !== 'system' && m.author.id && `${m.platform}:${m.author.id}` in ignored) return false

@@ -1,5 +1,5 @@
 import type { EmoteLookup } from '../../../shared/parts'
-import type { ActionDef, ActionResult, Badge, ChannelStats, HypeTrain, PinataRewards, RaidInfo, Emote, LinkPreview, MessageFlag, ModerationRequest, CommandOutcome, StreamEvent, UserEntry, UserGroups, UserProfile, UsersInfo } from '../../../shared/types'
+import type { ActionDef, ActionResult, Badge, ChannelStats, ChatMessage, HypeTrain, PinataRewards, RaidInfo, SharedChat, Emote, LinkPreview, MessageFlag, ModerationRequest, CommandOutcome, StreamEvent, UserEntry, UserGroups, UserProfile, UsersInfo } from '../../../shared/types'
 import { core, onDeviceCode } from '../../core'
 import { loadEmoteCache, saveEmoteCache } from '../../emotes/cache'
 import { loadTwitchExtras, toLookup } from '../../emotes/third-party'
@@ -13,8 +13,9 @@ import { buildActions, runTwitchAction } from './actions'
 import { runTwitchCommand } from './commands'
 import { buildEmoteList, fetchOwners, learnPinataEmotes, pinataRewards, smallAvatar, type LearnedEmotes } from './emotes'
 import { EventSub } from './eventsub'
+import { SharedChats } from './shared-chat'
 import { heldMessage, heldRowId, heldStatus, suspiciousFlag, suspiciousMessage } from './moderation'
-import { chatMessage, customPowerUp, eventFromSub, hypeTrain, logTrain, notification, type CheerMap } from './normalize'
+import { asPartner, chatMessage, customPowerUp, eventFromSub, fromPartner, hypeTrain, logTrain, notification, type CheerMap } from './normalize'
 
 const HELIX = 'https://api.twitch.tv/helix'
 // a channel-points reward (custom or Twitch's own) or a custom Power-up; Bits Power-ups come as
@@ -95,7 +96,10 @@ export class TwitchConnector implements Connector {
   /** Custom Power-ups whose Bits event hasn't arrived yet, by user. */
   private customPowerUps = new Map<string, { bits?: number; at: number }[]>()
 
+  private shared: SharedChats
+
   constructor(private ctx: ConnectorContext) {
+    this.shared = new SharedChats((method, path, query) => this.helix(method, path, query), (s: SharedChat | null) => ctx.sharedChat?.(s))
     this.pronouns = new Pronouns((login, label) => ctx.pronoun(login, label))
   }
 
@@ -406,6 +410,7 @@ export class TwitchConnector implements Connector {
     this.customPowerUps.clear()
     this.sub?.stop()
     this.sub = null
+    this.shared.end()
   }
 
   async login(): Promise<void> {
@@ -500,6 +505,7 @@ export class TwitchConnector implements Connector {
       ['channel.prediction.begin', '1', b], ['channel.prediction.lock', '1', b], ['channel.prediction.end', '1', b],
       ['channel.goal.begin', '1', b], ['channel.goal.end', '1', b],
       ['channel.ad_break.begin', '1', b],
+      ['channel.shared_chat.begin', '1', b], ['channel.shared_chat.update', '1', b], ['channel.shared_chat.end', '1', b],
       ['stream.online', '1', b], ['stream.offline', '1', b],
       // AutoMod holds and suspicious users. We're the moderator here (as the broadcaster).
       ['automod.message.hold', '2', mod], ['automod.message.update', '2', mod],
@@ -513,6 +519,8 @@ export class TwitchConnector implements Connector {
       if (r.status === 'rejected') log('twitch', `${subs[i][0]}: ${message(r.reason)}`)
     })
     if (results[0].status === 'rejected') throw results[0].reason
+    // one may be running already, or have changed while we were disconnected
+    void this.shared.load({ id: this.userId, name: this.displayName, avatar: this.avatar })
   }
 
   /**
@@ -538,6 +546,18 @@ export class TwitchConnector implements Connector {
     return both.effectId
   }
 
+  /** 7TV, BTTV and FFZ emotes for this message: a partner channel's viewers use that channel's. */
+  private emotesIn(e: any): EmoteLookup {
+    return (fromPartner(e) && this.shared.emotes(e.source_broadcaster_user_id)) || this.third
+  }
+
+  /** Marks a message from another channel in a Shared Chat. Our own stay as they are. */
+  private withChannel(m: ChatMessage, e: any): ChatMessage {
+    if (!fromPartner(e)) return m
+    const id = String(e.source_broadcaster_user_id)
+    return asPartner(m, e, this.shared.channel(id, e.source_broadcaster_user_name), this.shared.badges(id, this.badges))
+  }
+
   private onEvent(type: string, id: string, e: any): void {
     // the streamer used one of their own rewards or Power-ups (from the Rewards & Power-ups window)
     if (e?.user_id && e.user_id === this.userId && (SELF_REDEEMS.has(type) || (type === 'channel.bits.use' && e.type === 'power_up'))) this.ctx.selfRedeem?.()
@@ -550,7 +570,7 @@ export class TwitchConnector implements Connector {
           void core.writeFile(PINATA_EMOTES_FILE, JSON.stringify(this.learned)).catch(() => {})
           void this.loadPinataRewards()
         }
-        const m = chatMessage(e, this.badges, this.third, this.cheers)
+        const m = this.withChannel(chatMessage(e, this.badges, this.emotesIn(e), this.cheers), e)
         // its suspicious-user warning may have arrived first
         if (m.effect === 'message-effect') m.effectId = this.pairEffect(e.chatter_user_id, e.message.text, { messageId: m.id })
         const waiting = this.suspicious.get(m.id)
@@ -590,11 +610,16 @@ export class TwitchConnector implements Connector {
       case 'channel.suspicious_user.message':
         return this.onSuspicious(e)
       case 'channel.chat.notification': {
-        const n = notification(e, this.badges, this.third)
-        if (n.message) this.ctx.message(n.message)
+        const n = notification(e, this.badges, this.emotesIn(e))
+        if (n.message) this.ctx.message(this.withChannel(n.message, e))
         if (n.event) this.ctx.event(n.event)
         return
       }
+      case 'channel.shared_chat.begin':
+      case 'channel.shared_chat.update':
+        return void this.shared.update(e, type.endsWith('begin'))
+      case 'channel.shared_chat.end':
+        return this.shared.end(e.session_id)
       case 'channel.chat.message_delete':
         return this.ctx.deleted(e.message_id)
       case 'channel.hype_train.begin':

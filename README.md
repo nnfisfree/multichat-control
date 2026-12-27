@@ -144,8 +144,8 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td valign="top">
 
 ### 🎨 Look and feel
-- **20 skins**, dark and light, A to Z with a big live preview: Tokyo Moonlight (the default, with a moon and drifting clouds), Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Frosty Christmas Night, Gruvbox Material, Kanagawa, OLED Black, POS Club, Rosé Pine, Solarized Dark, Sweet, Tokyo Night, Catppuccin Latte, Everforest Light, Frosty Christmas, Nord Light, Rosé Pine Dawn, Tokyo Night Day
-- **Animated skins**: **Frosty Christmas** and **Frosty Christmas Night** (falling snowflakes, twinkling lights, a Santa hat on the icon, frosted corners and Santa's sleigh now and then) and **Tokyo Moonlight** (Tokyo Night Day's colours on a black-to-Twitch-purple sky, with a glowing moon, drifting clouds and twinkling stars). One switch keeps them still
+- **18 skins**, dark and light, A to Z with a big live preview: Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Gruvbox Material, Kanagawa, MCC Black (the default, with northern lights), OLED Black, Rosé Pine, Sweet, Tokyo Moonlight, Tokyo Night, Catppuccin Latte, Everforest Light, MCC Light, Nord Light, Rosé Pine Dawn, Tokyo Night Day
+- **Animated skins**: **MCC Black** and **MCC Light** (MultichatControl's own skins: slow northern lights, and the logo that peeks out from the bottom, looks around and jumps up smiling at a sub or gift) and **Tokyo Moonlight** (Tokyo Night Day's colours on a black-to-Twitch-purple sky, with a glowing moon, drifting clouds and twinkling stars). One switch keeps them still
 - **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour
 - **The open tab** is filled with your skin's own colour
 - **A thin line** under the tabs in your platforms' colours, that turns red if one drops

@@ -1,5 +1,5 @@
 import type {
-  ActionDef, ActionResult, ChannelStats, ChatMessage, ConnectionState, Emote, HypeTrain, CommandOutcome, ModerationRequest, PinnedMessage, Platform, RaidInfo, StreamEvent, UserEntry, UserProfile, UsersInfo
+  ActionDef, ActionResult, ChannelStats, ChatMessage, ConnectionState, Emote, HypeTrain, CommandOutcome, ModerationRequest, PinnedMessage, Platform, RaidInfo, SevenTvLook, SharedChat, StreamEvent, UserEntry, UserProfile, UsersInfo
 } from '../../shared/types'
 
 /** What a connector gets from the hub. */
@@ -15,11 +15,15 @@ export interface ConnectorContext {
   purged(userId?: string): void
   pronoun(login: string, label: string): void
   hype(train: HypeTrain | null): void
+  /** Demo only: a chatter's 7TV paint and badge. Real chatters are looked up by the hub. */
+  cosmetic?(userId: string, look: SevenTvLook): void
   /** Quick actions changed, e.g. a reward got turned on or off. */
   actionsChanged(): void
   pinned?(p: PinnedMessage | null): void
   /** Our raid started, went out, or got cancelled. */
   raid?(r: RaidInfo | null): void
+  /** A Twitch Shared Chat started, changed, or ended (null). */
+  sharedChat?(s: SharedChat | null): void
   /** The streamer triggered one of their own rewards or Power-ups (closes the Rewards window). */
   selfRedeem?(): void
   status(s: Omit<ConnectionState, 'platform'>): void

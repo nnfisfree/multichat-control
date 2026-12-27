@@ -4,7 +4,7 @@ import { eventToMessage } from '../shared/events'
 import { plainText, serializeFor } from '../shared/parts'
 import { spamReasons } from '../shared/spam'
 import type {
-  ActionResult, AlertSource, ChannelStats, ChatMessage, CommandOutcome, PinnedMessage, PlatformUsers, RaidInfo, UserCard, UserEntry, UserGroups, UserProfile, UsersInfo, ConnectionState, Emote, HubBatch, HypeTrain, IntegrationState, ModerationRequest, Platform, SendResult, SevenTvLook, StreamEvent
+  ActionResult, AlertSource, ChannelStats, ChatMessage, CommandOutcome, PinnedMessage, PlatformUsers, RaidInfo, SharedChat, UserCard, UserEntry, UserGroups, UserProfile, UsersInfo, ConnectionState, Emote, HubBatch, HypeTrain, IntegrationState, ModerationRequest, Platform, SendResult, SevenTvLook, StreamEvent
 } from '../shared/types'
 import { PLATFORMS } from '../shared/types'
 import { isReloginNotice, reloginDone } from '../shared/relogin'
@@ -92,11 +92,7 @@ export class Hub {
   private events: StreamEvent[] = []
   private pronouns: Record<string, string> = {}
   private cosmetics: Record<string, SevenTvLook> = {}
-  private seventv = new SevenTvCosmetics((key, look) => {
-    this.cosmetics[key] = look
-    this.pending.cosmetics = { ...this.pending.cosmetics, [key]: look }
-    this.schedule()
-  })
+  private seventv = new SevenTvCosmetics((key, look) => this.setCosmetic(key, look))
   private hype: HypeTrain | null = null
   // Twitch Piñatas arrive as a kind of Hype Train; this turns them into the Piñata banner's state
   private pinata = new PinataTracker((p) => {
@@ -105,6 +101,7 @@ export class Hub {
   })
   private pinned: PinnedMessage | null = null
   private raid: RaidInfo | null = null
+  private sharedChat: SharedChat | null = null
   private pending: HubBatch = emptyBatch()
   private timer: ReturnType<typeof setTimeout> | null = null
   private sendBatch: ((batch: HubBatch) => void) | null = null
@@ -116,6 +113,13 @@ export class Hub {
   private persistRemoved: ((ids: string[]) => void) | null = null
   private persist: ((events: StreamEvent[]) => void) | null = null
   private persistTimer: ReturnType<typeof setTimeout> | null = null
+
+  private setCosmetic(key: string, look: SevenTvLook): void {
+    if (this.cosmetics[key] === look) return
+    this.cosmetics[key] = look
+    this.pending.cosmetics = { ...this.pending.cosmetics, [key]: look }
+    this.schedule()
+  }
 
   register(connector: Connector): void {
     this.connectors.set(connector.platform, connector)
@@ -450,6 +454,7 @@ export class Hub {
         this.pending.purged.push({ platform, userId })
         this.schedule()
       },
+      cosmetic: (userId, look) => this.setCosmetic(`${platform}:${userId}`, look),
       hype: (train) => {
         if (this.pinata.train(train)) return
         this.hype = train
@@ -464,6 +469,11 @@ export class Hub {
       raid: (r) => {
         this.raid = r
         this.pending.raid = r
+        this.schedule()
+      },
+      sharedChat: (s) => {
+        this.sharedChat = s
+        this.pending.sharedChat = s
         this.schedule()
       },
       selfRedeem: () => {
@@ -516,7 +526,8 @@ export class Hub {
       pinata: this.pinata.state,
       integrations: [...this.integrations.values()],
       pinned: this.pinned,
-      raid: this.raid
+      raid: this.raid,
+      sharedChat: this.sharedChat
     }
   }
 

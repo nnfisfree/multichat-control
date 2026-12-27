@@ -3,7 +3,7 @@ import { plainText } from '../../shared/parts'
 import { PLATFORM_LABEL, type ActionResult, type ChatMessage, type ModerationRequest, type Platform, type UserCard, type UserEntry } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
 import { Pieces } from './ChatRow'
-import { readable, useLightSkin } from '../lib/nameColor'
+import { paintShadow, readable, useBackdrop } from '../lib/nameColor'
 import { useStore } from '../lib/store'
 
 const DAY = 86400000
@@ -38,7 +38,7 @@ const PAGE = 25
 
 /** Viewer card: who they are, plus everything they've said in this channel. */
 export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult }: Props): JSX.Element {
-  const light = useLightSkin()
+  const backdrop = useBackdrop()
   // 7TV name paint, same as in chat
   const paint = useStore((s) => (s.settings?.emoteProviders?.seventv ? s.cosmetics[`${platform}:${user.id}`]?.paint : undefined))
   const box = useRef<HTMLElement>(null)
@@ -112,7 +112,7 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
       <header className="uc-head">
         {card?.avatar ? <img className="uc-avatar" src={card.avatar} alt="" /> : <span className="uc-avatar uc-initial">{user.name.slice(0, 1).toUpperCase()}</span>}
         <div className="uc-who">
-          <h2 className={paint ? 'painted' : undefined} title={paint ? `7TV paint: ${paint.name}` : undefined} style={{ color: readable(card?.color ?? user.color ?? '', light) || undefined, ...(paint && { backgroundImage: paint.image, backgroundSize: paint.size, filter: paint.shadow }) }}>{card?.name ?? user.name}</h2>
+          <h2 className={paint ? 'painted' : undefined} title={paint ? `7TV paint: ${paint.name}` : undefined} style={{ color: readable(card?.color ?? user.color ?? '', backdrop) || undefined, ...(paint && { backgroundImage: paint.image, backgroundSize: paint.size, filter: paintShadow(paint, backdrop) }) }}>{card?.name ?? user.name}</h2>
           <span className="uc-platform"><PlatformIcon platform={platform} size={14} /> {PLATFORM_LABEL[platform]}{card?.login && card.login.toLowerCase() !== (card.name ?? '').toLowerCase() ? ` · ${card.login}` : ''}</span>
           {(badges.length > 0 || roles.length > 0) && (
             <div className="uc-roles">

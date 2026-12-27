@@ -1,6 +1,6 @@
-import type { ChatMessage, NameRole, PlatformPrefs } from '../../shared/types'
+import type { ChatMessage, NameRole, Platform, PlatformPrefs, SevenTvLook } from '../../shared/types'
 import { useStore } from './store'
-import { skinById } from '../styles/skins'
+import { backdropOf, skinById, type Backdrop } from '../styles/skins'
 
 export const NAME_ROLES: { role: NameRole; label: string; youtube?: string }[] = [
   { role: 'broadcaster', label: 'Broadcaster' },
@@ -8,6 +8,9 @@ export const NAME_ROLES: { role: NameRole; label: string; youtube?: string }[] =
   { role: 'vip', label: 'VIPs' },
   { role: 'member', label: 'Subscribers', youtube: 'Members' }
 ]
+
+/** Same as --twitch, --youtube... in theme.css, as values so they can be made readable. */
+const BRAND: Record<Platform, string> = { twitch: '#a970ff', youtube: '#ff4d4d', kick: '#53fc18', tiktok: '#25f4ee' }
 
 /** Highest role first, so a mod who is also a sub gets the mod colour. */
 function roleOf(a: ChatMessage['author']): NameRole | undefined {
@@ -19,16 +22,16 @@ function roleOf(a: ChatMessage['author']): NameRole | undefined {
 }
 
 /** Same person, same colour, every time. Hue only, so it stays readable on every skin. */
-function hashHue(key: string): number {
+export function hashHue(key: string): number {
   let h = 2166136261
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
   return (h >>> 0) % 360
 }
 
 /** The colour a name is drawn in, after the platform's username colour options. */
-export function nameColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformPrefs | undefined, light = false): string | undefined {
+export function nameColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformPrefs | undefined, back: Backdrop): string | undefined {
   const c = pickColor(m, prefs)
-  return c && readable(c, light)
+  return c && readable(c, back)
 }
 
 function pickColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformPrefs | undefined): string | undefined {
@@ -36,7 +39,7 @@ function pickColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformP
   const byRole = role && prefs?.roleColors?.[role]
   if (byRole) return byRole
   switch (prefs?.nameColor) {
-    case 'platform': return `var(--${m.platform})`
+    case 'platform': return BRAND[m.platform]
     case 'random': return `hsl(${hashHue(m.author.id || m.author.name)} 75% 66%)`
     case 'custom': return prefs.customColor || m.author.color
     default: return m.author.color
@@ -45,44 +48,45 @@ function pickColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformP
 
 // Readability: keep the hue, move the lightness until the name stands out from the skin.
 
-type HSL = [number, number, number] // h 0-360, s 0-1, l 0-1
+export type HSL = [number, number, number] // h 0-360, s 0-1, l 0-1
 
-/** A typical window colour for each tone; skins in a tone are close enough to share it. */
-const DARK_BG = 0.018 // relative luminance of about #20202e
-const LIGHT_BG = 0.86 // about #eceff4
-const MIN_CONTRAST = 4.5 // WCAG AA for text
+// WCAG AA for text on the usual background, and for large text over a moon, cloud or aurora
+const MIN_USUAL = 4.5
+const MIN_WORST = 3
+const isLight = (back: Backdrop): boolean => back[0] > 0.4
+const reads = (l: number, back: Backdrop): boolean => contrast(l, back[0]) >= MIN_USUAL && contrast(l, back[1]) >= MIN_WORST
 
 const cache = new Map<string, string>()
 
 /** Lightens names that are too dark for a dark skin and darkens names too pale for a light one. */
-export function readable(color: string, light: boolean): string {
-  const key = (light ? 'L' : 'D') + color
+export function readable(color: string, back: Backdrop): string {
+  const key = back.join() + color
   let out = cache.get(key)
   if (out === undefined) {
     const hsl = parse(color.trim().toLowerCase())
-    out = hsl ? fix(hsl, light) ?? color : color // var(--x) and named colours stay as they are
+    out = hsl ? fix(hsl, back) ?? color : color // var(--x) and named colours stay as they are
     if (cache.size > 2000) cache.clear()
     cache.set(key, out)
   }
   return out
 }
 
-function fix([h, s, l]: HSL, light: boolean): string | undefined {
-  const bg = light ? LIGHT_BG : DARK_BG
-  if (contrast(lum(h, s, l), bg) >= MIN_CONTRAST) return undefined
-  // smallest move that reaches the contrast, so the name stays as close to its own colour as possible
-  const step = light ? -0.01 : 0.01
-  for (let x = l; x >= 0 && x <= 1; x += step) {
-    if (contrast(lum(h, s, x), bg) >= MIN_CONTRAST) return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(x * 100)}%)`
-  }
-  return light ? `hsl(${Math.round(h)} ${Math.round(s * 100)}% 25%)` : `hsl(${Math.round(h)} ${Math.round(s * 100)}% 75%)`
+function fix([h, s, l]: HSL, back: Backdrop): string | undefined {
+  const light = isLight(back)
+  const good = (y: number): boolean => reads(y, back) && (light ? y < back[1] : y > back[1])
+  if (good(lum(h, s, l))) return undefined
+  // Smallest move that reaches the contrast, in whole numbers so the colour checked is the colour shown.
+  const hue = Math.round(h), sat = Math.round(s * 100), step = light ? -1 : 1
+  let x = Math.round(l * 100)
+  while (x !== (light ? 0 : 100) && !good(lum(hue, sat / 100, x / 100))) x += step
+  return `hsl(${hue} ${sat}% ${x}%)`
 }
 
-function contrast(a: number, b: number): number {
+export function contrast(a: number, b: number): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-function lum(h: number, s: number, l: number): number {
+export function lum(h: number, s: number, l: number): number {
   const [r, g, b] = hslToRgb(h, s, l).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
@@ -94,7 +98,7 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   return [f(0), f(8), f(4)]
 }
 
-function rgbToHsl(r: number, g: number, b: number): HSL {
+export function rgbToHsl(r: number, g: number, b: number): HSL {
   const max = Math.max(r, g, b), min = Math.min(r, g, b)
   const l = (max + min) / 2
   const d = max - min
@@ -119,5 +123,18 @@ function parse(c: string): HSL | undefined {
   return undefined
 }
 
-/** True while a light skin is on; re-renders the caller when the skin changes. */
-export const useLightSkin = (): boolean => useStore((s) => !!skinById(s.settings?.theme).light)
+/** A 7TV paint's shadows, plus a thin outline if parts of it would vanish into the skin. */
+export function paintShadow(paint: NonNullable<SevenTvLook['paint']>, back: Backdrop): string | undefined {
+  const hexes = paint.image?.match(/#[0-9a-f]{6}/gi) ?? []
+  // a picture's colours aren't known, so it always gets the outline
+  const lost = /url\(/.test(paint.image ?? '') || hexes.some((x) => {
+    const c = parse(x.toLowerCase())
+    return !!c && contrast(lum(...c), back[0]) < 2
+  })
+  if (!lost) return paint.shadow
+  const edge = isLight(back) ? 'rgba(24, 16, 56, 0.9)' : 'rgba(255, 255, 255, 0.6)'
+  return `drop-shadow(0 0 0.5px ${edge}) drop-shadow(0 0 0.5px ${edge})${paint.shadow ? ` ${paint.shadow}` : ''}`
+}
+
+/** What names sit on in the current skin; re-renders the caller when the skin changes. */
+export const useBackdrop = (): Backdrop => useStore((s) => backdropOf(skinById(s.settings?.theme)))
