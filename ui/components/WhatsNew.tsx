@@ -16,20 +16,21 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.events />,
-    title: 'One row per gift bomb',
-    text: 'Gifted subs and memberships are one event now. Open it to see who got each gift, on every platform.'
+    icon: <Icon.users />,
+    title: 'Twitch Shared Chat',
+    text: 'Streaming together? A bar on top of chat shows everyone, and messages from the other channels say where they came from.',
+    show: { cat: 'chat', target: 'platform-settings' }
   },
   {
     icon: <Icon.palette />,
-    title: 'Rosé Pine Dawn',
-    text: 'A new light skin: Rosé Pine’s soft cream look, with iris and pine colours.',
+    title: 'MCC Black and MCC Light',
+    text: 'Our own skins, with northern lights and a logo that peeks out and cheers for your subs. Four older skins are gone.',
     show: { cat: 'appearance', target: 'skins-settings' }
   },
   {
     icon: <Icon.check />,
-    title: 'No more double events',
-    text: 'Twitch follows and stream start and stop showed up twice. They show once now, older doubles included.',
+    title: 'Names you can always read',
+    text: 'Black, white and very dark or pale names now fit the background of your skin, 7TV paints too.',
     fixed: true
   }
 ]

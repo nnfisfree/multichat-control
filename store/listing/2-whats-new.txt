@@ -1,5 +1,5 @@
-One row per gift bomb: gifted subs and memberships are one event in Events now. Open it to see who got each gift, on Twitch, YouTube and Kick, and from StreamElements and Streamlabs too.
+Twitch Shared Chat: when you stream together with other channels, a bar on top of chat shows everyone you're live with. Messages from the other channels show where they came from, in that streamer's colours.
 
-New light skin, Rosé Pine Dawn: Rosé Pine's soft cream look, with iris and pine colours. Find it in Settings, Appearance, Skins.
+Two new skins, MCC Black and MCC Light: slow northern lights behind the chat, and a logo that peeks out and cheers for your subs and gifts. New installs start with MCC Black; you keep the skin you have. POS Club, Solarized Dark and the two Christmas skins are gone.
 
-Fixed: Twitch follows and stream start and stop no longer show up twice in Events, older doubles included.
+Fixed: black, white and very dark or pale names are now easy to read on every skin, and the skin buttons no longer jump around in a narrow Settings window.

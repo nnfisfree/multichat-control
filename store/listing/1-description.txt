@@ -4,6 +4,7 @@ MultichatControl puts your Twitch, YouTube and Kick chat in one window, with Tik
 
 UNIFIED CHAT
 • All, Twitch, YouTube, Kick and TikTok tabs, and you choose exactly where each message goes
+• Twitch Shared Chat: see who you're streaming with, and which channel each message came from
 • Tag anyone with @: the message goes only to that person's platform, so they see it highlighted
 • Click any name for a user card: account age, follow and sub, badges and everything they said in your channel
 • Search this stream and your last 5 with Ctrl+F

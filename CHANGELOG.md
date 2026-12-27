@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.0
+
+**New**
+
+- **Twitch Shared Chat.** When you stream together with other Twitch channels, a bar at the top of chat shows everyone you're live with, with their pictures, like on Twitch. It changes when someone joins or leaves. Messages from the other channels show up in your chat with the picture of the channel they came from and a "from" tag in that streamer's colours. Your own viewers' messages look the same as always. To see only your own chat, turn off **Show Partners' Messages** in Settings > Chat > Platforms > Twitch.
+- **MCC Black and MCC Light.** MultichatControl's own skins, with slow northern lights behind the chat. The logo peeks out from the bottom, looks around, and jumps up smiling when you get a sub or a gift. New installs start with MCC Black. If you already use the app, you keep your skin. Animate Skin in Settings > Appearance keeps them still.
+- **Your skin glows.** In Settings > Appearance > Skins, the skin you're using has a glowing ring in its own colours and a green checkmark.
+
+**Changed**
+
+- **Four skins are gone.** POS Club, Solarized Dark, Frosty Christmas and Frosty Christmas Night made room for the new ones. If you used one of them, you now have MCC Black, or MCC Light if you had the light Christmas skin.
+
+**Fixed**
+
+- **Names are easy to read on every skin.** Black, white and very dark or pale names are now matched to the real background of your skin, also in the @ list. 7TV name paints get a thin outline where they would blend into the background.
+- **Skins no longer jump around.** In a narrow Settings window, the skin buttons moved up and down when you pointed at their edge.
+
 ## 0.8.7
 
 **New**

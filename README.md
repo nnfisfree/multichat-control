@@ -38,7 +38,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="MultichatControl in the default Tokyo Moonlight skin, with a moon and drifting clouds: Twitch, YouTube, Kick and TikTok chat merged in one window, with a Kick redemption, a YouTube Super Chat and a TikTok gift as cards between the messages, a spam warning with Delete and Ban, and under the message box one bar with the stream status (OBS live timer and the connected platforms) on the left and the braille clock on the right" />
+<img src="docs/media/chat.webp" width="800" alt="Every chat, one window: MultichatControl in the default MCC Black skin, with northern lights and the hooded logo cheering behind the chat. Twitch, YouTube, Kick and TikTok messages in one list with a Twitch clip preview, a Streamlabs tip, a YouTube Super Chat and a TikTok gift between them, and the message box and stream status below" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -47,14 +47,14 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.8.7
-> **🎁 One row per gift bomb.** Gifted subs and memberships are one event in Events now. Open it to see who got each gift, on Twitch, YouTube and Kick, and from StreamElements and Streamlabs too.
+> ### 🎉 New in 0.9.0
+> **🤝 Twitch Shared Chat.** Streaming together? A bar on top of chat shows everyone you're live with, and messages from the other channels say where they came from, in that streamer's colours.
 >
-> **🌸 Rosé Pine Dawn.** A new light skin: Rosé Pine's soft cream look, with iris and pine colours.
+> **🌌 MCC Black and MCC Light.** MultichatControl's own skins: slow northern lights, and a logo that peeks out and cheers for your subs. New installs start with MCC Black, and you keep the skin you have.
 >
-> **✅ No more double events.** Twitch follows and stream start and stop showed up twice. They show once now, older doubles included.
+> **👀 Names you can always read.** Black, white and very dark or pale names now fit the background of your skin, 7TV name paints too.
 >
-> <img src="docs/media/gift-bomb-dawn.webp" width="800" alt="MultichatControl in the new light Rosé Pine Dawn skin, cream with violet and teal, with Events open: a Twitch gift bomb of 50 subs is one row, opened to show its time, platform and type on the left and the recipients of each gift on the right, between a Kick gift bomb, a YouTube membership, a Kick follow and a YouTube Super Chat" />
+> <img src="docs/media/shared-chat.webp" width="800" alt="Streaming together? A Twitch Shared Chat in MultichatControl: a purple bar on top of chat with the pictures of the channels, and messages from partner channels tagged from MossyOwl and from RetroKai, each in that streamer's colours, between normal Twitch, YouTube, Kick and TikTok messages" />
 
 ## 🚀 Features
 
@@ -65,6 +65,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 ### 💬 Unified chat
 - **All, Twitch, YouTube, Kick and TikTok** tabs, each shown only while that platform is connected
 - On All, choose exactly where a message goes
+- **Twitch Shared Chat**: a bar on top of chat with everyone you're streaming with, and a tag on their viewers' messages with the channel they came from, in that streamer's colours. Or hide those messages and see only your own chat
 - **Tag anyone with @**: type @ to pick from everyone in your Twitch, YouTube and Kick chats, each with their platform icon, and the message goes only to that person's platform so they see it highlighted
 - **Chat from your last 5 streams**, so you can read what you missed
 - **Messages that tag you stand out** in the colour of their platform: purple Twitch, red YouTube, green Kick, cyan TikTok
@@ -146,7 +147,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 ### 🎨 Look and feel
 - **18 skins**, dark and light, A to Z with a big live preview: Carbonfox, Catppuccin Mocha, Dracula, Everforest Dark, Gruvbox Material, Kanagawa, MCC Black (the default, with northern lights), OLED Black, Rosé Pine, Sweet, Tokyo Moonlight, Tokyo Night, Catppuccin Latte, Everforest Light, MCC Light, Nord Light, Rosé Pine Dawn, Tokyo Night Day
 - **Animated skins**: **MCC Black** and **MCC Light** (MultichatControl's own skins: slow northern lights, and the logo that peeks out from the bottom, looks around and jumps up smiling at a sub or gift) and **Tokyo Moonlight** (Tokyo Night Day's colours on a black-to-Twitch-purple sky, with a glowing moon, drifting clouds and twinkling stars). One switch keeps them still
-- **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour
+- **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour, and 7TV name paints get a thin outline where they need it
 - **The open tab** is filled with your skin's own colour
 - **A thin line** under the tabs in your platforms' colours, that turns red if one drops
 - **Square or rounded corners**: square by default, or slide **Rounded Corners** to round the window and everything in it, as much as you like
@@ -175,24 +176,24 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 <table>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/pinata.webp" width="800" alt="A Twitch Piñata swinging at the top of chat while subs, Bits and gift bombs hit it, cracking from teal to yellow to orange, then bursting and showing who landed the final swing, how many swung together and the emote that fell out" /><br /><b>Twitch Piñatas swing right on top of chat, just like on Twitch</b></td>
+<td align="center" colspan="2"><img src="docs/media/pinata.webp" width="800" alt="A Twitch Piñata swinging at the top of chat, its banner going from teal to yellow to orange as it gets hit, then bursting and showing who landed the final swing" /><br /><b>Twitch Piñatas swing right on top of chat, just like on Twitch</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="Purple gift boxes tumbling down over chat for 50 gifted subs, then a shower of banknotes for a tip, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
+<td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="It rains over chat: confetti for a follow, then Bits, then banknotes for a tip and purple gift boxes for a gift bomb, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: 50 gifted Twitch subs, seven Kick followers folded into one, two TikTok subs and a Twitch resub with its message" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: Kick gift subs, a TikTok gift and YouTube gift memberships" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Pointing at a Twitch message shows Reply, Copy and a more-actions button; its menu offers Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message, between a YouTube Super Chat, a Kick resub and two clip previews" /><br /><b>Reply, copy and quick actions on every message</b></td>
-<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list in the default Tokyo Moonlight skin, with filters for each platform, type and order: a Kick follow, then a Twitch gift bomb of 50 subs opened as one row, its time, platform and type on the left and every recipient on the right, then a TikTok gift and a Kick resub" /><br /><b>Every platform's events in one list</b></td>
+<td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Quick actions on a Twitch message: Reply, Copy and a more-actions button, with a menu for Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message" /><br /><b>Reply, copy and quick actions on every message</b></td>
+<td align="center" width="50%"><img src="docs/media/events.webp" alt="The Events list with filters for each platform, type and order: a Twitch gift bomb of 50 subs opened as one row, with its time, platform and type, and everyone who got a gift" /><br /><b>Every platform's events in one list</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod for a blocked term with Allow and Deny and Twitch's own notice under it, a suspicious user flagged as a likely ban evader with Delete and Ban, and a spam bot offering followers with Delete and Ban, between chat, YouTube gift memberships, a TikTok sub, a Kick redemption and 50 gifted Twitch subs" /><br /><b>Held messages, suspicious users and spam bots</b></td>
-<td align="center"><img src="docs/media/stats.webp" alt="Pointing at the status pill under the message box opens a card: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio 33.0.3 live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
+<td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod with Allow and Deny, a suspicious user flagged as a likely ban evader and a spam bot offering followers, both with Delete and Ban, in the middle of normal chat" /><br /><b>Held messages, suspicious users and spam bots</b></td>
+<td align="center"><img src="docs/media/stats.webp" alt="The status card above the message box: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings open as a card over the dimmed chat, in the default Tokyo Moonlight skin: a search box and Back to chat at the top, tabs for Connections, Appearance, Chat, Events and Alerts, App and About, and the Appearance page with the current skin, twenty skin chips split into Dark and Light, Rosé Pine Dawn among them, and the Animate Skin switch" /><br /><b>Settings with tabs and search, nineteen skins one click each</b></td>
+<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings on the Appearance page: a big preview of MCC Black, and all 18 skins split into Dark and Light, with a glowing ring and a green checkmark on the one in use" /><br /><b>18 skins, one click each</b></td>
 </tr>
 </table>
 
