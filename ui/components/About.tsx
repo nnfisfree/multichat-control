@@ -195,7 +195,7 @@ const TIMELINE: [version: string, date: string, what: string][] = [
   ['0.8.5', 'Dec 17', 'Streamer.bot actions'],
   ['0.8.6', 'Dec 20', 'Always on Top'],
   ['0.8.7', 'Dec 21', 'Gift bombs in one row'],
-  ['0.9', 'Jan', 'Twitch Shared Chat']
+  ['0.9', 'Dec 27', 'Twitch Shared Chat']
 ]
 // Update every release: shown on the timeline and in Free & Open.
 const RELEASES = 40
