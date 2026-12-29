@@ -47,10 +47,9 @@ export const core = {
   /** Version of the running Streamlabs Desktop or Meld Studio, read from its .exe. */
   streamAppVersion: (app: 'streamlabs' | 'meld') => invoke<string | null>('stream_app_version', { app }),
   sbAuth: (salt: string, challenge: string) => invoke<string>('sb_auth', { salt, challenge }),
-  spAuth: (salt: string, challenge: string) => invoke<string>('sp_auth', { salt, challenge }),
 
   secretState: () => invoke<SecretState>('secret_state'),
-  saveSecret: (key: 'youtubeSecret' | 'kickSecret' | 'obsPassword' | 'sbPassword' | 'spPassword' | 'slToken', value: string | null) => invoke<SecretState>('secret_save', { key, value }),
+  saveSecret: (key: 'youtubeSecret' | 'kickSecret' | 'obsPassword' | 'sbPassword' | 'slToken', value: string | null) => invoke<SecretState>('secret_save', { key, value }),
 
   readFile: (name: string) => invoke<string | null>('file_read', { name }),
   writeFile: (name: string, text: string) => invoke<void>('file_write', { name, text }),
@@ -68,6 +67,8 @@ export const core = {
   tiktokKey: (key: string | null) => invoke<number | null>('tiktok_key', { key }),
   tiktokConnect: (roomId: string) => invoke<number>('tiktok_connect', { roomId }),
   tiktokDisconnect: (id: number) => invoke<void>('tiktok_disconnect', { id }),
+  /** Windows and WebView2 versions and the end of app.log. */
+  diagnosticsInfo: () => invoke<{ windows: string; webview2: string; log: string }>('diagnostics_info'),
   openUrl: (url: string) => invoke<void>('plugin:opener|open_url', { url }),
   log: (scope: string, text: string) => invoke<void>('log_line', { scope, text }).catch(() => {})
 }

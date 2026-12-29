@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 fn allowed(name: &str) -> bool {
     static PATTERN: OnceLock<Regex> = OnceLock::new();
     let re = PATTERN.get_or_init(|| {
-        Regex::new(r"^(settings\.json|events\.json|events-removed\.json|bmc-state\.json|fourthwall-state\.json|chat-history/stream-\d+\.jsonl|logs/streamer\.bot-actions-history/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(_live)?\.log|emote-cache/[A-Za-z0-9_-]{1,80}\.json)$").unwrap()
+        Regex::new(r"^(settings\.json|events\.json|events-removed\.json|viewers\.json|bmc-state\.json|fourthwall-state\.json|chat-history/stream-\d+\.jsonl|logs/streamer\.bot-actions-history/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(_live)?\.log|emote-cache/[A-Za-z0-9_-]{1,80}\.json)$").unwrap()
     });
     re.is_match(name)
 }

@@ -26,6 +26,9 @@ export interface ConnectorContext {
   sharedChat?(s: SharedChat | null): void
   /** The streamer triggered one of their own rewards or Power-ups (closes the Rewards window). */
   selfRedeem?(): void
+  /** Twitch: whose channel we're in, and a gifter's channel total from a gift notice (0 = hidden). */
+  channelIs?(id: string): void
+  giftTotal?(user: { id: string; name: string }, total: number, count: number): void
   status(s: Omit<ConnectionState, 'platform'>): void
 }
 

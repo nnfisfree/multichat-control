@@ -601,12 +601,6 @@ pub fn sb_auth(salt: String, challenge: String) -> String {
     challenge_answer("streamerbot.password", &salt, &challenge)
 }
 
-/// Speaker.bot is by the same developer and its WebSocket server follows Streamer.bot's protocol.
-#[tauri::command]
-pub fn sp_auth(salt: String, challenge: String) -> String {
-    challenge_answer("speakerbot.password", &salt, &challenge)
-}
-
 /// Streamlabs Desktop has no challenge: its Remote Control API wants the token itself. Rust builds
 /// the whole auth request, so the webview only ever passes it straight to the socket.
 #[tauri::command]

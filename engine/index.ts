@@ -2,14 +2,16 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import {
-  ALERT_SOURCES, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState, type SbRun, type SpeakerbotState, type EventType,
+  ALERT_SOURCES, DEFAULT_SETTINGS, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState, type SbRun, type SpeakerbotState, type EventType,
   type PanelBounds, type Platform, type Settings, type UpdateState, windowCorner
 } from '../shared/types'
 import { ChatLog } from './chat-log'
 import { core, onAuthChanged } from './core'
+import { report } from './diagnostics'
 import { DEMO_STREAMERBOT, DemoConnector, demoHistory, demoPreview, demoSbRun, startDemoObs, startDemoSbRuns } from './demo'
 import { loadEvents, loadRemoved, saveEvents, saveRemoved } from './event-log'
 import { Hub } from './hub'
+import { ViewerBook } from './viewers'
 import { BuyMeACoffee } from './integrations/buymeacoffee'
 import { Fourthwall } from './integrations/fourthwall'
 import { StreamElements } from './integrations/streamelements'
@@ -65,8 +67,14 @@ export async function startEngine(): Promise<void> {
 
   // Demo mode never touches the real history files.
   const chatLog = new ChatLog(() => store.settings.keepChatHistory)
+  const viewers = new ViewerBook(demo ? null : {
+    read: () => core.readFile('viewers.json'),
+    write: (text) => void core.writeFile('viewers.json', text).catch(() => {})
+  }, () => store.settings.keepChatHistory)
+  hub.remember(viewers)
   if (!demo) {
     const [events, removed] = await Promise.all([loadEvents(), loadRemoved()])
+    await viewers.load(events)
     hub.restoreEvents(events, saveEvents)
     hub.restoreRemoved(removed, saveRemoved)
     await chatLog.init()
@@ -127,8 +135,8 @@ export async function startEngine(): Promise<void> {
   // OBS (fake stats in demo mode)
   let obsState: ObsState = { status: 'off' } as ObsState
   const sendObs = (s: ObsState): void => {
-    // going live in the streaming app: YouTube can look for the new broadcast right away
-    if (s.stats?.stream.active && !obsState.stats?.stream.active) (connectors.get('youtube') as YouTubeConnector | undefined)?.streamingStarted?.()
+    // YouTube looks for the new broadcast right away when it goes live, and rarely while it's idle
+    ;(connectors.get('youtube') as YouTubeConnector | undefined)?.streamAppIs?.(s.status !== 'connected' || !s.stats ? 'none' : s.stats.stream.active ? 'live' : 'idle')
     if (!demo) sbLog.setLive(!!s.stats?.stream.active)
     obsState = s
     tell(obsListeners, s)
@@ -227,6 +235,7 @@ export async function startEngine(): Promise<void> {
       try { run() } catch (err) { log('app', `closing: ${name} failed: ${String(err)}`) }
     }
     step('chat history', () => chatLog.flush())
+    step('viewers', () => viewers.flush())
     for (const s of ALERT_SOURCES) step(s, () => alerts[s].stop())
     step('buymeacoffee', () => bmc.stop())
     step('fourthwall', () => fourthwall.stop())
@@ -312,7 +321,7 @@ export async function startEngine(): Promise<void> {
       if (patch.alwaysOnTop !== undefined) await applyOnTop()
       if (patch.emoteProviders) await hub.refreshEmotes()
       // turning history off wipes the saved log as well
-      if (patch.keepChatHistory === false && !demo) chatLog.clear()
+      if (patch.keepChatHistory === false && !demo) { chatLog.clear(); viewers.forgetBadges() }
       if (patch.sbKeepLogs === false && !demo) sbLog.clear()
       if (!demo && (before.obsEnabled !== next.obsEnabled || before.obsPort !== next.obsPort || before.streamApp !== next.streamApp || before.slPort !== next.slPort || before.meldPort !== next.meldPort)) obs.start()
       if (before.sbEnabled !== next.sbEnabled || before.sbPort !== next.sbPort) startSb()
@@ -331,6 +340,7 @@ export async function startEngine(): Promise<void> {
       load: async (id) => (demo ? demoHistory.load(id) : chatLog.load(String(id))),
       clear: async () => {
         hub.clearMessages()
+        viewers.forgetBadges()
         if (demo) demoHistory.clear()
         else chatLog.clear()
       }
@@ -381,6 +391,25 @@ export async function startEngine(): Promise<void> {
       }
     },
     openExternal: async (url) => { await core.openUrl(url) },
+    diagnostics: async () => {
+      const { statuses, integrations } = hub.snapshot()
+      return report({
+        ...(await core.diagnosticsInfo()),
+        version: info.version,
+        store: !!info.store,
+        demo,
+        upMinutes: Math.round(performance.now() / 60_000),
+        settings: store.settings,
+        defaults: DEFAULT_SETTINGS,
+        statuses,
+        integrations,
+        apps: [
+          { name: store.settings.streamApp, status: obsState.status, detail: obsState.detail, version: obsState.stats?.version },
+          { name: 'streamerbot', status: sbState.status, detail: sbState.detail, version: sbState.version },
+          { name: 'speakerbot', status: spState.status, detail: spState.detail, version: spState.version }
+        ]
+      })
+    },
     showPanel: (b: PanelBounds) => invoke('panel_show', { bounds: b, channel: twitch?.channelLogin() ?? null }),
     hidePanel: () => invoke('panel_hide'),
     obs: {
@@ -416,11 +445,6 @@ export async function startEngine(): Promise<void> {
       }
     },
     speakerbot: {
-      setPassword: async (password) => {
-        const state = await core.saveSecret('spPassword', typeof password === 'string' && password ? password : null)
-        startSp()
-        return state
-      },
       reconnect: async () => startSp(),
       speak: async (text, voice) => sp.speak(String(text ?? ''), typeof voice === 'string' ? voice : undefined),
       control: async (what) => sp.control(what)

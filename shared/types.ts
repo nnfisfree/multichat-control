@@ -100,7 +100,14 @@ export interface UserProfile {
   banned?: { until?: number } | null
   url?: string
   about?: string
+  /** Bits used in the channel, all time (Twitch). null = Twitch didn't answer. */
+  bits?: number | null
+  /** Subs they gifted in the channel, all time (Twitch). null = none seen yet. */
+  gifted?: GiftedSubs | null
 }
+
+/** `at` = their last gift the app saw. `atLeast` = only their gift badge is known, or (`unshared`) Twitch didn't send the total. */
+export interface GiftedSubs { count: number; at?: number; atLeast?: boolean; unshared?: boolean }
 
 /** Profile plus this person's history in the channel. */
 export interface UserCard extends UserProfile {
@@ -109,6 +116,8 @@ export interface UserCard extends UserProfile {
   name: string
   login?: string
   color?: string
+  /** Badges on their latest message, and others they wore here before. */
+  badges: { now: Badge[]; before: Badge[] }
   /** Newest first, current stream plus saved history. */
   messages: ChatMessage[]
   total: number
@@ -644,7 +653,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 /** Secrets are write-only from the UI, it only ever learns whether one is stored. */
-export interface SecretState { obsPassword: boolean; sbPassword: boolean; spPassword: boolean; slToken: boolean; tiktokKey: boolean }
+export interface SecretState { obsPassword: boolean; sbPassword: boolean; slToken: boolean; tiktokKey: boolean }
 
 /** Streaming apps we can read stats from. */
 export type StreamApp = 'obs' | 'streamlabs' | 'meld'
@@ -832,7 +841,6 @@ export interface NnfApi {
   }
   onSpeakerbot(cb: (state: SpeakerbotState) => void): () => void
   speakerbot: {
-    setPassword(password: string): Promise<SecretState>
     reconnect(): Promise<void>
     /** Reads `text` aloud with the voice from Settings, or `voice` if given. */
     speak(text: string, voice?: string): Promise<ActionResult>
@@ -878,6 +886,8 @@ export interface NnfApi {
     disconnect(): Promise<SecretState>
   }
   openExternal(url: string): Promise<void>
+  /** Text for a bug report: versions, connections, changed settings and recent log lines, without names or chat. */
+  diagnostics(): Promise<string>
   showPanel(bounds: PanelBounds): Promise<ActionResult>
   hidePanel(): Promise<void>
   window(action: 'minimize' | 'maximize' | 'close'): void

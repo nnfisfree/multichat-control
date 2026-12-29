@@ -403,7 +403,7 @@ These limits come from the platforms, not the app.
 <br />
 
 - Chat exists only during a live broadcast. The app waits and connects by itself.
-- Each Google project gets 10,000 quota units a day, shared by everyone using that build, and each message sent costs 20. If the day's units run out, the app says so and reconnects after they reset at midnight Pacific Time. Messages are limited to 200 characters.
+- YouTube gives the app about 1 million quota units a day, shared by everyone using it. An hour of live chat uses about 1,200, and each message sent costs 20. If the day's units run out, the app says so and reconnects after they reset at midnight Pacific Time. Messages are limited to 200 characters.
 - Custom member emoji have no documented API, so they show as text. The subscriber count is rounded by YouTube.
 
 </details>

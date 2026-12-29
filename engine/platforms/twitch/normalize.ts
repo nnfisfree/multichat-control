@@ -42,6 +42,9 @@ export function fragmentsToParts(fragments: any[] | undefined, text: string, thi
   })
 }
 
+/** Twitch calls its Bits badges "cheer 10000". */
+export const badgeTitle = (title: string): string => title.replace(/^cheer (\d+)$/i, (_, n) => `${Number(n).toLocaleString('en-US')} Bits`)
+
 function badgesOf(list: any[] | undefined, map: BadgeMap): Badge[] {
   return (list ?? []).map((b) => map.get(`${b.set_id}/${b.id}`) ?? { id: b.set_id, title: b.set_id })
 }
@@ -129,7 +132,7 @@ export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { me
       // A gift bomb sends the summary notice first, then one of these per recipient. They go inside the bomb's row.
       return { event: event(id, { type: 'gift', actor: who, text: `gifted a ${TIER[e.sub_gift?.sub_tier] ? `${TIER[e.sub_gift.sub_tier]} ` : ''}sub to`, subject: e.sub_gift?.recipient_user_name, giftTo: e.sub_gift?.recipient_user_name || undefined, details: { Recipient: e.sub_gift?.recipient_user_name ?? '', Tier: TIER[e.sub_gift?.sub_tier] ?? '', Months: String(e.sub_gift?.duration_months ?? 1) } }) }
     case 'community_sub_gift':
-      return { event: event(id, { type: 'gift', big: e.community_sub_gift?.total >= 5, actor: who, text: `gifted ${e.community_sub_gift?.total} subs to the community`, amount: `${TIER[e.community_sub_gift?.sub_tier] ?? ''} x${e.community_sub_gift?.total}`.trim(), details: { Tier: TIER[e.community_sub_gift?.sub_tier] ?? '', 'Total gifted': String(e.community_sub_gift?.cumulative_total ?? 'hidden') } }) }
+      return { event: event(id, { type: 'gift', big: e.community_sub_gift?.total >= 5, actor: who, text: `gifted ${e.community_sub_gift?.total} subs to the community`, amount: `${TIER[e.community_sub_gift?.sub_tier] ?? ''} x${e.community_sub_gift?.total}`.trim(), details: { Tier: TIER[e.community_sub_gift?.sub_tier] ?? '', 'Total gifted': String(e.community_sub_gift?.cumulative_total || 'hidden') } }) }
     case 'gift_paid_upgrade':
     case 'prime_paid_upgrade':
       return { event: event(id, { type: 'sub', actor: who, text: 'upgraded their sub' }) }

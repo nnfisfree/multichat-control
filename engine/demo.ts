@@ -396,6 +396,7 @@ export class DemoConnector implements Connector {
       sub: this.platform === 'youtube' ? undefined : user.name === 'CosmicKiwi' ? { tier: 'Tier 1', months: 5 } : null,
       member: this.platform === 'youtube' ? user.name === 'Marta G.' : undefined,
       banned: null,
+      ...(this.platform === 'twitch' ? { bits: user.name === 'CosmicKiwi' ? 15525 : 0, gifted: user.name === 'CosmicKiwi' ? { count: 64, at: Date.now() - 3 * day } : fresh ? null : { count: 25, atLeast: true } } : {}),
       roles: CHATTERS[this.platform].indexOf(user.name) === 0 ? ['Moderator'] : [],
       url: 'https://example.com/'
     }

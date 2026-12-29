@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX, type PointerEvent } from 'react'
 import { plainText } from '../../shared/parts'
 import { PLATFORM_LABEL, type ActionResult, type ChatMessage, type ModerationRequest, type Platform, type UserCard, type UserEntry } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
 import { Pieces } from './ChatRow'
 import { paintShadow, readable, useBackdrop } from '../lib/nameColor'
 import { useStore } from '../lib/store'
+import { twitchViewerCardUrl } from '../lib/userMarks'
+import { cardPlace, type Place } from '../lib/cardPlace'
 
 const DAY = 86400000
 const date = (ts: number): string => new Date(ts).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })
@@ -22,7 +24,7 @@ function age(ts: number): string {
 interface Props {
   platform: Platform
   user: UserEntry
-  /** Click position. The card opens next to it, kept inside the window. */
+  /** Click position. The card opens there, see cardPlace. */
   x: number
   y: number
   onClose(): void
@@ -30,11 +32,8 @@ interface Props {
   onResult(r: ActionResult): void
 }
 
-const WIDTH = 420
-const MIN_HEIGHT = 380
-const GAP = 12
-/** Messages per page in the card's history. */
-const PAGE = 25
+/** Messages drawn at a time; more follow as you scroll. */
+const PAGE = 40
 
 /** Viewer card: who they are, plus everything they've said in this channel. */
 export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult }: Props): JSX.Element {
@@ -42,29 +41,37 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
   // 7TV name paint, same as in chat
   const paint = useStore((s) => (s.settings?.emoteProviders?.seventv ? s.cosmetics[`${platform}:${user.id}`]?.paint : undefined))
   const box = useRef<HTMLElement>(null)
-  const [place, setPlace] = useState<{ left: number; top: number; maxHeight: number }>({ left: x + GAP, top: y, maxHeight: 600 })
-  // Next to the pointer, flipping left when there's no room. Near the bottom the card slides up instead of
-  // shrinking.
+  const [place, setPlace] = useState<Place | null>(null)
+  const moved = useRef(false)
+  const channel = useStore((st) => st.statuses.twitch?.channel)
   useLayoutEffect(() => {
+    moved.current = false
+    const hit = document.elementsFromPoint(x, y).find((el) => el.closest('.row'))?.closest('.row')?.getBoundingClientRect()
+    // a very tall message can't be kept clear of the card, just the spot that was clicked
+    const row = hit && hit.height <= 160 ? hit : { top: y - 14, bottom: y + 14 }
+    const bar = (): number => document.querySelector('.titlebar')?.getBoundingClientRect().bottom ?? 0
+    const win = (): { width: number; height: number; from: number } => ({ width: window.innerWidth, height: window.innerHeight, from: bar() })
+    setPlace(cardPlace({ x, y }, row, win()))
+    // the chat moves when the window changes size, so only stay near the spot and inside
     const fit = (): void => {
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      const width = Math.min(WIDTH, vw - 2 * GAP)
-      const left = x + GAP + width <= vw - GAP ? x + GAP : Math.max(GAP, x - GAP - width)
-      const maxHeight = vh - 2 * GAP
-      const height = Math.max(box.current?.offsetHeight ?? 0, Math.min(MIN_HEIGHT, maxHeight))
-      const top = Math.max(GAP, Math.min(y - 24, vh - GAP - height))
-      setPlace((p) => (p.left === left && p.top === top && p.maxHeight === maxHeight ? p : { left, top, maxHeight }))
+      if (moved.current) return setPlace((p) => p && keepIn(p.left, p.top ?? 0, box.current))
+      setPlace(cardPlace({ x: Math.min(x, window.innerWidth), y: Math.min(y, window.innerHeight) }, { top: Math.min(row.top, window.innerHeight - 28), bottom: Math.min(row.bottom, window.innerHeight) }, win()))
     }
-    fit()
-    const watch = new ResizeObserver(fit)
-    if (box.current) watch.observe(box.current)
     window.addEventListener('resize', fit)
-    return () => {
-      watch.disconnect()
-      window.removeEventListener('resize', fit)
-    }
+    return () => window.removeEventListener('resize', fit)
   }, [x, y])
+  const drag = (e: PointerEvent<HTMLElement>): void => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest('button') || !box.current) return
+    const head = e.currentTarget
+    const at = box.current.getBoundingClientRect()
+    const [dx, dy] = [e.clientX - at.left, e.clientY - at.top]
+    head.setPointerCapture(e.pointerId)
+    head.onpointermove = (m) => {
+      moved.current = true
+      setPlace(keepIn(m.clientX - dx, m.clientY - dy, box.current))
+    }
+    head.onpointerup = head.onpointercancel = () => { head.onpointermove = null }
+  }
   const [card, setCard] = useState<UserCard | null>(null)
   const [failed, setFailed] = useState('')
   const [q, setQ] = useState('')
@@ -98,32 +105,20 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
   const self = card?.roles?.includes('Broadcaster')
   const latestLive = card?.messages.find((m) => !m.history && !m.deleted)
   const fresh = card?.createdAt !== undefined && Date.now() - card.createdAt < 30 * DAY
-  // Badges from their newest message (VIP, mod, artist, sub, event badges...). Roles that already
-  // show as a badge aren't repeated as a chip.
-  const badges = useMemo(() => {
-    const m = card?.messages.find((x) => x.author.badges.length > 0)
-    const seen = new Set<string>()
-    return (m?.author.badges ?? []).filter((b) => b.title && !seen.has(b.id) && seen.add(b.id))
-  }, [card?.messages])
-  const roles = (card?.roles ?? []).filter((r) => !badges.some((b) => b.title.toLowerCase().startsWith(r.toLowerCase())))
+  const worn = card?.badges.now.filter((b) => b.title) ?? []
+  const before = card?.badges.before ?? []
+  // roles that already show as a badge aren't repeated as a chip
+  const roles = (card?.roles ?? []).filter((r) => !worn.some((b) => b.title.toLowerCase().startsWith(r.toLowerCase())))
+  const login = card?.login ?? user.login
+  const twitchCard = platform === 'twitch' && channel && login ? twitchViewerCardUrl(channel, login) : null
 
   return (
-    <aside ref={box} className="popover user-card" role="dialog" aria-label={`User card: ${user.name}`} style={{ left: place.left, top: place.top, maxHeight: place.maxHeight }}>
-      <header className="uc-head">
+    <aside ref={box} className="popover user-card" role="dialog" aria-label={`User card: ${user.name}`} style={place ?? { visibility: 'hidden' }}>
+      <header className="uc-head" title="Drag to move" onPointerDown={drag}>
         {card?.avatar ? <img className="uc-avatar" src={card.avatar} alt="" /> : <span className="uc-avatar uc-initial">{user.name.slice(0, 1).toUpperCase()}</span>}
         <div className="uc-who">
           <h2 className={paint ? 'painted' : undefined} title={paint ? `7TV paint: ${paint.name}` : undefined} style={{ color: readable(card?.color ?? user.color ?? '', backdrop) || undefined, ...(paint && { backgroundImage: paint.image, backgroundSize: paint.size, filter: paintShadow(paint, backdrop) }) }}>{card?.name ?? user.name}</h2>
           <span className="uc-platform"><PlatformIcon platform={platform} size={14} /> {PLATFORM_LABEL[platform]}{card?.login && card.login.toLowerCase() !== (card.name ?? '').toLowerCase() ? ` · ${card.login}` : ''}</span>
-          {(badges.length > 0 || roles.length > 0) && (
-            <div className="uc-roles">
-              {badges.map((b) => (
-                <span key={b.id} className="uc-badge" title={b.title}>
-                  {b.url && <img src={b.url} alt="" width={18} height={18} />}{b.title}
-                </span>
-              ))}
-              {roles.map((r) => <span key={r} className="uc-chip">{r}</span>)}
-            </div>
-          )}
         </div>
         <button className="icon-btn" aria-label="Close user card" onClick={onClose}><Icon.close /></button>
       </header>
@@ -132,20 +127,28 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
       {failed && <div className="notice bad">{failed}</div>}
 
       {card && (
-        <>
+        <div className="uc-body">
+          {(worn.length > 0 || before.length > 0 || roles.length > 0 || twitchCard) && (
+            <div className="uc-badges">
+              {roles.map((r) => <span key={r} className="uc-chip">{r}</span>)}
+              {[...worn.map((b) => ({ b, now: true })), ...before.map((b) => ({ b, now: false }))].map(({ b, now }) => (b.url
+                ? <img key={b.id} className={now ? 'now' : undefined} src={b.url} alt={b.title} title={`${b.title} · ${now ? 'on their latest message' : 'worn in your chat before'}`} width={18} height={18} />
+                : <span key={b.id} className="uc-chip">{b.title}</span>))}
+              {twitchCard && <button className="linkish" title="Twitch only tells apps which badges people wear. Its own card opens in your browser." onClick={() => void window.nnf.openExternal(twitchCard)}>Twitch's card ↗</button>}
+            </div>
+          )}
           <dl className="uc-facts">
             {card.createdAt !== undefined && <><dt>Account created</dt><dd className={fresh ? 'warn' : ''}>{date(card.createdAt)} · {age(card.createdAt)} old{fresh ? ' · new account' : ''}</dd></>}
             {card.followedAt !== undefined && <><dt>Following</dt><dd>{card.followedAt ? `Since ${date(card.followedAt)} (${age(card.followedAt)})` : 'Not following'}</dd></>}
             {card.sub !== undefined && <><dt>Subscription</dt><dd>{card.sub ? [card.sub.tier, card.sub.months ? `${card.sub.months} months` : '', card.sub.gift ? 'gifted' : ''].filter(Boolean).join(' · ') || 'Subscribed' : 'Not subscribed'}</dd></>}
+            {card.gifted !== undefined && <><dt>Gifted subs</dt><dd title={card.gifted?.at ? (card.gifted.unshared ? `Twitch didn't send a total with their gift on ${date(card.gifted.at)}` : `The total Twitch sent with their gift on ${date(card.gifted.at)}`) : undefined}>
+              {!card.gifted ? 'None seen yet' : card.gifted.atLeast ? <><b>{card.gifted.count.toLocaleString()} or more</b> <i>{card.gifted.unshared ? '(total not shared)' : '(exact after their next gift)'}</i></> : <b>{card.gifted.count.toLocaleString()}</b>}
+            </dd></>}
+            {card.bits !== undefined && <><dt>Bits used</dt><dd>{card.bits === null ? "Twitch didn't answer" : <b>{card.bits.toLocaleString()}</b>}</dd></>}
             {card.member !== undefined && <><dt>Member</dt><dd>{card.member ? 'Yes' : 'No'}</dd></>}
             {card.banned !== undefined && card.banned !== null && <><dt>Status</dt><dd className="bad">{card.banned.until ? `Timed out until ${stamp(card.banned.until)}` : 'Banned'}</dd></>}
           </dl>
 
-          <div className="uc-summary">
-            <b>{card.total.toLocaleString()} message{card.total === 1 ? '' : 's'}</b>
-            {card.firstSeen && <> · first seen {date(card.firstSeen)}</>}
-            {card.total > 0 && (card.ofStreams > 1 ? <> · in {card.streams} of your last {card.ofStreams} streams</> : <> · in this stream</>)}
-          </div>
           {(card.timeouts > 0 || card.bans > 0 || card.deleted > 0) && (
             <div className="uc-flags">
               {card.timeouts > 0 && <span className="uc-chip warn">Timed out {card.timeouts}×</span>}
@@ -167,11 +170,16 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
           </div>
 
           <div className="uc-history">
+            <div className="uc-summary">
+              <b>{card.total.toLocaleString()} message{card.total === 1 ? '' : 's'}</b>
+              {card.firstSeen && <> · first seen {date(card.firstSeen)}</>}
+              {card.total > 0 && (card.ofStreams > 1 ? <> · in {card.streams} of your last {card.ofStreams} streams</> : <> · in this stream</>)}
+            </div>
             <label className="users-filter uc-search">
               <Icon.search />
               <input placeholder="Search their messages" aria-label="Search their messages" value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
-            <ul>
+            <ul tabIndex={0} aria-label="Their messages" onScroll={(e) => { const l = e.currentTarget; if (left > 0 && l.scrollHeight - l.scrollTop - l.clientHeight < 200) setLimit((n) => n + PAGE) }}>
               {shown.length === 0 && <li className="uc-empty">{card.total ? 'No messages match.' : 'No messages in your channel yet.'}</li>}
               {shown.map((m) => (
                 <li key={m.id}>
@@ -179,17 +187,20 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
                   {m.deleted ? <span className="deleted">[message deleted]</span> : <span className="uc-text"><Pieces parts={m.parts} /></span>}
                 </li>
               ))}
-              {left > 0 && (
-                <li className="uc-show-more">
-                  <button className="btn ghost sm" onClick={() => setLimit((n) => n + PAGE)}>Show {Math.min(PAGE, left)} more</button>
-                  <button className="btn ghost sm" onClick={() => setLimit(matches.length)}>Show all ({matches.length.toLocaleString()})</button>
-                </li>
-              )}
             </ul>
-            {left === 0 && !q && card.total > card.messages.length && <p className="uc-more">These are the latest {card.messages.length.toLocaleString()} of {card.total.toLocaleString()}. Search to find older ones.</p>}
+            {!q && card.total > card.messages.length && <p className="uc-more">These are the latest {card.messages.length.toLocaleString()} of {card.total.toLocaleString()}. Search to find older ones.</p>}
           </div>
-        </>
+        </div>
       )}
     </aside>
   )
+}
+
+/** A dragged card stays inside the window, below the title bar. */
+function keepIn(left: number, top: number, el: HTMLElement | null): Place {
+  const width = el?.offsetWidth ?? 420
+  const from = document.querySelector('.titlebar')?.getBoundingClientRect().bottom ?? 0
+  const maxHeight = Math.min(560, window.innerHeight - from - 12)
+  const height = Math.min(el?.offsetHeight ?? 0, maxHeight)
+  return { width, maxHeight, left: Math.max(6, Math.min(left, window.innerWidth - width - 6)), top: Math.max(from + 6, Math.min(top, window.innerHeight - height - 6)) }
 }

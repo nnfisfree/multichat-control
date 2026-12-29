@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { PLATFORMS, type ChannelStats, type Platform } from '../../shared/types'
 import { connected, useStore } from '../lib/store'
 
-// Poll interval per platform. YouTube's daily quota is tiny, so it gets asked less.
-const EVERY: Record<Platform, number> = { twitch: 60000, youtube: 5 * 60000, kick: 60000, tiktok: 5 * 60000 }
+// Poll interval per platform. YouTube's daily quota is shared by everyone using the app, so it's
+// asked often only while live.
+const EVERY: Record<Platform, number> = { twitch: 60000, youtube: 2 * 60000, kick: 60000, tiktok: 5 * 60000 }
+const YOUTUBE_OFFLINE_MS = 15 * 60000
 
 // 1.2M / 4.4K: one decimal below ten of the unit, none above
 const compact = (n: number, unit: number, suffix: string): string => `${(n / unit).toFixed(n < 10 * unit ? 1 : 0).replace(/\.0$/, '')}${suffix}`
@@ -53,6 +55,10 @@ export function useChannelStats(on: boolean): ChannelNumbers[] {
   const [stats, setStats] = useState<Partial<Record<Platform, ChannelStats>>>({})
   const asked = useRef<Partial<Record<Platform, number>>>({})
 
+  const youtubeLive = useRef(false)
+  youtubeLive.current = statuses.youtube?.status === 'connected'
+  const every = (p: Platform): number => (p === 'youtube' && !youtubeLive.current ? YOUTUBE_OFFLINE_MS : EVERY[p])
+
   const load = (p: Platform): void => {
     asked.current[p] = Date.now()
     void window.nnf.stats(p).then((r) => setStats((prev) => ({ ...prev, [p]: r ?? undefined })), () => {})
@@ -64,7 +70,7 @@ export function useChannelStats(on: boolean): ChannelNumbers[] {
     setStats((prev) => Object.fromEntries(Object.entries(prev).filter(([p]) => ps.includes(p as Platform))))
     for (const p of ps) if (Date.now() - (asked.current[p] ?? 0) > 5000) load(p)
     const t = setInterval(() => {
-      for (const p of ps) if (Date.now() - (asked.current[p] ?? 0) >= EVERY[p]) load(p)
+      for (const p of ps) if (Date.now() - (asked.current[p] ?? 0) >= every(p)) load(p)
     }, 15000)
     return () => clearInterval(t)
   }, [liveKey])

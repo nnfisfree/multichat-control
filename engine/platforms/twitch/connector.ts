@@ -15,7 +15,7 @@ import { buildEmoteList, fetchOwners, learnPinataEmotes, pinataRewards, smallAva
 import { EventSub } from './eventsub'
 import { SharedChats } from './shared-chat'
 import { heldMessage, heldRowId, heldStatus, suspiciousFlag, suspiciousMessage } from './moderation'
-import { asPartner, chatMessage, customPowerUp, eventFromSub, fromPartner, hypeTrain, logTrain, notification, type CheerMap } from './normalize'
+import { asPartner, badgeTitle, chatMessage, customPowerUp, eventFromSub, fromPartner, hypeTrain, logTrain, notification, type CheerMap } from './normalize'
 
 const HELIX = 'https://api.twitch.tv/helix'
 // a channel-points reward (custom or Twitch's own) or a custom Power-up; Bits Power-ups come as
@@ -142,6 +142,7 @@ export class TwitchConnector implements Connector {
     this.ctx.status({ status: 'connecting' })
     const who = await validate()
     this.userId = who.user_id
+    this.ctx.channelIs?.(who.user_id)
     // a fresh login might have the scopes the full chatter list needs
     this.chattersBlocked = false
     this.usersCache = null
@@ -253,11 +254,14 @@ export class TwitchConnector implements Connector {
     const b = this.userId
     const id = user.id
     const first = (r: any): any => r?.data?.[0]
-    const [u, follow, sub, ban] = await Promise.all([
+    const [u, follow, sub, ban, bits] = await Promise.all([
       this.helix('GET', '/users', { id }).then(first, () => null),
       this.helix('GET', '/channels/followers', { broadcaster_id: b, user_id: id }).then((r) => r, () => undefined),
       this.helix('GET', '/subscriptions', { broadcaster_id: b, user_id: id }).then((r) => r, () => undefined),
-      this.helix('GET', '/moderation/banned', { broadcaster_id: b, user_id: id }).then((r) => r, () => undefined)
+      this.helix('GET', '/moderation/banned', { broadcaster_id: b, user_id: id }).then((r) => r, () => undefined),
+      // the "leaderboard" of one person: their all-time total here, or no rows at all
+      this.helix('GET', '/bits/leaderboard', { count: '1', period: 'all', user_id: id })
+        .then((r) => (Array.isArray(r?.data) ? Number(r.data.find((x: any) => x.user_id === id)?.score) || 0 : null), () => null)
     ])
     if (!this.roles || Date.now() - this.roles.at > 5 * 60000) await this.users().catch(() => null)
     const f = first(follow)
@@ -268,6 +272,7 @@ export class TwitchConnector implements Connector {
       avatar: u?.profile_image_url,
       createdAt: Date.parse(u?.created_at) || undefined,
       about: u?.description || undefined,
+      bits,
       url: u?.login ? `https://www.twitch.tv/${u.login}` : undefined,
       // undefined = Twitch didn't say (e.g. missing scope), null = no
       followedAt: follow === undefined ? undefined : f ? Date.parse(f.followed_at) : null,
@@ -448,7 +453,7 @@ export class TwitchConnector implements Connector {
     const load = async (path: string, q?: Record<string, string>): Promise<void> => {
       const r = await this.helix('GET', path, q).catch(() => null)
       for (const set of r?.data ?? []) for (const v of set.versions ?? []) {
-        this.badges.set(`${set.set_id}/${v.id}`, { id: set.set_id, title: v.title || set.set_id, url: v.image_url_2x })
+        this.badges.set(`${set.set_id}/${v.id}`, { id: set.set_id, title: badgeTitle(v.title || set.set_id), url: v.image_url_2x })
       }
     }
     await load('/chat/badges/global')
@@ -611,6 +616,9 @@ export class TwitchConnector implements Connector {
         return this.onSuspicious(e)
       case 'channel.chat.notification': {
         const n = notification(e, this.badges, this.emotesIn(e))
+        // the single gifts of a bomb repeat what its first notice said
+        const gift = e.community_sub_gift ?? (e.sub_gift?.community_gift_id ? null : e.sub_gift)
+        if (gift && !e.chatter_is_anonymous && !fromPartner(e)) this.ctx.giftTotal?.({ id: e.chatter_user_id, name: e.chatter_user_name }, Number(gift.cumulative_total) || 0, Number(gift.total) || 1)
         if (n.message) this.ctx.message(this.withChannel(n.message, e))
         if (n.event) this.ctx.event(n.event)
         return

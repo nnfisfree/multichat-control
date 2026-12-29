@@ -97,7 +97,6 @@ pub fn set(key: &str, value: Option<&str>) -> Result<(), String> {
 pub struct SecretState {
     obs_password: bool,
     sb_password: bool,
-    sp_password: bool,
     sl_token: bool,
     tiktok_key: bool,
 }
@@ -108,7 +107,6 @@ pub fn secret_state() -> SecretState {
     SecretState {
         obs_password: map.contains_key("obs.password"),
         sb_password: map.contains_key("streamerbot.password"),
-        sp_password: map.contains_key("speakerbot.password"),
         sl_token: map.contains_key("streamlabs.token"),
         tiktok_key: map.contains_key("tiktok.eulerKey"),
     }
@@ -123,7 +121,6 @@ pub fn secret_save(key: String, value: Option<String>) -> Result<SecretState, St
         "kickSecret" if value.is_none() => "kick.clientSecret",
         "obsPassword" => "obs.password",
         "sbPassword" => "streamerbot.password",
-        "spPassword" => "speakerbot.password",
         "slToken" => "streamlabs.token",
         _ => return Err("Unknown secret.".into()),
     };

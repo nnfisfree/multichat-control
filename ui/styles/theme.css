@@ -1373,40 +1373,43 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .obs-setup .row-btns input { flex: 1; min-width: 0; }
 
 /* User card: who someone is and what they've said in this channel */
-.user-card { position: fixed; width: 420px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; padding: 0; z-index: 60; overflow: hidden; }
-.uc-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); flex: none; }
+.user-card { position: fixed; max-width: calc(100vw - 24px); display: flex; flex-direction: column; padding: 0; z-index: 60; overflow: hidden; }
+.uc-body { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.uc-head { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex: none; cursor: move; user-select: none; touch-action: none; }
 .uc-avatar { width: 52px; height: 52px; border-radius: 50%; flex: none; object-fit: cover; box-shadow: 0 0 0 2px var(--purple-2); }
 .uc-initial { display: grid; place-items: center; font-size: 22px; font-weight: 800; color: var(--on-accent); background: linear-gradient(135deg, var(--purple), var(--blue)); }
 .uc-who { flex: 1; min-width: 0; }
 .uc-who h2 { margin: 0; font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uc-platform { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
-.uc-roles, .uc-flags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.uc-flags { display: flex; flex-wrap: wrap; gap: 5px; }
+.uc-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px 0; flex: none; }
+.uc-badges img { box-sizing: content-box; width: 18px; height: 18px; padding: 5px; object-fit: contain; border-radius: calc(7px * var(--round)); background: var(--surface-2); }
+.uc-badges img.now { box-shadow: inset 0 0 0 1.5px var(--purple-2); }
+.uc-badges .linkish { font-size: 12.5px; padding: 4px; }
 .uc-flags { padding: 0 14px; margin: 0 0 8px; }
-.uc-badge { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 24px; padding: 0 9px 0 4px; border-radius: calc(20px * var(--round)); font-size: 11.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(var(--purple-rgb), 0.16); box-shadow: inset 0 0 0 1px rgba(var(--blue-rgb), 0.22); }
-.uc-badge img { flex: none; width: 18px; height: 18px; object-fit: contain; }
-.uc-badge:not(:has(img)) { padding-left: 9px; }
 .uc-chip { padding: 2px 8px; border-radius: calc(20px * var(--round)); font-size: 11.5px; font-weight: 700; color: var(--text); background: rgba(255, 255, 255, 0.1); }
 .uc-chip.warn { color: #1b1440; background: var(--orange); }
 .uc-chip.bad { background: var(--bad); color: #fff; }
 .uc-loading { padding: 16px 14px; color: var(--muted); }
-.uc-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 14px 8px; font-size: 13.5px; }
+.uc-facts { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 14px 8px; font-size: 13.5px; }
 .uc-facts dt { color: var(--muted); }
 .uc-facts dd { margin: 0; color: var(--text); }
 .uc-facts dd.warn { color: var(--orange); font-weight: 700; }
 .uc-facts dd.bad { color: var(--bad); font-weight: 700; }
-.uc-summary { padding: 0 14px 8px; font-size: 13.5px; color: var(--muted); }
+.uc-facts dd i { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.uc-summary { padding: 0 0 8px; font-size: 13.5px; color: var(--muted); flex: none; }
 .uc-summary b { color: var(--text); }
 .uc-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; border-bottom: 1px solid var(--line); flex: none; }
 .uc-actions .danger { color: var(--bad); }
-.uc-history { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 14px 12px; }
+/* the list is a fixed box that scrolls, so the card is the same height for quiet and busy chatters */
+.uc-history { display: flex; flex-direction: column; flex: 0 1 290px; min-height: 210px; padding: 10px 14px 12px; }
 .uc-search { max-width: none; margin-bottom: 8px; flex: none; }
-.uc-history ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 80px; }
+.uc-history ul { list-style: none; margin: 0; padding: 0 6px 0 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 80px; }
 .uc-history li { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 14px; line-height: 1.45; }
 .uc-history time { flex: none; width: 92px; font-size: 11.5px; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
 .uc-text { min-width: 0; overflow-wrap: anywhere; }
 .uc-empty { color: var(--muted); }
 .uc-more { margin: 6px 0 0; font-size: 12px; color: var(--muted); flex: none; }
-.uc-history li.uc-show-more { justify-content: center; gap: 8px; padding: 8px 0 2px; border-bottom: 0; }
 .uc-text { flex: 1; }
 .uc-text .gif { width: 140px; max-width: 140px; max-height: 80px; object-fit: cover; }
 
@@ -1966,6 +1969,13 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 @keyframes pinata-up { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .pinata-bit, .pinata-marker { display: none; } }
 .backup-confirm { display: flex; gap: 6px; }
+.diag-more { padding: 8px 0 4px; font-size: 13px; color: var(--muted); }
+.diag-more summary { cursor: pointer; color: var(--blue-2); }
+.diag-more b { display: block; margin-top: 10px; color: var(--text); }
+.diag-more ul { margin: 4px 0 0; padding-left: 18px; }
+.diag-more li { margin: 2px 0; }
+.diag-more pre { margin: 6px 0 0; padding: 8px 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; font: 11.5px/1.5 Consolas, 'Cascadia Mono', monospace; color: var(--text); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+.diag-more p { margin: 8px 0 0; }
 
 /* Saved messages: same frame as the Commands list; a row is the message (click to use) plus Send / Edit / Delete on hover */
 .popover.saved { position: absolute; left: 12px; bottom: calc(100% + 6px); width: 380px; max-width: calc(100vw - 24px); padding: 10px; }

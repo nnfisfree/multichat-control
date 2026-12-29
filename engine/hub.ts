@@ -10,6 +10,7 @@ import { PLATFORMS } from '../shared/types'
 import { isReloginNotice, reloginDone } from '../shared/relogin'
 import { log } from './log'
 import { PinataTracker } from './pinata'
+import { badgesFor, type ViewerBook } from './viewers'
 import { SevenTvCosmetics } from './emotes/seventv-cosmetics'
 import { message } from './net'
 import { store } from './store'
@@ -109,6 +110,7 @@ export class Hub {
   // Who has talked this stream, per platform. The Users drawer falls back to this when there's no chatter list.
   private seen = new Map<Platform, Map<string, { entry: UserEntry; role: keyof UserGroups }>>()
   private recorder: Recorder | null = null
+  private viewers: ViewerBook | null = null
   private removed = new Set<string>()
   private persistRemoved: ((ids: string[]) => void) | null = null
   private persist: ((events: StreamEvent[]) => void) | null = null
@@ -192,6 +194,10 @@ export class Hub {
     this.recorder = recorder
   }
 
+  remember(viewers: ViewerBook): void {
+    this.viewers = viewers
+  }
+
   /** Part of "clear history". */
   clearMessages(): void {
     this.messages = []
@@ -238,9 +244,15 @@ export class Hub {
     const name = user.name.toLowerCase()
     const mod = this.events.filter((e) => e.platform === platform && e.type === 'moderation' && e.text.toLowerCase().endsWith(` ${name}`))
     const latest = all[0]?.author
+    const own = all.filter((m) => !m.shared && m.author.badges.length)
+    // their newest message says what they wear now, even if that's nothing
+    const worn = (all.find((m) => !m.shared)?.author.badges ?? [])
+    const badges = badgesFor(worn, [...own.flatMap((m) => m.author.badges), ...(this.viewers?.badges(user.id) ?? [])])
     return {
       platform, id: user.id, name: latest?.name ?? user.name, login: user.login ?? latest?.login, color: user.color ?? latest?.color,
+      ...(platform === 'twitch' ? { gifted: this.viewers?.giftedBy(user.id, [user.login ?? latest?.login, latest?.name ?? user.name], [...badges.now, ...badges.before]) ?? null } : {}),
       ...profile,
+      badges,
       messages: all.slice(0, 1000),
       total: all.length,
       firstSeen: all.at(-1)?.ts,
@@ -283,6 +295,8 @@ export class Hub {
     if (!m.held && m.kind !== 'system' && !m.event?.test) {
       this.noteChatter(m)
       this.recorder?.add(m)
+      // a Shared Chat partner's badges belong to their channel
+      if (m.platform === 'twitch' && !m.event && !m.history && !m.shared) this.viewers?.wore(m.author.id, m.author.badges)
     }
     // 7TV name paint and badge, same switch as the 7TV emotes
     if ((m.kind === 'chat' || m.kind === 'action' || m.kind === 'highlight' || m.kind === 'paid' || m.kind === 'cheer') && store.settings.emoteProviders.seventv) this.seventv.request(m.platform, m.author.id)
@@ -476,6 +490,8 @@ export class Hub {
         this.pending.sharedChat = s
         this.schedule()
       },
+      channelIs: (id) => this.viewers?.open(id),
+      giftTotal: (u, total, count) => this.viewers?.gifted(u.id, total, count, u.name),
       selfRedeem: () => {
         this.pending.selfRedeem = Date.now()
         this.schedule()

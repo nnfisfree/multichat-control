@@ -1,12 +1,11 @@
 import { Socket as WebSocket } from './socket'
 import type { ActionResult, SpeakerbotControl, SpeakerbotState } from '../shared/types'
-import { core } from './core'
 import { log } from './log'
 import { backoff } from './net'
 import { store } from './store'
 
-// Speaker.bot speaks Streamer.bot's protocol: a Hello (with a challenge when Authentication is on), then {
-// request, id, ... } messages.
+// Speaker.bot takes { request, id, ... } messages and answers { id, status }. It has no password, and
+// 0.1.7 says nothing when we connect; a Hello, like Streamer.bot sends, is read if one ever comes.
 const HELLO_WAIT_MS = 1500
 // Speaker.bot's docs say 7680, but it really listens on 7580 by default. Both are tried after the
 // port in Settings, and whichever answers is saved.
@@ -15,7 +14,7 @@ const KNOWN_PORTS = [7580, 7680]
 const MAX_SPEAK = 500
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
-// Speaker.bot's replies aren't documented: any answer that isn't an error counts as done
+// its replies aren't documented (0.1.7 sends status "ok"): any answer that isn't an error counts as done
 const answered = (r: any): boolean => !!r && !r.error && String(r.status ?? 'ok').toLowerCase() === 'ok'
 
 const CONTROL: Record<SpeakerbotControl, { request: string; data?: Record<string, string>; done: string }> = {
@@ -85,10 +84,7 @@ export class SpeakerbotLink {
     const port = ports[tries % ports.length]
     const ws = new WebSocket(`ws://127.0.0.1:${port}/`, { handshakeTimeout: 5000 })
     this.ws = ws
-    // set once retrying is pointless (missing or wrong password)
-    let refused = false
     let greeted = false
-    let authenticating = false
 
     const ready = (version?: string): void => {
       if (run !== this.run || greeted) return
@@ -98,10 +94,6 @@ export class SpeakerbotLink {
       log('speakerbot', `connected on port ${port}${version ? ` to ${version}` : ''}`)
       if (port !== Number(store.settings.spPort)) this.onPort(port)
       this.set({ status: 'connected', detail: undefined, version })
-    }
-    const refuse = (detail: string): void => {
-      refused = true
-      this.set({ status: 'error', detail })
     }
 
     ws.on('open', () => {
@@ -124,23 +116,7 @@ export class SpeakerbotLink {
       }
       if (msg?.request === 'Hello' && !greeted) {
         if (this.helloTimer) clearTimeout(this.helloTimer)
-        const version = text(msg.info?.version) || undefined
-        const auth = msg.authentication
-        if (!auth?.salt || !auth?.challenge) return ready(version)
-        void (async () => {
-          if (!(await core.secretState()).spPassword) {
-            refuse('Speaker.bot asks for a password. Add it in Settings → Connections → Speaker.bot.')
-            return ws.close()
-          }
-          authenticating = true
-          const authentication = await core.spAuth(auth.salt, auth.challenge)
-          const r = await this.request('Authenticate', { authentication })
-          authenticating = false
-          if (run !== this.run) return
-          if (r?.status === 'ok') return ready(version)
-          refuse('Speaker.bot refused the password. Copy it again from its WebSocket Server settings.')
-          ws.close()
-        })()
+        ready(text(msg.info?.version) || undefined)
       }
     })
     ws.on('error', () => {})
@@ -149,9 +125,6 @@ export class SpeakerbotLink {
       if (this.helloTimer) clearTimeout(this.helloTimer)
       for (const done of this.pending.values()) done(null)
       this.pending.clear()
-      // like Streamer.bot, it just drops the connection on a wrong password
-      if (authenticating) refuse('Speaker.bot refused the password. Copy it again from its WebSocket Server settings.')
-      if (refused) return
       if (greeted) log('speakerbot', 'disconnected')
       // nothing there: try the next port straight away, and wait only once all of them were tried
       if (!greeted && tries + 1 < ports.length) return this.open(run, tries + 1)

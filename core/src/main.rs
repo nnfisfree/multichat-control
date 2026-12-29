@@ -3,6 +3,7 @@
 
 mod appversion;
 mod auth;
+mod diagnostics;
 mod kick;
 mod panel;
 mod paths;
@@ -121,6 +122,7 @@ fn main() {
             storage::history_clear,
             storage::log_line,
             storage::sb_logs_open,
+            diagnostics::diagnostics_info,
             secrets::secret_state,
             secrets::secret_save,
             auth::api_request,
@@ -134,7 +136,6 @@ fn main() {
             auth::socket_token,
             auth::obs_auth,
             auth::sb_auth,
-            auth::sp_auth,
             auth::slobs_auth,
             appversion::stream_app_version,
             sitelogin::site_login,

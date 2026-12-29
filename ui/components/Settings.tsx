@@ -574,10 +574,7 @@ function StreamerbotSettings(): JSX.Element {
 /** Speaker.bot WebSocket connection, to read text aloud and control its queue. */
 function SpeakerbotSettings(): JSX.Element {
   const s = useStore((x) => x.settings!)
-  const saved = useStore((x) => x.secrets.spPassword)
   const sp = useStore((x) => x.speakerbot)
-  const [password, setPassword] = useState('')
-  const [show, setShow] = useState(false)
   const [voice, setVoice] = useState(s.spVoice)
   // set right after a change, so the result of that attempt shows under the field
   const [checking, setChecking] = useState<number | null>(null)
@@ -599,13 +596,6 @@ function SpeakerbotSettings(): JSX.Element {
     return () => clearTimeout(t)
   }, [checking])
 
-  const save = async (value: string): Promise<void> => {
-    setResult(null)
-    setSecrets(await window.nnf.speakerbot.setPassword(value))
-    setPassword('')
-    setShow(false)
-    setChecking(Date.now())
-  }
   const saveVoice = (): void => { if (voice.trim() !== s.spVoice) void updateSettings({ spVoice: voice.trim() }) }
   const test = async (): Promise<void> => {
     saveVoice()
@@ -654,22 +644,13 @@ function SpeakerbotSettings(): JSX.Element {
             <ol>
               <li>In Speaker.bot, open <b>Settings → WebSocket Server</b>.</li>
               <li>Tick <b>Auto Start</b> and click <b>Start Server</b>. Leave the address at 127.0.0.1 and the endpoint at <b>/</b>. The app finds Speaker.bot on its usual port by itself; set the port below only if you changed it there.</li>
-              <li>If it asks for a password, paste it below. If it doesn't, no password is needed.</li>
-              <li>For <b>Voice</b>, type the name of a voice alias you set up in Speaker.bot.</li>
+              <li>No voice alias yet? In <b>Settings → Voice Aliases</b>, type a name and click <b>Add</b>. Select it, pick a voice at the bottom, and click the <b>Add</b> next to <b>Default</b>. Without that last step the alias stays empty and another voice speaks.</li>
+              <li>In <b>Settings → General</b>, tick <b>Enabled</b> and choose your <b>Default Voice Alias</b>. Check the <b>Audio Output Device</b> there if you hear nothing.</li>
+              <li>For <b>Voice</b> here, type the alias name exactly as in Speaker.bot, or leave it empty for the default one.</li>
             </ol>
             <div className="obs-fields">
               <label>Port
                 <input key={s.spPort} type="number" min={1} max={65535} defaultValue={s.spPort} onBlur={(e) => { const v = Number(e.target.value); if (v && v !== s.spPort) { void updateSettings({ spPort: v }); setResult(null); setChecking(Date.now()) } }} />
-              </label>
-              <label>Password {saved ? <em>(saved, encrypted on this PC)</em> : <em>(none saved)</em>}
-                <div className="row-btns">
-                  <input type={show ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && password.trim()) void save(password.trim()) }}
-                    placeholder={saved ? 'Paste a new one to replace it' : 'Only if Speaker.bot asks for one'} />
-                  <button className="btn ghost sm" type="button" aria-pressed={show} title={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
-                  <button className="btn" disabled={!password.trim()} onClick={() => void save(password.trim())}>Save</button>
-                  {saved && <button className="btn ghost" title="For Speaker.bot without a password" onClick={() => void save('')}>Remove</button>}
-                </div>
               </label>
             </div>
           </details>
@@ -749,6 +730,61 @@ function BackupRows(): JSX.Element {
           </span>
         ) : <button className="btn" onClick={() => void pick()}>Load…</button>}
       </Row>
+    </>
+  )
+}
+
+/** Copies a report for a bug report (engine/diagnostics.ts), shows exactly what's in it, and links to where to send it. */
+function DiagnosticsRow(): JSX.Element {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [text, setText] = useState('')
+  const copy = async (): Promise<void> => {
+    try {
+      const report = await window.nnf.diagnostics()
+      await navigator.clipboard.writeText(report)
+      setText(report)
+      setState('copied')
+    } catch {
+      setState('failed')
+    }
+  }
+  const look = (open: boolean): void => {
+    if (open && !text) void window.nnf.diagnostics().then(setText, () => {})
+  }
+  const desc = state === 'copied' ? 'Copied. Now paste it with Ctrl+V using the bug button at the top of our website, or on GitHub.'
+    : state === 'failed' ? "Couldn't copy. Please try again."
+    : 'Copies technical details to paste in a bug report. Nothing is sent until you send it yourself.'
+  return (
+    <>
+      <Row title="Copy Diagnostics" desc={desc}>
+        <button className="btn" onClick={() => void copy()}>{state === 'copied' ? 'Copied' : 'Copy'}</button>
+      </Row>
+      <Row title="Report a Bug" desc="On our website, click the bug at the top. No account needed, only an email so we can reply. Or use GitHub.">
+        <span className="backup-confirm">
+          <button className="btn ghost" onClick={() => void window.nnf.openExternal('https://multichat.nonamefound.lol/')}>Website</button>
+          <button className="btn ghost" onClick={() => void window.nnf.openExternal('https://github.com/nnfisfree/multichat-control/issues/new')}>GitHub</button>
+        </span>
+      </Row>
+      <details className="diag-more" onToggle={(e) => look(e.currentTarget.open)}>
+        <summary>What gets copied?</summary>
+        <b>Included</b>
+        <ul>
+          <li>The version of the app, Windows and WebView2, and how long the app has been running</li>
+          <li>Which services are connected, and any error they show</li>
+          <li>Which settings you changed, but never text you typed</li>
+          <li>The latest lines of the app's log: connections, updates and errors, with their times</li>
+        </ul>
+        <b>Left out</b>
+        <ul>
+          <li>Passwords, logins and keys</li>
+          <li>Chat, viewers and what's in your events</li>
+          <li>Your channel names, email, IP address and Windows user name</li>
+          <li>Saved messages, and the people you ignore or highlight</li>
+        </ul>
+        <b>The exact text</b>
+        <pre tabIndex={0} aria-label="The exact text that gets copied">{text || 'Loading…'}</pre>
+        <p>GitHub reports are public. Give the text a quick look before you send it.</p>
+      </details>
     </>
   )
 }
@@ -1216,6 +1252,9 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                   </Section>
                   <Section id="backup-settings" title="Backup" desc="Take your settings to another PC or a fresh install">
                     <BackupRows />
+                  </Section>
+                  <Section id="help-settings" title="Help" desc="Something not working? Send us what we need to fix it">
+                    <DiagnosticsRow />
                   </Section>
                   <p className="fine">Data is stored in {boot.dataDir}. Keep that folder private: it holds your logins.</p>
                 </>}
