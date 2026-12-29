@@ -48,7 +48,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 > [!TIP]
 > ### 🎉 New in 0.9.0
-> **🤝 Twitch Shared Chat.** Streaming together? A bar on top of chat shows everyone you're live with, and messages from the other channels say where they came from, in that streamer's colours.
+> **🤝 Twitch Shared Chat.** Streaming together? A bar on top of chat shows everyone you're live with, and messages from the other channels say where they came from.
 >
 > **🌌 MCC Black and MCC Light.** MultichatControl's own skins: slow northern lights, and a logo that peeks out and cheers for your subs. New installs start with MCC Black, and you keep the skin you have.
 >
@@ -65,7 +65,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 ### 💬 Unified chat
 - **All, Twitch, YouTube, Kick and TikTok** tabs, each shown only while that platform is connected
 - On All, choose exactly where a message goes
-- **Twitch Shared Chat**: a bar on top of chat with everyone you're streaming with, and a tag on their viewers' messages with the channel they came from, in that streamer's colours. Or hide those messages and see only your own chat
+- **Twitch Shared Chat**: a bar on top of chat with everyone you're streaming with, and a tag on their viewers' messages with the channel they came from. Or hide those messages and see only your own chat
 - **Tag anyone with @**: type @ to pick from everyone in your Twitch, YouTube and Kick chats, each with their platform icon, and the message goes only to that person's platform so they see it highlighted
 - **Chat from your last 5 streams**, so you can read what you missed
 - **Messages that tag you stand out** in the colour of their platform: purple Twitch, red YouTube, green Kick, cyan TikTok

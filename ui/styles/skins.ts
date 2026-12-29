@@ -28,7 +28,7 @@ export interface Skin {
 
 /** What "Animate Skin" moves, for each kind of skin effects (Settings > Appearance). */
 export const EFFECT_MOTION: Record<NonNullable<Skin['effects']>, string> = {
-  aurora: 'Northern lights drift across the window. The logo hides at the bottom, peeks out now and then, looks around, and jumps up smiling when a sub or gift comes in.',
+  aurora: 'Northern lights drift across the sky and flare up for a sub or gift. The logo hides at the bottom, peeks out now and then, looks around, and jumps up smiling with them.',
   night: 'Clouds drift slowly across the sky and past the moon, and the stars twinkle.'
 }
 
@@ -77,11 +77,11 @@ const make = (p: Palette): Record<string, string> => ({
 export const SKINS: Skin[] = [
   {
     // the app's own skins, in the colours of its logo: purple to blue hood, near-black face, cyan eyes
-    id: 'multichat-dark', name: 'MCC Black', by: 'The official skin: northern lights and The Nameless', effects: 'aurora', backdrop: [0.03, 0.1],
+    id: 'multichat-dark', name: 'MCC Black', by: 'The official skin: northern lights and The Nameless', effects: 'aurora', backdrop: [0.01, 0.12],
     swatch: ['#080920', '#171540', '#9a4ff5', '#62f4ff'],
     vars: make({
       bg: '#080920', bgDeep: '#04050d',
-      window: 'radial-gradient(ellipse at 50% 120%, rgba(110, 60, 240, 0.42), transparent 62%), linear-gradient(180deg, #04050d, #080920 45%, #150f3a)',
+      window: 'linear-gradient(180deg, #030409, #080718)',
       solid: '#0b0b24', solid2: '#19173f', accent: '#9a4ff5', accent2: '#b98bfa', second: '#2f9fd8', second2: '#62f4ff',
       text: '#eceaff', muted: '#a5a3cc', onAccent: '#ffffff', warn: '#ffb454', good: '#4fdc9a', bad: '#f2547d',
       line: 'rgba(165, 163, 204, 0.18)',
@@ -287,12 +287,12 @@ export const SKINS: Skin[] = [
     }
   },
   {
-    id: 'multichat-light', name: 'MCC Light', by: 'The official skin by day', light: true, effects: 'aurora', backdrop: [0.68, 0.44],
+    id: 'multichat-light', name: 'MCC Light', by: 'The official skin by day', light: true, effects: 'aurora', backdrop: [0.81, 0.54],
     swatch: ['#f3f0ff', '#ffffff', '#6a3de8', '#0b7f9e'],
     vars: {
       ...make({
         bg: '#f3f0ff', bgDeep: '#e4defd',
-        window: 'radial-gradient(ellipse at 50% 120%, rgba(150, 110, 255, 0.36), transparent 62%), linear-gradient(180deg, #fdfcff, #f3f0ff 50%, #e4defd)',
+        window: 'linear-gradient(180deg, #fcfbff, #e7e0fe)',
         solid: '#ffffff', solid2: '#ebe6fd', accent: '#6a3de8', accent2: '#8158f0', second: '#0b7f9e', second2: '#0a7290',
         text: '#1d1842', muted: '#625d8a', onAccent: '#ffffff', warn: '#b45f06', good: '#1b7f55', bad: '#cf2f5d',
         line: 'rgba(70, 55, 140, 0.17)',

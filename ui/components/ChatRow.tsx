@@ -6,7 +6,6 @@ import { Icon, PlatformIcon, PlatformLink } from './Icons'
 import { ChannelPicture } from './SharedChatBar'
 import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
-import { useChannelGradient } from '../lib/channelColor'
 import { mentionsStreamer } from '../lib/mentions'
 import { nameColor, paintShadow, useBackdrop } from '../lib/nameColor'
 import { EventCard } from './EventCard'
@@ -56,11 +55,8 @@ export function Pieces({ parts }: { parts: MessagePart[] }): JSX.Element {
   )
 }
 
-/** "from LunaPlays" on a partner's message in a Shared Chat, in that streamer's colours. */
-function FromChannel({ c }: { c: SharedChannel }): JSX.Element {
-  const background = useChannelGradient(c)
-  return <span className="from-channel" style={background ? { background } : undefined}>from <b>{c.name}</b></span>
-}
+/** "from LunaPlays" on a partner's message in a Shared Chat. */
+const FromChannel = ({ c }: { c: SharedChannel }): JSX.Element => <span className="from-channel">from <b>{c.name}</b></span>
 
 interface Props {
   m: ChatMessage

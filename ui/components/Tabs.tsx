@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react'
 import { PLATFORMS, PLATFORM_LABEL, type ConnectionState, type Platform } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
 import { connected, useStore } from '../lib/store'
-import { ConnectBar, ConnectionsMenu } from './Connections'
+import { ConnectBar, platformProblem } from './Connections'
 
 export type Tab = Platform | 'all'
 
@@ -25,18 +25,16 @@ function dotClass(s?: ConnectionState): string {
 interface Props {
   tab: Tab
   eventsOpen: boolean
-  usersOpen: boolean
-  onUsers(): void
   onTab(t: Tab): void
   onEvents(): void
-  onSettings(): void
-  searchOpen: boolean
-  onSearch(): void
 }
 
+/** Steps of useFit, see .tabs.fit-* in theme.css. */
+const TIGHTEST = 3
+
 /**
- * How much the tab bar squeezes: 0 in full, 1 the status button down to its count, 2 tabs down to logos. Each
- * step remembers the width it needed, so it only grows back once that fits (no flicker).
+ * How much the tabs squeeze: 0 in full, 1 only the open tab keeps its name, 2 Events down to its icon, 3 no
+ * viewer numbers. Each step remembers the width it needed, so it only grows back once that fits (no flicker).
  */
 function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): number {
   const [fit, setFit] = useState(0)
@@ -47,7 +45,7 @@ function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): numb
     let raf = 0
     const check = (): void => {
       setFit((level) => {
-        if (el.scrollWidth > el.clientWidth + 1 && level < 2) {
+        if (el.scrollWidth > el.clientWidth + 1 && level < TIGHTEST) {
           needed.current[level] = el.scrollWidth
           return level + 1
         }
@@ -65,7 +63,7 @@ function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): numb
   // a change of level changes the widths: check again right after
   useLayoutEffect(() => {
     const el = nav.current
-    if (el && el.scrollWidth > el.clientWidth + 1 && fit < 2) {
+    if (el && el.scrollWidth > el.clientWidth + 1 && fit < TIGHTEST) {
       needed.current[fit] = el.scrollWidth
       setFit(fit + 1)
     }
@@ -73,19 +71,14 @@ function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): numb
   return fit
 }
 
-export function Tabs({ tab, eventsOpen, usersOpen, onUsers, onTab, onEvents, onSettings, searchOpen, onSearch }: Props): JSX.Element {
+export function Tabs({ tab, eventsOpen, onTab, onEvents }: Props): JSX.Element {
   const nav = useRef<HTMLElement>(null)
   const statuses = useStore((s) => s.statuses)
-  // YouTube's API policy doesn't allow adding its numbers to other platforms', so its viewers never
-  // go into the total: the badge shows them only when YouTube is the only one, the tooltip lists each.
   const users = useStore((s) => s.users)
   const unread = useStore((s) => s.unreadEvents)
-  // a platform's tab only shows while it's connected. The open tab stays through a reconnect, so
-  // pressing Reconnect doesn't throw you back to All.
-  const shown = PLATFORMS.filter((p) => connected(statuses, p) || (p === tab && statuses[p]?.status === 'connecting'))
-  const counts = PLATFORMS.flatMap((p) => (connected(statuses, p) && users[p]?.viewers ? [{ p, n: users[p]!.viewers! }] : []))
-  const others = counts.filter((c) => c.p !== 'youtube')
-  const watching = (others.length ? others : counts).reduce((n, c) => n + c.n, 0)
+  // A platform's tab shows while it's connected, and stays when it needs fixing (an expired login). The open
+  // tab also stays through a reconnect, so pressing Reconnect doesn't throw you back to All.
+  const shown = PLATFORMS.filter((p) => connected(statuses, p) || platformProblem(p, statuses[p]) || (p === tab && statuses[p]?.status === 'connecting'))
   const tabGone = tab !== 'all' && !shown.includes(tab)
   useEffect(() => { if (tabGone) onTab('all') }, [tabGone])
   const fit = useFit(nav, [shown.join(), unread > 0])
@@ -94,26 +87,24 @@ export function Tabs({ tab, eventsOpen, usersOpen, onUsers, onTab, onEvents, onS
       <button data-tab="all" role="tab" aria-selected={tab === 'all' && !eventsOpen} className={tab === 'all' ? 'tab active' : 'tab'} aria-label="All" onClick={() => onTab('all')}>
         <Icon.all /> <span className="tab-label">All</span>
       </button>
-      {shown.map((p) => (
-        <button key={p} data-tab={p} role="tab" aria-selected={tab === p && !eventsOpen} className={tab === p ? `tab pf-tab ${p} active` : `tab pf-tab ${p}`} title={`${PLATFORM_LABEL[p]}: ${statusText(statuses[p])}`} aria-label={PLATFORM_LABEL[p]} onClick={() => onTab(p)}>
-          <PlatformIcon platform={p} /> <span className="tab-label">{PLATFORM_LABEL[p]}</span>
-          <i className={`dot ${dotClass(statuses[p])}`} aria-label={statusText(statuses[p])} />
-        </button>
-      ))}
-      <button className={eventsOpen ? 'tab events active' : 'tab events'} aria-expanded={eventsOpen} aria-label="Events" onClick={onEvents}>
+      {shown.map((p) => {
+        const dot = dotClass(statuses[p])
+        const problem = platformProblem(p, statuses[p])
+        // YouTube's API policy: its viewers are only ever shown on their own, never added to other platforms'
+        const viewers = connected(statuses, p) ? users[p]?.viewers ?? 0 : 0
+        const status = `${PLATFORM_LABEL[p]}: ${problem ?? statusText(statuses[p])}${viewers ? ` · ${viewers.toLocaleString()} watching` : ''}`
+        return (
+          <button key={p} data-tab={p} role="tab" aria-selected={tab === p && !eventsOpen} className={tab === p ? `tab pf-tab ${p} active` : `tab pf-tab ${p}`} title={status} aria-label={status} onClick={() => onTab(p)}>
+            <PlatformIcon platform={p} /> <span className="tab-label">{PLATFORM_LABEL[p]}</span>
+            {viewers > 0 && <span className="tab-viewers">{viewers > 9999 ? `${Math.round(viewers / 1000)}k` : viewers.toLocaleString()}</span>}
+            {(problem || dot !== 'good') && <i className={`dot ${problem ? 'bad' : dot}`} />}
+          </button>
+        )
+      })}
+      <button className={eventsOpen ? 'tab-events on' : 'tab-events'} aria-expanded={eventsOpen} aria-label={unread ? `Events, ${unread} new` : 'Events'} title="Events" onClick={onEvents}>
         <Icon.events /> <span className="tab-label">Events</span>
         {unread > 0 && <span className="count">{unread > 99 ? '99+' : unread}</span>}
-        <span className={eventsOpen ? 'chev open' : 'chev'}><Icon.chevron /></span>
       </button>
-      <div className="grow" />
-      <ConnectionsMenu />
-      <button className={searchOpen ? 'icon-btn search-btn on' : 'icon-btn search-btn'} aria-label="Search chat" aria-expanded={searchOpen} title="Search chat (Ctrl+F)" onClick={onSearch}><Icon.search /></button>
-      <button className={usersOpen ? 'icon-btn users-btn on' : 'icon-btn users-btn'} aria-label="Users in chat" aria-expanded={usersOpen}
-        title={counts.length ? `Users in chat · watching: ${counts.map((c) => `${PLATFORM_LABEL[c.p]} ${c.n.toLocaleString()}`).join(' · ')}` : 'Users in chat'} onClick={onUsers}>
-        <Icon.users />
-        {watching > 0 && <span className="users-badge">{watching > 9999 ? `${Math.round(watching / 1000)}k` : watching.toLocaleString()}</span>}
-      </button>
-      <button className="icon-btn" aria-label="Settings" title="Settings" onClick={onSettings}><Icon.gear /></button>
       <ConnectBar />
     </nav>
   )

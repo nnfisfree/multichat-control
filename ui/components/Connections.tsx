@@ -56,6 +56,12 @@ function platformService(p: (typeof PLATFORMS)[number], st?: ConnectionState): S
   }
 }
 
+/** What's wrong with a platform that was set up ("Login expired"), or null. */
+export const platformProblem = (p: (typeof PLATFORMS)[number], st?: ConnectionState): string | null => {
+  const s = platformService(p, st)
+  return s.tone === 'bad' ? s.text : null
+}
+
 function alertService(source: AlertSource, st?: IntegrationState): Service {
   // each service's official logo
   const icon = source === 'buymeacoffee' ? <BmcLogo size={16} /> : source === 'fourthwall' ? <FourthwallLogo size={16} /> : source === 'streamelements' ? <StreamElementsLogo size={16} /> : <StreamlabsLogo size={16} />
@@ -254,7 +260,7 @@ function Waiting({ list }: { list: Service[] }): JSX.Element {
 /** Connected, on its way, or broken: not "off" or idly waiting for an app to open. */
 const visible = (s: Service): boolean => s.tone === 'good' || s.tone === 'wait' || s.tone === 'bad' || s.pending
 
-/** Status pill that opens the connections list, each with its own actions. */
+/** Icon with a status dot. Opens the connections list, each with its own actions. */
 export function ConnectionsMenu(): JSX.Element {
   const list = useServices()
   const { tracked, up, pending } = counts(list)
@@ -268,20 +274,25 @@ export function ConnectionsMenu(): JSX.Element {
     window.addEventListener('keydown', esc)
     return () => { window.removeEventListener('mousedown', close); window.removeEventListener('keydown', esc) }
   }, [open])
-  const tone: Tone = tracked === 0 ? 'off' : pending ? 'warn' : up === tracked ? 'good' : up === 0 ? 'bad' : 'warn'
+  // An app that just isn't open (OBS, Streamer.bot) is no problem: the dot stays green, the tooltip names it.
+  const failing = list.filter((s) => s.tone === 'bad')
+  const again = list.filter((s) => s.tone === 'wait')
+  const tone: Tone = tracked === 0 ? 'off' : failing.length ? 'bad' : pending || again.length ? 'warn' : up === 0 ? 'off' : 'good'
   // the menu lists what's connected, connecting or needs fixing; the rest is set up in Settings.
-  // The count above still covers everything turned on.
   const shown = list.filter(visible)
   // turned on but not up (e.g. waiting for OBS to open): tucked behind the "+N waiting" bar
   const waiting = list.filter((s) => s.tracked && !visible(s))
-  const word = tracked === 0 ? 'Not connected' : pending ? 'Connecting' : up === tracked ? 'Connected' : up === 0 ? 'Disconnected' : 'Partially connected'
+  const names = (l: Service[]): string => l.map((s) => s.label).join(', ')
+  const word = tracked === 0 ? 'nothing connected yet'
+    : failing.length ? failing.map((s) => `${s.label}: ${s.text}`).join(' · ')
+    : pending ? `connecting ${names(list.filter((s) => s.pending))}`
+    : again.length ? `log in again: ${names(again)}`
+    : up === tracked ? 'all connected' : `${up ? 'connected, ' : ''}waiting for ${names(waiting)}`
   return (
     <div className="conn" ref={box}>
-      <button className={`conn-pill ${tone}`} aria-haspopup="true" aria-expanded={open} title={`${word} (${up}/${tracked})`} onClick={() => setOpen(!open)}>
-        <span className="conn-word">{word}</span>
-        {tracked > 0 && <span className="conn-count">({up}/{tracked})</span>}
+      <button className={open ? 'icon-btn on' : 'icon-btn'} aria-haspopup="true" aria-expanded={open} aria-label={`Connections: ${word}`} title={`Connections: ${word}`} onClick={() => setOpen(!open)}>
+        <Icon.plug />
         <i className={`conn-dot ${tone}`} aria-hidden="true" />
-        <span className={open ? 'chev open' : 'chev'}><Icon.chevron /></span>
       </button>
       {open && (
         <div className="popover conn-menu" role="menu" aria-label="Connections">

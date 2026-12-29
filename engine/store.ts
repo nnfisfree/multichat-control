@@ -16,8 +16,8 @@ export const store = {
 /** Settings keys of the removed own-developer-app option, and the login each one was for. */
 const OWN_APP_KEYS = [['twitchClientId', 'twitch'], ['youtubeClientId', 'youtube'], ['kickClientId', 'kick']] as const
 
-/** The window's default look until 0.8.3. */
-const OLD_WINDOW = { windowOpacity: 1, edgeLight: true }
+/** The window's old default look: opacity and light until 0.8.3, square corners until 0.9.0. */
+const OLD_WINDOW = { windowOpacity: 1, edgeLight: true, cornerRounding: 0 }
 
 export async function loadStore(): Promise<void> {
   try {
@@ -36,7 +36,7 @@ export async function loadStore(): Promise<void> {
     // A file without a theme is from before skins existed, when everyone had POS Club (gone, REMOVED_SKINS).
     if (!('theme' in saved)) saved.theme = 'pos'
     saved.theme = REMOVED_SKINS[saved.theme] ?? saved.theme
-    // Same for the window look from before 0.8.4.
+    // Same for the window's look: the new defaults are for new installs.
     for (const [key, old] of Object.entries(OLD_WINDOW)) if (!(key in saved)) saved[key] = old
     // These are nested, so the shallow merge below wouldn't add TikTok.
     if (saved.sendTargets && typeof saved.sendTargets === 'object' && !('tiktok' in saved.sendTargets)) saved.sendTargets.tiktok = false

@@ -3,6 +3,7 @@ import { PLATFORMS, PLATFORM_LABEL, READ_ONLY, type ChatMessage, type Platform, 
 import { composerPlaceholder, plainText } from '../../shared/parts'
 import { allCommands, COMMAND_GROUPS, findCommand, findSbAction, isSbCommand, isSpCommand, isTwitchCommand, matchCommands, parseSp, SB_PREFIX, type CommandGroup, type CommandInfo } from '../lib/commands'
 import { StatusDock } from './StatusDock'
+import { platformProblem } from './Connections'
 import { SavedMessages } from './SavedMessages'
 import { SbActions, SbActionsButton } from './SbActions'
 import { Clock } from './Clock'
@@ -92,12 +93,14 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
   const tagged = stillTagged(text, picked).filter((t) => mentionable.includes(t.platform))
   const taggedPlatforms = [...new Set(tagged.map((t) => t.platform))]
 
+  // its login expired: nothing can be sent there until it's fixed
+  const problem = tab === 'all' ? null : platformProblem(tab, statuses[tab])
   // A saved message sent straight from its list ignores the @-tags in the box: they belong to the draft.
   const destinationsFor = (useTags: boolean): Platform[] => readOnly ? []
     : replyTo ? [replyTo.platform]
     : useTags && taggedPlatforms.length ? taggedPlatforms
     : tab === 'all' ? PLATFORMS.filter((p) => !READ_ONLY.includes(p) && targets[p] && connected(statuses, p))
-    : [tab]
+    : problem ? [] : [tab]
   const destinations = destinationsFor(true)
 
   // the platforms' own chatter lists (Twitch has one), loaded once each time the list opens
@@ -364,6 +367,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
   const toShared = useStore((s) => !!s.sharedChat) && (tab === 'twitch' || (tab === 'all' && destinations.includes('twitch')))
   const placeholder = readOnly ? `${PLATFORM_LABEL[replyTo?.platform ?? (tab as Platform)]} is read-only for now. Use the All tab to message your other platforms`
     : replyTo ? `Reply to ${replyTo.author.name}…`
+    : problem && tab !== 'all' ? `${PLATFORM_LABEL[tab]}: ${problem.replace(/\.$/, '').toLowerCase()}. Fix it in Connections (the plug icon at the top).`
     : composerPlaceholder(tab, destinations, PLATFORMS.some((p) => connected(statuses, p))) + (toShared ? tab === 'twitch' ? ' (every channel in the Shared Chat)' : ' (Twitch goes to every channel in the Shared Chat)' : '')
 
   return (

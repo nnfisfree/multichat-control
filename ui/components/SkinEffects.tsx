@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties, type JSX } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type JSX } from 'react'
+import { startAurora, type Aurora as Lights } from '../lib/aurora'
 import { useStore } from '../lib/store'
 import { skinById } from '../styles/skins'
 
@@ -53,7 +54,7 @@ export function SkinEffects(): JSX.Element | null {
   }, [fx, state])
 
   if (fx === 'night') return <NightSky moving={moving} />
-  if (fx === 'aurora') return <Aurora state={state} />
+  if (fx === 'aurora') return <Aurora state={state} light={!!skinById(theme).light} />
   return null
 }
 
@@ -62,13 +63,33 @@ type Pose = 'hidden' | 'peek' | 'tilt' | 'up' | 'cheer'
 const CHEER_MS = 4200
 const between = (a: number, b: number): number => a + Math.random() * (b - a)
 
-/** MCC Black / MCC Light: northern lights, and the logo peeking out from the bottom of the window. */
-function Aurora({ state }: { state: 'on' | 'paused' | 'off' }): JSX.Element {
+// still on purpose: twinkling would make the window redraw all the time
+const SKY = (() => {
+  let seed = 11
+  const rnd = (): number => (seed = (seed * 9301 + 49297) % 233280) / 233280
+  return Array.from({ length: 46 }, () => ({
+    left: `${(rnd() * 100).toFixed(2)}%`, top: `${(rnd() * 92).toFixed(2)}%`, '--s': rnd() > 0.8 ? '2px' : '1px', opacity: +(0.25 + rnd() * 0.5).toFixed(2)
+  }) as CSSProperties)
+})()
+
+/** MCC Black / MCC Light: northern lights (lib/aurora.ts), and the logo peeking out from the bottom of the window. */
+function Aurora({ state, light }: { state: 'on' | 'paused' | 'off'; light: boolean }): JSX.Element {
   const [pose, setPose] = useState<Pose>('hidden')
   // where it comes up, in % from the right; changes only while it's hidden
   const [spot, setSpot] = useState(6)
   // the newest sub or gift, so the logo can cheer for it
   const cheerFor = useStore((s) => s.events.findLast((e) => !e.history && (e.type === 'sub' || e.type === 'gift'))?.id ?? '')
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const lights = useRef<Lights | null>(null)
+  useEffect(() => {
+    if (!canvas.current) return
+    lights.current = startAurora(canvas.current, light)
+    canvas.current.hidden = !lights.current
+    return () => { lights.current?.stop(); lights.current = null }
+  }, [light])
+  // after the one above, so a new skin's lights start moving too
+  useEffect(() => lights.current?.move(state === 'on'), [state, light])
+
   // subs from before the skin came on don't count
   const [cheered, setCheered] = useState(cheerFor)
 
@@ -89,8 +110,10 @@ function Aurora({ state }: { state: 'on' | 'paused' | 'off' }): JSX.Element {
         t = setTimeout(() => go([['peek', between(2500, 4000)], ['tilt', between(1200, 2200)], ['up', between(2500, 4500)]]), 100)
       }, between(9000, 18_000))
     }
-    if (cheerFor && cheerFor !== cheered) go([['cheer', CHEER_MS]])
-    else hide()
+    if (cheerFor && cheerFor !== cheered) {
+      go([['cheer', CHEER_MS]])
+      lights.current?.flare()
+    } else hide()
     setCheered(cheerFor)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,7 +123,9 @@ function Aurora({ state }: { state: 'on' | 'paused' | 'off' }): JSX.Element {
   const shown = state === 'off' ? 'peek' : pose
   return (
     <div className="fx-aurora" aria-hidden="true">
-      <i className="fx-ribbon" /><i className="fx-ribbon" /><i className="fx-ribbon" />
+      {/* a canvas keeps its light or dark for good, so each tone gets its own */}
+      <canvas key={String(light)} ref={canvas} />
+      {!light && <div className="fx-sky">{SKY.map((style, i) => <i key={i} style={style} />)}</div>}
       <div className={`fx-nameless ${shown}`} style={{ right: `${state === 'off' ? 6 : spot}%` }}>
         <svg viewBox="4 2.500 56 60">
           <defs>

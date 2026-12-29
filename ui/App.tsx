@@ -28,6 +28,7 @@ import { RewardsPanel } from './components/RewardsPanel'
 import { Settings, type SettingsFocus } from './components/Settings'
 import { Tabs, type Tab } from './components/Tabs'
 import { TitleBar } from './components/TitleBar'
+import { TopTools } from './components/TopTools'
 import { UpdateBanner } from './components/UpdateBanner'
 import { applySkin } from './styles/skins'
 import { SkinEffects } from './components/SkinEffects'
@@ -209,10 +210,13 @@ function Main(): JSX.Element {
     <div className="app" style={{ '--chat-scale': settings.fontScale, '--ui-font': `"${settings.uiFont}"`, '--chat-font': `"${settings.chatFont}"` } as React.CSSProperties}>
       {/* the skin's animated background, only for skins that have one */}
       <SkinEffects />
-      <TitleBar demo={boot.demo} />
+      {/* the title bar stays usable over Settings, so search and users close it first */}
+      <TitleBar demo={boot.demo} tools={<TopTools searchOpen={searchOpen && !settingsOpen} usersOpen={users && !settingsOpen} settingsOpen={!!settingsOpen}
+        onSearch={() => { if (settingsOpen) { setSettingsOpen(false); openSearch() } else if (searchOpen) closeSearch(); else openSearch() }}
+        onUsers={() => { openUsers(settingsOpen ? true : !users); setSettingsOpen(false) }} onSettings={() => setSettingsOpen(!settingsOpen)} />} />
       <UpdateBanner />
       <div className="shell">
-        <Tabs tab={tab} eventsOpen={events} usersOpen={users} onUsers={() => openUsers(!users)} onTab={(t) => { setTab(t); openEvents(false); openUsers(false) }} onEvents={() => openEvents(!events)} onSettings={() => setSettingsOpen(true)} searchOpen={searchOpen} onSearch={() => (searchOpen ? closeSearch() : openSearch())} />
+        <Tabs tab={tab} eventsOpen={events} onTab={(t) => { setTab(t); openEvents(false); openUsers(false) }} onEvents={() => openEvents(!events)} />
         <main className="stage">
           {searchOpen && <SearchBar query={query} setQuery={setQuery} platforms={searchPlatforms} setPlatforms={setSearchPlatforms} present={present}
             count={searching && search.all ? search.total : null} focusKey={searchFocus} onClose={closeSearch} />}

@@ -484,7 +484,7 @@ export interface Settings {
   skinEffects: boolean
   /** 0-100 */
   wobbleIntensity: number
-  /** 0-100: how rounded every corner is, window included. 0 square (the default), 100 the full rounded look. */
+  /** 0-100: how rounded every corner is, window included. 0 square, 100 the full rounded look. */
   cornerRounding: number
   uiFont: string
   chatFont: string
@@ -607,7 +607,7 @@ export const DEFAULT_SETTINGS: Settings = {
   edgeLight: false,
   skinEffects: true,
   wobbleIntensity: 50,
-  cornerRounding: 0,
+  cornerRounding: 90,
   uiFont: 'Segoe UI',
   chatFont: 'Segoe UI',
   showPronouns: true,

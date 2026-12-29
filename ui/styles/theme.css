@@ -85,15 +85,15 @@ h2, h3 { margin: 0; }
 
 /* Dragging is data-tauri-drag-region only, no CSS app-region. WebView2 updates app-region areas late,
    and a stale one ended up eating clicks on the window buttons. */
-.titlebar { height: var(--titlebar-h, 38px); flex: none; display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, auto) minmax(80px, 1fr); align-items: center; gap: 16px; padding: 0 10px 0 10px; }
-/* Both sides are always the same width (at least enough for the window buttons) so the middle stays
-   centred on the window. When space runs out the app name gets shortened instead. */
-.title-left, .title-right { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
-.title-right { justify-content: flex-end; }
+.titlebar { position: relative; z-index: 55; height: var(--titlebar-h, 38px); flex: none; display: flex; align-items: center; padding: 0 10px; }
+.title-left, .title-right, .title-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+/* takes all the free room, which drags the window */
+.title-left { flex: 1; min-width: 0; align-self: stretch; overflow: hidden; }
+.title-tools { gap: 2px; padding-right: 8px; margin-right: 8px; border-right: 1px solid var(--line); }
+.title-tools .icon-btn { width: 30px; height: 28px; }
+.title-tools .icon-btn svg { width: 17px; height: 17px; }
 .brand-icon { width: 20px; height: 20px; flex: none; }
 .brand { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* smaller and dimmer than the name, so it reads as name + detail */
-.brand-version { margin-left: 6px; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; color: color-mix(in srgb, var(--muted) 72%, transparent); }
 .demo-tag { font-size: 11px; font-weight: 700; color: #151040; background: var(--orange); padding: 0 8px; border-radius: calc(8px * var(--round)); }
 .win-btn { flex: none; width: 20px; height: 20px; border-radius: calc(50% * var(--round)); display: grid; place-items: center; font-size: 12px; font-weight: 700; line-height: 1; color: var(--win-glyph); background: var(--win-min); transition: filter 0.15s, box-shadow 0.15s; }
 .win-btn:hover { filter: brightness(1.15); box-shadow: 0 0 8px color-mix(in srgb, var(--win-min) 70%, transparent); }
@@ -119,20 +119,24 @@ h2, h3 { margin: 0; }
 .update-notes { margin: 8px 0 2px; max-height: 180px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; font: 13px/1.5 var(--ui-font), sans-serif; background: rgba(0, 0, 0, 0.25); border-radius: calc(8px * var(--round)); }
 .shell { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
-.tabs { position: relative; display: flex; align-items: center; gap: 2px; padding: 0 12px; flex: none; border-bottom: 1px solid var(--line); min-width: 0; }
-.tab { display: flex; align-items: center; gap: 6px; padding: 5px 10px 6px; margin: 3px 0; border-radius: calc(9px * var(--round)); font-weight: 600; color: var(--muted); white-space: nowrap; }
-.tab:hover { color: var(--text); }
-/* the selected chat tab: a plain fill in the skin's main colour, no outline and no motion */
-.tab.active { color: var(--text); }
-.tab[data-tab].active { background: color-mix(in srgb, var(--purple) 24%, transparent); }
-/* platform tabs: the logo in its platform's colour, and a slightly narrower name to save room */
-.tab.pf-tab { gap: 5px; padding: 5px 8px 6px; }
-.tab.pf-tab > svg { flex: none; }
-.tab.pf-tab.twitch > svg { color: var(--twitch); }
-.tab.pf-tab.kick > svg { color: var(--kick); }
-.tab.pf-tab.tiktok > svg { color: var(--tiktok); }
-.tab.pf-tab .tab-label { font-stretch: semi-condensed; letter-spacing: -0.02em; }
-.tab.events.active { color: var(--blue-2); }
+.tabs { position: relative; display: flex; align-items: stretch; height: 38px; padding: 0 10px; flex: none; border-bottom: 1px solid var(--line); min-width: 0; }
+.tab { --tab: var(--purple); position: relative; display: flex; align-items: center; gap: 7px; padding: 0 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tab > svg, .tab-events > svg { flex: none; }
+.tab:hover, .tab.active { color: var(--text); }
+/* the open chat: a line in its platform's colour */
+.tab.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: calc(3px * var(--round)) calc(3px * var(--round)) 0 0; background: var(--tab); }
+.tab.twitch { --tab: var(--twitch); }
+.tab.youtube { --tab: var(--youtube); }
+.tab.kick { --tab: var(--kick); }
+.tab.tiktok { --tab: var(--tiktok); }
+.tab.pf-tab:not(.youtube) > svg { color: var(--tab); }
+.tab-viewers { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tab-events { flex: none; align-self: center; margin-left: auto; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; font-weight: 600; white-space: nowrap; border-radius: calc(8px * var(--round)); background: var(--surface-2); }
+.tab-events > svg { width: 16px; height: 16px; }
+.tab-events:hover, .tab-events.on { background: color-mix(in srgb, var(--purple) 30%, transparent); }
+/* as much squeezing as the window needs (Tabs.tsx useFit) */
+.tabs:not(.fit-0) .tab { padding: 0 8px; }
+.tabs:not(.fit-0) .tab:not(.active) .tab-label, .tabs.fit-2 .tab-events .tab-label, .tabs.fit-3 .tab-events .tab-label, .tabs.fit-3 .tab-viewers { display: none; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: #6d6f95; }
 .dot.good { background: var(--good); }
 .dot.warn { background: var(--orange); }
@@ -161,7 +165,6 @@ h2, h3 { margin: 0; }
 [data-tone='light'] .yt-icon.on-light { display: inline-block; }
 .pf-link { padding: 0; line-height: 0; }
 .line .pf.youtube { margin-right: 6px; }
-.tab.pf-tab.youtube { gap: 7px; }
 .dock-logo.youtube { gap: 6px; }
 .pf.kick { color: var(--kick); }
 .pf.tiktok { color: var(--tiktok); }
@@ -1007,9 +1010,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .fine { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; margin-top: 14px; }
 
 @media (max-width: 620px) {
-  .tabs { padding: 0 8px; }
-  .tab { padding: 5px 7px 6px; }
-  .tab-label { display: none; }
   .row { font-size: calc(16px * var(--chat-scale)); padding: 4px 10px; }
   .composer-wrap { padding: 5px 8px 4px; }
   .picker, .deck, .rewards { left: 8px; right: 8px; width: auto; max-width: none; }
@@ -1062,13 +1062,10 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 @keyframes connect-in { from { opacity: 0; } }
 
 /* Connections menu, next to the gear */
-.conn { position: relative; flex: none; margin-right: 4px; }
-/* same width as the list it opens, so the two line up exactly */
-.conn-pill { display: flex; align-items: center; gap: 6px; width: 210px; height: 30px; padding: 0 10px; border-radius: calc(8px * var(--round)); font-size: 12.5px; font-weight: 600; color: var(--text); background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); white-space: nowrap; }
-.conn-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.conn-pill .conn-dot { margin-left: auto; }
-.conn-pill:hover, .conn-pill[aria-expanded="true"] { background: var(--surface-2); }
-.conn-count { color: var(--muted); font-weight: 500; }
+.conn { position: relative; flex: none; }
+/* on the icon's corner, with a ring so it reads on every skin */
+.conn .icon-btn { position: relative; }
+.conn .icon-btn > .conn-dot { position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--solid); }
 .conn-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #6d6f95; }
 .conn-dot.good { background: var(--good); box-shadow: 0 0 6px rgba(52, 227, 159, 0.6); }
 .conn-dot.wait { background: var(--blue); }
@@ -1113,12 +1110,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .conn-wait-bar .chev svg { width: 11px; height: 11px; }
 .conn-waiting ul { list-style: none; margin: 4px 0 0; padding: 0; }
 .conn-err { margin: 6px 0 0; font-size: 12.5px; color: var(--bad); }
-/* the tab bar squeezes as much as it has to (Tabs.tsx useFit): first the status button down to its
-   count, then the platform tabs down to their logos */
-.tabs.fit-1 .conn-word, .tabs.fit-2 .conn-word { display: none; }
-.tabs.fit-1 .conn-pill, .tabs.fit-2 .conn-pill { width: auto; }
-.tabs.fit-2 .pf-tab .tab-label { display: none; }
-
 /* test events + clearing */
 .test-tag { flex: none; font: 700 10px/1 'Segoe UI', sans-serif; letter-spacing: 0.05em; padding: 3px 5px; border-radius: calc(4px * var(--round)); color: #1b1440; background: #ffd166; }
 .types-btn svg { width: 15px; height: 15px; }
@@ -1171,8 +1162,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .popover.commands code { font: 700 14px Consolas, 'Cascadia Mono', monospace; color: var(--text); }
 .popover.commands small { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 
-.users-btn { position: relative; margin-right: 2px; }
-.users-badge { position: absolute; top: -3px; right: -6px; min-width: 18px; padding: 1px 4px; border-radius: calc(9px * var(--round)); font: 700 10px/14px 'Segoe UI', sans-serif; color: var(--on-accent); background: var(--purple); box-shadow: 0 0 0 2px var(--solid); pointer-events: none; }
 .users-filter { display: flex; align-items: center; gap: 6px; flex: 1; max-width: 260px; height: 30px; padding: 0 10px; border-radius: calc(8px * var(--round)); background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); }
 .users-filter:focus-within { border-color: var(--purple-2); box-shadow: 0 0 0 2px rgba(var(--purple-rgb), 0.35); }
 .users-filter svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
@@ -1368,7 +1357,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .dock-grid b { display: block; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dock-card .obs-graph { margin-top: 8px; min-height: 150px; }
 .dock-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); text-align: right; }
-.title-status { min-width: 0; display: flex; justify-content: center; align-items: center; }
 
 .obs-setup .row-btns input { flex: 1; min-width: 0; }
 
@@ -1417,8 +1405,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .channel-pic { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; font-size: 11px; font-weight: 800; line-height: 1; color: #fff; background: #5c3a8f; }
 .line .channel-pic { width: 1.1em; height: 1.1em; margin-right: 6px; font-size: 1em; vertical-align: middle; }
 .line span.channel-pic { width: 1.7em; height: 1.7em; font-size: 0.65em; }
-.from-channel { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: calc(4px * var(--round)); font-size: 0.68em; font-weight: 500; line-height: 1.6; vertical-align: middle; color: #fff; background: linear-gradient(90deg, #5a2ca0, #8a0a5c); }
-.from-channel b { font-weight: 700; }
+.from-channel { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: calc(4px * var(--round)); font-size: 0.68em; font-weight: 500; line-height: 1.6; vertical-align: middle; color: var(--muted); background: var(--surface-2); }
+.from-channel b { font-weight: 600; color: var(--text); }
 .shared-chat, .shared-card-fold { flex: none; display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s; }
 .shared-chat.open, .shared-chat.open .shared-card-fold.open { grid-template-rows: 1fr; visibility: visible; }
 /* a raid, Piñata or Hype Train takes its place, and it comes back once they're gone */
@@ -1740,7 +1728,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 :root[data-tone='light'] { color-scheme: light; }
 [data-tone='light'] select, [data-tone='light'] input[type='text'], [data-tone='light'] input[type='number'], [data-tone='light'] input[type='password'],
 [data-tone='light'] input:not([type]), [data-tone='light'] textarea, [data-tone='light'] .composer, [data-tone='light'] .seg, [data-tone='light'] .types-btn,
-[data-tone='light'] .conn-pill, [data-tone='light'] .users-filter, [data-tone='light'] .skin-chip, [data-tone='light'] .skin-hero, [data-tone='light'] .update-notes { background: rgba(255, 255, 255, 0.55); }
+[data-tone='light'] .users-filter, [data-tone='light'] .skin-chip, [data-tone='light'] .skin-hero, [data-tone='light'] .update-notes { background: rgba(255, 255, 255, 0.55); }
 [data-tone='light'] .set-top { background: rgba(255, 255, 255, 0.3); }
 [data-tone='light'] .sec-body { background: rgba(255, 255, 255, 0.4); }
 [data-tone='light'] .sec-body > .set-row + .set-row, [data-tone='light'] .event, [data-tone='light'] .uc-history li { border-color: var(--line); }
@@ -1840,17 +1828,14 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .ev-none { margin: 0; padding: 12px; text-align: center; color: var(--muted); }
 
 /* Skin decorations, drawn by SkinEffects.tsx. data-fx-anim: 'on' moves, 'paused' freezes (window minimized), 'off' is still. */
-/* MCC Black / MCC Light: northern lights and the logo behind the chat. Only transforms move, so it stays cheap. */
+/* MCC Black / MCC Light: northern lights (lib/aurora.ts) and the logo behind the chat. The gradient only shows
+   without WebGL. */
 [data-fx='aurora'] .app { isolation: isolate; }
-.fx-aurora { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --hood-a: #b84ef2; --hood-b: #5a3cf0; --face: #07081f; --eyes: #62f4ff; }
+.fx-aurora { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse 80% 34% at 65% 30%, rgba(60, 190, 220, 0.22), transparent), radial-gradient(ellipse 90% 40% at 40% 12%, rgba(120, 70, 240, 0.24), transparent); --hood-a: #b84ef2; --hood-b: #5a3cf0; --face: #07081f; --eyes: #62f4ff; }
 [data-tone='light'] .fx-aurora { --hood-a: #c77df5; --hood-b: #7f68f5; --face: #2c1f78; }
-.fx-ribbon { position: absolute; left: -30%; top: 12%; width: 160%; height: 44%; opacity: 0.55; background: linear-gradient(90deg, transparent, var(--r1), var(--r2), transparent);
-  -webkit-mask: radial-gradient(ellipse closest-side, #000, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.15) 75%, transparent); mask: radial-gradient(ellipse closest-side, #000, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.15) 75%, transparent);
-  --r1: #7a45f0; --r2: #62f4ff; animation: fx-ribbon 19s ease-in-out infinite alternate; will-change: transform; }
-.fx-ribbon:nth-child(2) { top: 34%; --r1: #b84ef2; --r2: #5a3cf0; animation-duration: 25s; animation-direction: alternate-reverse; }
-.fx-ribbon:nth-child(3) { top: 56%; --r1: #27a9e8; --r2: #b84ef2; animation-duration: 31s; animation-delay: -9s; }
-[data-tone='light'] .fx-ribbon { opacity: 0.4; }
-@keyframes fx-ribbon { from { transform: translate(-9%, 0) rotate(-7deg) scaleY(0.75); } to { transform: translate(9%, 26px) rotate(5deg) scaleY(1.25); } }
+.fx-aurora canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-aurora canvas[hidden] { display: none; }
+.fx-sky i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #dfe4ff; }
 /* the logo: each pose is a place, and it glides from one to the next */
 .fx-nameless { position: absolute; bottom: 0; width: 220px; opacity: 0.78; transform: translateY(105%); transition: transform 0.9s cubic-bezier(0.34, 1.35, 0.5, 1); }
 .fx-nameless svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -1869,7 +1854,7 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .fx-lids { transform-box: fill-box; transform-origin: 50% 60%; animation: fx-blink 5.5s linear infinite; }
 @keyframes fx-look { 0%, 18%, 100% { transform: translate(0, 0); } 24%, 44% { transform: translate(-2.6px, 0.6px); } 52%, 76% { transform: translate(2.6px, -0.4px); } 84% { transform: translate(0, 0); } }
 @keyframes fx-blink { 0%, 93%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(0.06); } }
-:is([data-fx-anim='off'], [data-fx-anim='paused']) :is(.fx-ribbon, .fx-eyes, .fx-lids, .fx-nameless svg) { animation-play-state: paused; }
+.fx-nameless.hidden :is(.fx-eyes, .fx-lids), :is([data-fx-anim='off'], [data-fx-anim='paused']) :is(.fx-eyes, .fx-lids, .fx-nameless svg) { animation-play-state: paused; }
 /* Tokyo Moonlight: moon, stars and drifting clouds behind the chat (SkinEffects.tsx NightSky) */
 [data-fx='night'] .app { isolation: isolate; }
 .fx-night { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
