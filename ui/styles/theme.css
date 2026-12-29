@@ -1413,15 +1413,15 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .raid-bar ~ .shared-chat.open, .pinata-slot:not(.leaving) ~ .shared-chat.open, .hype ~ .shared-chat.open,
 .raid-bar ~ .shared-chat .shared-card-fold.open, .pinata-slot:not(.leaving) ~ .shared-chat .shared-card-fold.open, .hype ~ .shared-chat .shared-card-fold.open { grid-template-rows: 0fr; visibility: hidden; }
 .shared-fold { min-height: 0; overflow: hidden; }
-.shared-bar { display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; font-size: 14px; font-weight: 700; color: #fff; background: linear-gradient(90deg, #3a1c66, #4c0132); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.shared-bar { display: flex; align-items: center; justify-content: center; gap: 7px; height: 34px; font-size: 13.5px; font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--purple) 9%, transparent); border-bottom: 1px solid var(--line); }
 .shared-pics { display: flex; }
-.shared-card { position: relative; display: flex; align-items: center; gap: 12px; height: 66px; margin: 8px 12px 4px; padding: 0 16px; overflow: hidden; border-radius: var(--radius); font-size: 18px; font-weight: 700; color: #fff; background: radial-gradient(ellipse 34% 120% at 14% 50%, #9a4aff, transparent), linear-gradient(90deg, #9a48ff, #a626c1 45%, #be0179); }
+.shared-card { position: relative; display: flex; align-items: center; gap: 12px; height: 60px; margin: 8px 12px 4px; padding: 0 16px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--purple) 35%, transparent); border-radius: var(--radius); font-size: 17px; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--purple) 16%, transparent); }
 .shared-card .channel-pic { width: 38px; height: 38px; font-size: 16px; }
 .shared-card .channel-pic + .channel-pic { margin-left: -12px; }
-.shared-card .channel-pic { position: relative; box-shadow: 0 0 0 2px #9a48ff; }
+.shared-card .channel-pic { position: relative; box-shadow: 0 0 0 2px var(--solid); }
 .shared-card .channel-pic:nth-child(1) { z-index: 2; }
 .shared-card .channel-pic:nth-child(2) { z-index: 1; }
-.shared-card i { position: absolute; left: 6px; bottom: 4px; width: 16px; height: 16px; background: #fff; clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); animation: shared-twinkle 1.6s ease-in-out infinite alternate; }
+.shared-card i { position: absolute; left: 6px; bottom: 4px; width: 16px; height: 16px; background: var(--purple-2); clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); animation: shared-twinkle 1.6s ease-in-out infinite alternate; }
 .shared-card i + i { left: auto; right: 22px; top: 8px; bottom: auto; width: 20px; height: 20px; animation-delay: -0.8s; }
 @keyframes shared-twinkle { from { opacity: 0.25; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .shared-chat, .shared-card-fold { transition: none; } .shared-card i { animation: none; } }
