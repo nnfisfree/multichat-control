@@ -1,22 +1,53 @@
-node_modules/
-dist/
+# only what the app needs gets in, everything else stays on this PC
+
+/*
+!/.github/
+!/assets/
+!/core/
+!/docs/
+!/engine/
+!/scripts/
+!/shared/
+!/ui/
+!/.gitignore
+!/CHANGELOG.md
+!/LICENSE
+!/README.md
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+
+/.github/*
+!/.github/FUNDING.yml
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/supporters.yml
+
+/docs/*
+!/docs/media/
+
+/scripts/*
+!/scripts/build.mjs
+!/scripts/update-supporters.mjs
+
 core/target/
 core/gen/
 
-# Local app data holds logins and browser sessions. Never commit it.
+# logins, keys and logs, in any folder
+
 user-data/
 .user-data/
-
-# Private keys and local settings
 .env*
 *.log
+*.pem
+*.key
 
-.vscode/
-.idea/
-.claude/
+node_modules/
+dist/
 
-# Release builds made by scripts/release.mjs
-release/
+# notes stay out, except the two in the main folder
 
-# Helper scripts and picture sources, only for this PC
-claude-tools/
+*.md
+!/README.md
+!/CHANGELOG.md

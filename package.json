@@ -13,9 +13,7 @@
     "dev:ui": "vite",
     "build:ui": "vite build",
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
-    "release": "node scripts/release.mjs",
-    "store": "node scripts/store.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0"
