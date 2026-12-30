@@ -47,14 +47,16 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <br />
 
 > [!TIP]
-> ### 🎉 New in 0.9.0
-> **🤝 Twitch Shared Chat.** Streaming together? A bar on top of chat shows everyone you're live with, and messages from the other channels say where they came from.
+> ### 🎉 New in 1.0.1, the first official release
+> **👤 A new user card.** Click a name to see badges, gifted subs, Bits and every message they wrote, right next to your pointer.
 >
-> **🌌 MCC Black and MCC Light.** MultichatControl's own skins: slow northern lights, and a logo that peeks out and cheers for your subs. New installs start with MCC Black, and you keep the skin you have.
+> **🧭 A calmer top.** Connections, search, users and settings moved into the title bar. Below are only your chats, each with its viewers, and Events.
 >
-> **👀 Names you can always read.** Black, white and very dark or pale names now fit the background of your skin, 7TV name paints too.
+> **🌌 Real northern lights.** MCC Black and MCC Light move like the real thing, and use less of your graphics card.
 >
-> <img src="docs/media/shared-chat.webp" width="800" alt="Streaming together? A Twitch Shared Chat in MultichatControl: a slim bar on top of chat with the pictures of the channels, and messages from partner channels with a small tag, from RetroKai and from NordicNova, between normal Twitch, YouTube, Kick and TikTok messages" />
+> **🩺 Copy Diagnostics.** If something's wrong, copy what a bug report needs with one click, and see first what gets copied.
+>
+> <img src="docs/media/usercard.webp" width="800" alt="The user card of a Twitch viewer: account age, following since, subscription, 64 gifted subs and 15,525 Bits, buttons to reply, time out, ban or give a shoutout, and every message they wrote with a search box" />
 
 ## 🚀 Features
 
@@ -69,7 +71,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 - **Tag anyone with @**: type @ to pick from everyone in your Twitch, YouTube and Kick chats, each with their platform icon, and the message goes only to that person's platform so they see it highlighted
 - **Chat from your last 5 streams**, so you can read what you missed
 - **Messages that tag you stand out** in the colour of their platform: purple Twitch, red YouTube, green Kick, cyan TikTok
-- **Click any name for a user card**: account age, follow and sub, badges and everything they said in your channel, 25 messages at a time with **Show more**. It always opens with as much room as the window has
+- **Click any name for a user card**: account age, follow and sub, badges, and on Twitch their gifted subs and Bits in your channel. Everything they said is in one list you can scroll and search. It opens next to your pointer, and you can drag it
 - **Users in Chat** for every platform, grouped Broadcaster · Moderators · VIPs · Users, with live viewer counts for each
 - **Previews for videos and clips**: YouTube links and Twitch, Kick or YouTube clips get a card with picture, length, title and channel
 - **Point at a message** for Reply, Copy, Read aloud (with Speaker.bot) and a ⋮ menu: pin, user card, Twitch's viewer card, timeout, ban, delete
@@ -150,7 +152,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 - **Names stay readable on every skin**: a name too dark for a dark skin, or too pale for a light one, is lightened or darkened just enough, keeping its colour, and 7TV name paints get a thin outline where they need it
 - **The open tab** is filled with your skin's own colour
 - **A thin line** under the tabs in your platforms' colours, that turns red if one drops
-- **Square or rounded corners**: square by default, or slide **Rounded Corners** to round the window and everything in it, as much as you like
+- **Square or rounded corners**: slide **Rounded Corners** to pick how round the window and everything in it is, or make it all square
 - **Always on Top**: the pin in the title bar keeps the app over your other windows
 - **Wobbly window**, inspired by KDE Plasma: it bends like jelly while you drag it
 - **Remembers its size and place**, monitor included, and its edges are easy to grab to resize it
@@ -194,7 +196,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 </tr>
 <tr>
 <td align="center"><img src="docs/media/skins.webp" alt="Settings on the Appearance page: a big preview of MCC Black, and all 18 skins split into Dark and Light, with a glowing ring and a green checkmark on the one in use" /><br /><b>18 skins, one click each</b></td>
-<td align="center"><img src="docs/media/usercard.webp" alt="The user card of a Twitch viewer: account age, following since, subscription, 64 gifted subs and 15,525 Bits, buttons to reply, time out, ban or give a shoutout, and every message they wrote with a search box" /><br /><b>Click a name to see who’s talking</b></td>
+<td align="center"><img src="docs/media/shared-chat.webp" alt="Streaming together? A Twitch Shared Chat in MultichatControl: a slim bar on top of chat with the pictures of the channels, and messages from partner channels with a small tag, from RetroKai and from NordicNova, between normal Twitch, YouTube, Kick and TikTok messages" /><br /><b>Twitch Shared Chat, with who came from where</b></td>
 </tr>
 </table>
 
@@ -457,7 +459,7 @@ MultichatControl's YouTube login has been **reviewed and verified by Google**. G
 
 | | |
 |---|---|
-| 📁 **Your data stays with you** | Settings, logins, saved events, chat history and Streamer.bot logs live in the `user-data` folder beside the exe (the Store version keeps them in its own app folder). There's no server. **Keep that folder private: it holds your logins.** |
+| 📁 **Your data stays with you** | Settings, logins, saved events, chat history, viewers' gift totals and badges, and Streamer.bot logs live in the `user-data` folder beside the exe (the Store version keeps them in its own app folder). There's no server. **Keep that folder private: it holds your logins.** |
 | 🔑 **Logins are encrypted** | With Windows' own protection for your Windows user. They never reach the app's window: the Rust side adds them to each request and only sends each one to its own service. |
 | 👀 **Read-only where it should be** | OBS, Streamlabs Desktop and Meld are only read, never controlled. Streamer.bot only runs what you send with `/sb`, and Speaker.bot only says what you send it or turn on. |
 | 🧱 **Chat can't run code** | Messages are plain text, links open only in your browser, and Twitch's panel is isolated from the app. |

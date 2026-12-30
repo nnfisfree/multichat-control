@@ -22,20 +22,30 @@ interface NewThing {
 const NEW_THINGS: NewThing[] = [
   {
     icon: <Icon.users />,
-    title: 'Twitch Shared Chat',
-    text: 'Streaming together? A bar on top of chat shows everyone, and messages from the other channels say where they came from.',
-    show: { cat: 'chat', target: 'platform-settings' }
+    title: 'A new user card',
+    text: 'Click a name for badges, gifted subs, Bits and every message they wrote. It opens next to your pointer, and you can drag it.'
+  },
+  {
+    icon: <Icon.all />,
+    title: 'A calmer top',
+    text: 'Connections, search, users and settings are in the title bar. Below are only your chats, each with its viewers, and Events.'
   },
   {
     icon: <Icon.palette />,
-    title: 'MCC Black and MCC Light',
-    text: 'Our own skins, with northern lights and a logo that peeks out and cheers for your subs. Four older skins are gone.',
+    title: 'Real northern lights',
+    text: 'MCC Black and MCC Light move like the real thing, and use less of your graphics card.',
     show: { cat: 'appearance', target: 'skins-settings' }
   },
   {
+    icon: <Icon.copy />,
+    title: 'Copy Diagnostics',
+    text: 'Something wrong? Copy what a bug report needs with one click, and see first what gets copied.',
+    show: { cat: 'app', target: 'help-settings' }
+  },
+  {
     icon: <Icon.check />,
-    title: 'Names you can always read',
-    text: 'Black, white and very dark or pale names now fit the background of your skin, 7TV paints too.',
+    title: 'YouTube limit',
+    text: "A stream that ended but was still listed as live could use up YouTube's daily limit. Not anymore.",
     fixed: true
   }
 ]

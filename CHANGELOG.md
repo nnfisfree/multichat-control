@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.1
+
+The first official release.
+
+**New**
+
+- **A new user card.** Click a name to see their badges as icons, how long they've followed and subscribed, and on Twitch how many subs they've gifted and how many Bits they've used in your channel. All their messages are in one list you can scroll and search. The card opens next to your mouse pointer without covering the message, and you can drag it. Twitch only tells apps about gifted subs when someone gifts, so the card says so if it hasn't seen a total yet.
+- **A calmer top.** Connections, search, users and settings moved into the title bar. The row below has only your chats, each with its own viewers, and Events. An app that isn't open, like OBS, no longer looks like a problem. A login that ran out does, and that platform keeps its tab until you fix it.
+- **Real northern lights.** The background of MCC Black and MCC Light now moves like the real thing and uses less of your graphics card than before. It slows down by itself on a weaker PC. Animate Skin in Settings > Appearance keeps it still.
+- **Copy Diagnostics.** Something wrong? Settings > App > Help copies your versions, connections and the last log lines, ready to paste into a bug report. You can read what gets copied and what's left out first. The buttons next to it open the bug report on the website or GitHub.
+
+**Changed**
+
+- **YouTube finds your stream sooner.** The app asks YouTube less while you're offline and looks right away when your streaming app goes live.
+- **Shared Chat is quieter.** The bar and the "from" tag use your skin's own calm colours.
+- **Rounded corners for new installs.** If you already use the app, yours stay as they are.
+
+**Fixed**
+
+- **YouTube could use up its daily limit.** When a stream ended but YouTube still listed it as live, the app kept asking without a pause.
+- **No password box for Speaker.bot.** Speaker.bot has no password, so the box is gone from Settings.
+
 ## 0.9.0
 
 **New**

@@ -209,12 +209,13 @@ const TIMELINE: [version: string, date: string, what: string][] = [
   ['0.8.5', 'Dec 17', 'Streamer.bot actions'],
   ['0.8.6', 'Dec 20', 'Always on Top'],
   ['0.8.7', 'Dec 21', 'Gift bombs in one row'],
-  ['0.9', 'Dec 27', 'Twitch Shared Chat']
+  ['0.9', 'Dec 27', 'Twitch Shared Chat'],
+  ['1.0.1', 'Dec 30', 'First official release']
 ]
 
 // update every release
 
-const RELEASES = 40
+const RELEASES = 41
 const EXE_SIZE = '8.9 MB'
 
 function LinkButton({ name, handle, url, color }: (typeof LINKS)[number]): JSX.Element {
@@ -288,7 +289,7 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
         <p className="story-pull">So, one day, I thought: "Why not just build my own?"</p>
         <p>And that's how MultichatControl was born.</p>
         <p>What started as a personal project became something I wanted to share with the entire streaming community. Because if I needed a tool like this, chances are someone else does too!</p>
-        <span className="about-kicker">From idea to today · one month, {RELEASES} versions</span>
+        <span className="about-kicker">From idea to today · under two months, {RELEASES} versions</span>
         <ol className="story-timeline">
           {TIMELINE.map(([v, date, what], i) => (
             <li key={v} className={i === TIMELINE.length - 1 ? 'now' : ''}><b>{v}</b><span className="tl-date">{date}</span>{what}</li>
