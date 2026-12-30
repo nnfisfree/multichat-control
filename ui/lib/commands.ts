@@ -2,11 +2,14 @@ import { TWITCH_COMMANDS, TWITCH_COMMAND_NAMES } from '../../shared/twitch-comma
 import type { SbAction, SpeakerbotControl, StreamerbotState } from '../../shared/types'
 import { clearHistory } from './store'
 
-/** App-side commands typed in the message box. Never sent to a platform. */
+/** these never go to a platform */
+
 export interface Command {
   name: string
   description: string
-  /** Returns the line to show the user afterwards. */
+
+  /** returns what to tell the user */
+
   run(): Promise<string>
 }
 
@@ -26,17 +29,19 @@ export function findCommand(text: string): Command | undefined {
   return COMMANDS.find((c) => c.name === word)
 }
 
-// command list groups, in display order
+// in this order
+
 export type CommandGroup = 'twitch' | 'app' | 'streamerbot' | 'speakerbot'
 export const COMMAND_GROUPS: CommandGroup[] = ['twitch', 'app', 'streamerbot', 'speakerbot']
 
 export interface CommandInfo {
-  /** What has to be typed to match. */
   name: string
   usage: string
   description: string
   group: CommandGroup
-  /** What picking it puts in the box, if different from `name`. */
+
+  /** only if it's not the same as `name` */
+
   insert?: string
 }
 
@@ -45,10 +50,12 @@ const FIXED: CommandInfo[] = [
   ...COMMANDS.map((c) => ({ name: c.name, usage: c.name, description: c.description, group: 'app' as const }))
 ]
 
-/** `/sb Action name [text for the action]` runs a Streamer.bot action. */
+/** `/sb Action name [text for the action]` */
+
 export const SB_PREFIX = '/sb'
 
-/** SB actions and chat commands as list entries. Disabled ones are skipped. */
+/** without the ones that are off */
+
 export function streamerbotCommands(sb: StreamerbotState): CommandInfo[] {
   if (sb.status !== 'connected') return []
   const actions = sb.actions.filter((a) => a.enabled).map((a): CommandInfo => ({
@@ -62,10 +69,10 @@ export function streamerbotCommands(sb: StreamerbotState): CommandInfo[] {
   return [...actions, ...chat]
 }
 
-/** `/tts text` reads the text aloud in Speaker.bot; `/tts stop`, `/tts pause`... control it. */
+/** `/tts text` reads it, `/tts stop` and others control it */
+
 export const SP_PREFIX = '/tts'
 
-/** The words after /tts that control Speaker.bot instead of being read aloud. */
 export const SP_CONTROLS: { words: string; control: SpeakerbotControl; description: string }[] = [
   { words: 'stop', control: 'stop', description: 'Stops what Speaker.bot is saying right now' },
   { words: 'pause', control: 'pause', description: 'Pauses the Speaker.bot queue' },
@@ -79,7 +86,6 @@ export const SP_CONTROLS: { words: string; control: SpeakerbotControl; descripti
   { words: 'mode command', control: 'mode-command', description: 'Speaker.bot reads only messages that use its TTS commands' }
 ]
 
-/** Speaker.bot's entries, listed whenever it's turned on in Settings. */
 export function speakerbotCommands(on: boolean): CommandInfo[] {
   if (!on) return []
   return [
@@ -90,7 +96,6 @@ export function speakerbotCommands(on: boolean): CommandInfo[] {
 
 export const isSpCommand = (text: string): boolean => text.trim().split(/\s+/)[0]?.toLowerCase() === SP_PREFIX
 
-/** What a `/tts ...` line asks for: a control word, or text to read. */
 export function parseSp(text: string): { control: SpeakerbotControl } | { say: string } {
   const rest = text.trim().slice(SP_PREFIX.length).trim()
   const words = rest.toLowerCase().split(/\s+/).join(' ')
@@ -100,20 +105,25 @@ export function parseSp(text: string): { control: SpeakerbotControl } | { say: s
 
 export const allCommands = (sb: StreamerbotState, sp = false): CommandInfo[] => [...FIXED, ...streamerbotCommands(sb), ...speakerbotCommands(sp)]
 
-/** Autocomplete suggestions for what's been typed so far. */
 export function matchCommands(text: string, sb: StreamerbotState, sp = false): CommandInfo[] {
   const t = text.trimStart().toLowerCase()
   const sbList = streamerbotCommands(sb)
   const spList = speakerbotCommands(sp)
-  // "/tts " followed by the start of a control word
+
+  // "/tts " and the start of a word
+
   if (t.startsWith(`${SP_PREFIX} `)) {
     return spList.filter((c) => c.name !== SP_PREFIX && c.name.startsWith(t) && c.name !== t.trimEnd()).slice(0, 8)
   }
-  // "/sb " followed by part of an action name
+
+  // "/sb " and a part of the name
+
   if (t.startsWith(`${SB_PREFIX} `)) {
     return sbList.filter((c) => c.name.startsWith(SB_PREFIX) && c.name.toLowerCase().startsWith(t) && c.name.toLowerCase() !== t.trimEnd()).slice(0, 8)
   }
-  // stop suggesting once there's a space after the command (picked one, or typing arguments)
+
+  // there's a space, so they already picked one
+
   if (/\s/.test(t)) return []
   if (t.startsWith('!')) return sbList.filter((c) => !c.name.startsWith('/') && c.usage.toLowerCase().split(/\s+/).some((w) => w.startsWith(t))).slice(0, 8)
   if (!t.startsWith('/')) return []
@@ -124,10 +134,8 @@ export const isTwitchCommand = (text: string): boolean => TWITCH_COMMAND_NAMES.h
 
 export const isSbCommand = (text: string): boolean => text.trim().split(/\s+/)[0]?.toLowerCase() === SB_PREFIX
 
-/**
- * Which action a `/sb ...` line names, and the text after it. Longest name wins, so "Scene" and
- * "Scene Two" can both exist.
- */
+/** The longest name wins, so "Scene" and "Scene Two" both work. */
+
 export function findSbAction(text: string, actions: SbAction[]): { action: SbAction; input: string } | null {
   const rest = text.trim().slice(SB_PREFIX.length).trim()
   const lower = rest.toLowerCase()

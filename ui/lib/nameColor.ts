@@ -9,10 +9,12 @@ export const NAME_ROLES: { role: NameRole; label: string; youtube?: string }[] =
   { role: 'member', label: 'Subscribers', youtube: 'Members' }
 ]
 
-/** Same as --twitch, --youtube... in theme.css, as values so they can be made readable. */
+/** same as in theme.css, but as values so we can change them */
+
 const BRAND: Record<Platform, string> = { twitch: '#a970ff', youtube: '#ff4d4d', kick: '#53fc18', tiktok: '#25f4ee' }
 
-/** Highest role first, so a mod who is also a sub gets the mod colour. */
+/** highest role first, so a mod with a sub gets the mod colour */
+
 function roleOf(a: ChatMessage['author']): NameRole | undefined {
   if (a.isBroadcaster) return 'broadcaster'
   if (a.isMod) return 'mod'
@@ -21,14 +23,14 @@ function roleOf(a: ChatMessage['author']): NameRole | undefined {
   return undefined
 }
 
-/** Same person, same colour, every time. Hue only, so it stays readable on every skin. */
+/** the same person always gets the same colour */
+
 export function hashHue(key: string): number {
   let h = 2166136261
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
   return (h >>> 0) % 360
 }
 
-/** The colour a name is drawn in, after the platform's username colour options. */
 export function nameColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformPrefs | undefined, back: Backdrop): string | undefined {
   const c = pickColor(m, prefs)
   return c && readable(c, back)
@@ -46,11 +48,14 @@ function pickColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformP
   }
 }
 
-// Readability: keep the hue, move the lightness until the name stands out from the skin.
+// Keeps the hue and only makes it lighter or darker until you can read it.
 
-export type HSL = [number, number, number] // h 0-360, s 0-1, l 0-1
+// h 0-360, s 0-1, l 0-1
 
-// WCAG AA for text on the usual background, and for large text over a moon, cloud or aurora
+export type HSL = [number, number, number]
+
+// WCAG AA for normal text, and for large text over a moon or cloud
+
 const MIN_USUAL = 4.5
 const MIN_WORST = 3
 const isLight = (back: Backdrop): boolean => back[0] > 0.4
@@ -58,13 +63,15 @@ const reads = (l: number, back: Backdrop): boolean => contrast(l, back[0]) >= MI
 
 const cache = new Map<string, string>()
 
-/** Lightens names that are too dark for a dark skin and darkens names too pale for a light one. */
 export function readable(color: string, back: Backdrop): string {
   const key = back.join() + color
   let out = cache.get(key)
   if (out === undefined) {
     const hsl = parse(color.trim().toLowerCase())
-    out = hsl ? fix(hsl, back) ?? color : color // var(--x) and named colours stay as they are
+
+    // var(--x) and named colours stay as they are
+
+    out = hsl ? fix(hsl, back) ?? color : color
     if (cache.size > 2000) cache.clear()
     cache.set(key, out)
   }
@@ -75,7 +82,9 @@ function fix([h, s, l]: HSL, back: Backdrop): string | undefined {
   const light = isLight(back)
   const good = (y: number): boolean => reads(y, back) && (light ? y < back[1] : y > back[1])
   if (good(lum(h, s, l))) return undefined
-  // Smallest move that reaches the contrast, in whole numbers so the colour checked is the colour shown.
+
+  // Whole numbers, so the colour we check is the one you see.
+
   const hue = Math.round(h), sat = Math.round(s * 100), step = light ? -1 : 1
   let x = Math.round(l * 100)
   while (x !== (light ? 0 : 100) && !good(lum(hue, sat / 100, x / 100))) x += step
@@ -108,7 +117,8 @@ export function rgbToHsl(r: number, g: number, b: number): HSL {
   return [(h * 60 + 360) % 360, s, l]
 }
 
-/** #rgb, #rrggbb, rgb(...) and hsl(...); anything else returns undefined. */
+/** #rgb, #rrggbb, rgb(...) and hsl(...) */
+
 function parse(c: string): HSL | undefined {
   let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(c)
   if (m) {
@@ -123,10 +133,13 @@ function parse(c: string): HSL | undefined {
   return undefined
 }
 
-/** A 7TV paint's shadows, plus a thin outline if parts of it would vanish into the skin. */
+/** with a thin outline if parts of it would vanish */
+
 export function paintShadow(paint: NonNullable<SevenTvLook['paint']>, back: Backdrop): string | undefined {
   const hexes = paint.image?.match(/#[0-9a-f]{6}/gi) ?? []
-  // a picture's colours aren't known, so it always gets the outline
+
+  // nobody knows a picture's colours, so it always gets the outline
+
   const lost = /url\(/.test(paint.image ?? '') || hexes.some((x) => {
     const c = parse(x.toLowerCase())
     return !!c && contrast(lum(...c), back[0]) < 2
@@ -136,5 +149,6 @@ export function paintShadow(paint: NonNullable<SevenTvLook['paint']>, back: Back
   return `drop-shadow(0 0 0.5px ${edge}) drop-shadow(0 0 0.5px ${edge})${paint.shadow ? ` ${paint.shadow}` : ''}`
 }
 
-/** What names sit on in the current skin; re-renders the caller when the skin changes. */
+/** what names sit on in this skin */
+
 export const useBackdrop = (): Backdrop => useStore((s) => backdropOf(skinById(s.settings?.theme)))

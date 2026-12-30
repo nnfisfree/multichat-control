@@ -7,10 +7,8 @@ import { store } from './store'
 const POLL_MS = 1000
 const AUTH_ID = 1
 
-/**
- * Stream health from Streamlabs Desktop's Remote Control API: JSON-RPC over SockJS, read-only. SockJS also
- * answers plain WebSockets on <prefix>/websocket.
- */
+/** Read-only. JSON-RPC over SockJS, which also takes plain WebSockets on <prefix>/websocket. */
+
 export class StreamlabsLink {
   private ws: WebSocket | null = null
   private run = 0
@@ -21,7 +19,9 @@ export class StreamlabsLink {
   private seq = AUTH_ID
   private busy = false
   private state: ObsState = { status: 'off' }
-  // its API doesn't say, so this comes from the running .exe
+
+  // the API doesn't say, so this is from the .exe
+
   private version: string | undefined
 
   constructor(private send: (s: ObsState) => void) {}
@@ -77,7 +77,9 @@ export class StreamlabsLink {
     })
     ws.on('message', (raw) => {
       if (run !== this.run) return
-      // replies end in a newline, and one frame can hold more than one
+
+      // one frame can have more than one answer
+
       for (const line of String(raw).split('\n')) {
         if (!line.trim()) continue
         let msg: any

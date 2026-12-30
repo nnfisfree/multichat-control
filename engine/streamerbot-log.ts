@@ -4,13 +4,21 @@ import { core } from './core'
 
 const FOLDER = 'logs/streamer.bot-actions-history'
 const KEEP_STREAMS = 10
-// same gap as the chat history: this long without an action, and the next one starts a new file
+
+// after this long the next action starts a new file
+
 const GAP_MS = 2 * 60 * 60 * 1000
-// a stream that comes back this soon (OBS restarted, connection dropped) stays in its file
+
+// OBS restarted or the connection dropped
+
 const SAME_STREAM_MS = 30 * 60 * 1000
-// a bot left running for days with timed actions still gets a new file now and then
+
+// for bots that run for days
+
 const MAX_AGE_MS = 48 * 60 * 60 * 1000
-// viewers' names are in here, YouTube's too, so it goes by the same limit as YouTube's chat
+
+// viewers' names are in here, so YouTube's limit counts
+
 const KEEP_MS = YOUTUBE_KEEP_MS
 const MAX_CHARS = 5_000_000
 const FLUSH_MS = 3000
@@ -18,7 +26,9 @@ const EXPIRE_EVERY_MS = 24 * 60 * 60 * 1000
 
 const NAME = /\/(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(_live)?\.log$/
 const HEAD = /^=== (\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d) /gm
-// these never belong in a readable file
+
+// never write these to a file
+
 const SECRET = /pass(word|wd)|secret|token|api_?key|stream_?key|authorization|cookie/i
 
 const two = (n: number): string => String(n).padStart(2, '0')
@@ -46,10 +56,8 @@ function entry(r: SbRun): string {
   return `${lines.join('\n')}\n\n`
 }
 
-/**
- * Finished Streamer.bot actions as plain text, one file per stream: the last ten, a month at most. Files from
- * live streams end in "_live" and are counted separately.
- */
+/** One text file per stream. "_live" in the name means it was a real stream. */
+
 export class SbLog {
   private names: string[] = []
   private current: { name: string; start: number; last: number; size: number; live: boolean } | null = null
@@ -57,12 +65,13 @@ export class SbLog {
   private liveAt = 0
   private buffer = ''
   private timer: ReturnType<typeof setTimeout> | null = null
-  // one write at a time, or trimming a full file could lose what's appended meanwhile
+
+  // one at a time, or trimming could lose a line
+
   private writing: Promise<void> = Promise.resolve()
 
   constructor(private enabled: () => boolean) {}
 
-  /** Continues the latest file if its last action was only a little while ago. */
   async init(): Promise<void> {
     this.names = (await core.listFolder(FOLDER).catch((): string[] => [])).filter((n) => NAME.test(n)).sort()
     if (!this.enabled()) return this.clear()
@@ -73,11 +82,12 @@ export class SbLog {
     const text = (await core.readFile(name).catch(() => null)) ?? ''
     const times = [...text.matchAll(HEAD)].map(timeIn)
     const last = times.at(-1) ?? 0
-    // an action that finished while the file was being read may have started one already
+
+    // an action may have finished while we were reading
+
     if (!this.current && Date.now() - last < GAP_MS) this.current = { name, start: timeIn(name.match(NAME)!), last, size: text.length, live: name.endsWith('_live.log') }
   }
 
-  /** Whether the streaming app is live, on every one of its updates. */
   setLive(live: boolean): void {
     const now = Date.now()
     if (live && !this.live && this.current) {
@@ -114,7 +124,9 @@ export class SbLog {
     if (!c || !this.buffer) return
     const text = this.buffer
     this.buffer = ''
-    // the log is nice to have, the app keeps working if a write fails
+
+    // the app works without the log
+
     this.queue(() => core.appendFile(c.name, text))
     if (c.size > MAX_CHARS) {
       c.size = MAX_CHARS * 0.6
@@ -126,7 +138,8 @@ export class SbLog {
     }
   }
 
-  /** Turned off in Settings: everything saved goes too. */
+  /** turned off means delete everything too */
+
   clear(): void {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null

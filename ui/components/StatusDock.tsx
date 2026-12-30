@@ -5,20 +5,21 @@ import { PlatformIcon, StreamAppLogo } from './Icons'
 import { formatCount, Heart, shortCount, Star, useChannelStats, type ChannelNumbers } from './ChannelNumbers'
 import { ObsGraph, recordObsSample } from './ObsGraph'
 
-/** Ticks every second while we're live or recording. */
 function useSecondTick(on: boolean): number {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     if (!on) return
-    // poll at 250ms so the display flips right on the second boundary, never skips or stalls
+
+    // four times a second, so it never skips one
+
     const t = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(t)
   }, [on])
   return now
 }
 
-// OBS reports uptime every 2s and we keep counting locally in between. A fresh report can be a hair
-// behind our local count, so never step backwards; a big drop means a new stream, so reset then.
+// We count between OBS's reports. Never step back, only a big drop is a new stream.
+
 let lastUptime = 0
 const running = (durationMs: number, at: number, now: number): number => {
   const t = durationMs + Math.max(0, Math.min(now - at, 10000))
@@ -36,24 +37,31 @@ const clock = (ms: number): string => {
 const pct = (part: number, total: number): string => (total ? `${((part / total) * 100).toFixed(1)}%` : '0.0%')
 const mib = (bytes: number): string => `${(bytes / 1048576).toLocaleString(undefined, { maximumFractionDigits: 1 })} MiB`
 const kbps = (n?: number): string => (n === undefined ? '…' : `${n.toLocaleString()} kb/s`)
-// the hover card's small boxes: 6.38 Mb/s, like the graph
+
+// 6.38 Mb/s, like the graph
+
 const mbps = (n?: number): string => (n === undefined ? '…' : `${(n / 1000).toFixed(2)} Mb/s`)
 
-// Streamlabs gives the percentage itself, OBS gives the counts
+// Streamlabs gives the percentage, OBS only the counts
+
 const dropRatio = (s: ObsStats): number => (s.stream.droppedPct !== undefined ? s.stream.droppedPct / 100 : s.stream.total ? s.stream.dropped / s.stream.total : 0)
 const dropText = (s: ObsStats): string => `${(dropRatio(s) * 100).toFixed(1)}%`
-// >1% dropped is worth a look, >5% means the stream is struggling
+
+// 1% is worth a look, 5% is trouble
+
 const dropTone = (s: ObsStats): string => {
   const r = dropRatio(s)
   return s.stream.reconnecting || r > 0.05 ? 'bad' : r > 0.01 ? 'warn' : ''
 }
 
-/** "OBS Studio 33.0.3", or just the name when the version couldn't be read. */
+/** "OBS Studio 33.0.3", or only the name */
+
 const appName = (s: ObsStats): string => `${STREAM_APPS[s.app]}${s.version ? ` ${s.version}` : ''}`
 
 const size = (r: { width: number; height: number }): string => `${r.width}×${r.height}`
 
-/** Canvas, scaled output, and what actually goes to the stream if the encoder rescales again. */
+/** the encoder can scale once more */
+
 function resolutionRows(s: ObsStats): [string, string][] {
   const o = s.output
   if (!o) return []
@@ -70,7 +78,8 @@ const liveText = (s: ObsStats, now: number): string =>
 const recText = (s: ObsStats, now: number): string =>
   s.record.paused ? 'Paused' : s.record.active ? `Recording ${clock(s.record.durationMs + Math.max(0, Math.min(now - s.at, 10000)))}` : 'Inactive'
 
-/** Streamlabs and Meld share less than OBS, so their panels only show what they really send. */
+/** only what Streamlabs and Meld really tell us */
+
 function LimitedDetails({ s, now }: { s: ObsStats; now: number }): JSX.Element {
   const meld = s.app === 'meld'
   return (
@@ -144,7 +153,8 @@ function Details({ s, now }: { s: ObsStats; now: number }): JSX.Element {
   )
 }
 
-/** While no streaming app is connected yet, the supported apps' logos take turns, one flipping in after another. */
+/** the logos take turns until an app connects */
+
 const APP_ORDER = Object.keys(STREAM_APPS) as (keyof typeof STREAM_APPS)[]
 function WaitingLogos(): JSX.Element {
   const [i, setI] = useState(0)
@@ -155,13 +165,10 @@ function WaitingLogos(): JSX.Element {
   return <span className="app-cycle" aria-hidden="true"><span key={i} className="app-cycle-logo"><StreamAppLogo app={APP_ORDER[i]} size={13} /></span></span>
 }
 
-// how long the go-live animation of the app icon plays
 const LAUNCH_MS = 2600
 
-/**
- * Every connected platform's followers and subs, for the hover card. One real table, so the columns
- * size to the widest number and always line up; the icons sit in the headers, not on every row.
- */
+/** One table, so the numbers always line up. */
+
 function ChannelRows({ list }: { list: ChannelNumbers[] }): JSX.Element {
   const subs = list.some((n) => n.sub !== undefined)
   return (
@@ -194,7 +201,6 @@ function ChannelRows({ list }: { list: ChannelNumbers[] }): JSX.Element {
   )
 }
 
-/** LIVE / RECONNECTING with the running time. */
 function LiveState({ s, now }: { s: ObsStats; now: number }): JSX.Element {
   return (
     <span className={s.stream.reconnecting ? 'dock-state bad' : 'dock-state live'}>
@@ -203,7 +209,6 @@ function LiveState({ s, now }: { s: ObsStats; now: number }): JSX.Element {
   )
 }
 
-/** The streaming app's part of the hover card: state, the four numbers you check most, the graph. */
 function AppSummary({ s, now }: { s: ObsStats; now: number }): JSX.Element {
   const live = s.stream.active
   const full = s.app !== 'meld'
@@ -232,31 +237,37 @@ function AppSummary({ s, now }: { s: ObsStats; now: number }): JSX.Element {
   )
 }
 
-/**
- * One pill for the stream's state and the connected platforms. Hover for numbers and graph, click for full
- * stats. Before the streaming app connects, a click opens its settings.
- */
+/** Hover for the numbers, click for everything. */
+
 export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   const obs = useStore((s) => s.obs)
   const enabled = useStore((s) => s.settings?.obsEnabled ?? false)
   const demo = useStore((s) => !!s.boot?.demo)
   const app = useStore((s) => s.settings?.streamApp ?? 'obs')
   const showStats = useStore((s) => s.settings?.showStats ?? true)
-  // the logos follow the connections; "Show Channel Stats" only turns the numbers off
+
+  // "Show Channel Stats" only hides the numbers, not the logos
+
   const statuses = useStore((s) => s.statuses)
   const platforms = PLATFORMS.filter((p) => connected(statuses, p))
   const channels = useChannelStats(showStats)
   const [open, setOpen] = useState(false)
-  // the app icon plays its animation when the stream goes live (not when we join one already live)
+
+  // only when the stream starts, not when we join one
+
   const [launch, setLaunch] = useState(false)
-  // last reading's app and live state; null while there are no stats (connecting, reconnecting)
+
+  // null while there are no stats
+
   const was = useRef<{ app: string; live: boolean } | null>(null)
   const statsApp = obs.stats?.app ?? null
   const isLive = !!obs.stats?.stream.active
   useEffect(() => {
     const prev = was.current
     was.current = statsApp ? { app: statsApp, live: isLive } : null
-    // only a real "not live → live" on the same app counts, not connecting to a stream already running
+
+    // the same app has to go from off to live
+
     if (prev && statsApp && prev.app === statsApp && !prev.live && isLive) setLaunch(true)
   }, [statsApp, isLive])
   useEffect(() => {
@@ -264,14 +275,20 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
     const t = setTimeout(() => setLaunch(false), LAUNCH_MS)
     return () => clearTimeout(t)
   }, [launch])
-  // hovering the pill shows the card; it stays while the mouse is on the pill or the card
+
+  // stays while the mouse is on either of them
+
   const [peek, setPeek] = useState(false)
   const peekTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // after a click closes the full stats, don't pop the card straight back until the mouse leaves
+
+  // after closing it, wait until the mouse is gone
+
   const hush = useRef(false)
   const box = useRef<HTMLDivElement>(null)
   const now = useSecondTick(!!obs.stats && (obs.stats.stream.active || obs.stats.record.active))
-  // keep the graph's history filling even while nothing is open
+
+  // also while nothing is open
+
   useEffect(() => { if (obs.stats) recordObsSample(obs.stats) }, [obs.stats])
   useEffect(() => () => { if (peekTimer.current) clearTimeout(peekTimer.current) }, [])
   useEffect(() => {
@@ -286,8 +303,9 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   const s = appShown && obs.status === 'connected' ? obs.stats : undefined
   const problem = appShown && !s && obs.status === 'error'
   const live = !!s?.stream.active
-  // before the streaming app connects: a problem belongs to the chosen app, so it keeps that app's
-  // logo; while waiting, the logos take turns
+
+  // a problem keeps the app's logo, waiting shows them in turns
+
   const notYetLogo = (size: number): JSX.Element => (problem ? <StreamAppLogo app={app} size={size} /> : <WaitingLogos />)
   const notYetText = obs.detail ?? `Waiting for ${STREAM_APPS[app]}`
   const numbersOf = (p: (typeof platforms)[number]): ChannelNumbers | undefined => channels.find((n) => n.platform === p)
@@ -295,12 +313,16 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   const hover = (on: boolean): void => {
     if (peekTimer.current) clearTimeout(peekTimer.current)
     if (!on) hush.current = false
-    // short delays: no flash when the mouse just passes by, and time to cross the gap up to the card
+
+    // so it doesn't flash when the mouse just passes
+
     peekTimer.current = setTimeout(() => setPeek(on && !hush.current), on ? 120 : 220)
   }
   const click = (): void => {
     if (!s) {
-      // not connected yet: the fix is in the streaming app settings
+
+      // not connected, the fix is in Settings
+
       if (appShown) {
         setPeek(false)
         onFix?.()
@@ -319,7 +341,9 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
         <span className={`app-logo app-${s.app}${live ? ' on-air' : ''}${launch ? ' launch' : ''}`} aria-hidden="true"><StreamAppLogo app={s.app} size={14} /></span>
         {live ? <LiveState s={s} now={now} /> : <span className="dock-dot ready" />}
         {s.record.active && <span className="dock-state rec"><span className="dock-dot" /> REC</span>}
-        {/* frames dropping is the one number worth seeing without hovering */}
+
+        {/* the one number worth seeing without hovering */}
+
         {live && s.app !== 'meld' && dropTone(s) && <span className={`dock-drop ${dropTone(s)}`}>{dropText(s)} dropped</span>}
       </>
     )
@@ -346,7 +370,9 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
           return (
             <span key={p} className={`dock-logo ${p}`}>
               <PlatformIcon platform={p} size={13} />
-              {/* no streaming app: there's room for the follower counts themselves */}
+
+              {/* no app, so there's room for the numbers */}
+
               {!appShown && follow !== undefined && <b>{shortCount(follow)}</b>}
             </span>
           )

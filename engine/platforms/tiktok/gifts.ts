@@ -1,16 +1,17 @@
 import type { StreamEvent } from '../../../shared/types'
 import { giftEvent, tiktokEvent, type TikTokItem, type TikTokUser } from './normalize'
 
-/** A streak with no update for this long counts as finished, in case its last message got lost. */
+/** the last message can get lost */
+
 export const STREAK_IDLE_MS = 4000
 
-/**
- * TikTok sends a streak gift once per tap with a growing count, then once more with `end`. Reported once when
- * it's done, so chat gets one "Rose ×25" and not 25 Roses.
- */
+/** TikTok sends one message per tap. Wait for the end, so chat gets one "Rose ×25" and not 25. */
+
 export class GiftStreaks {
   private open = new Map<string, { item: TikTokItem; timer: ReturnType<typeof setTimeout> }>()
-  // finished streaks, so a late duplicate (e.g. replayed after a reconnect) doesn't count twice
+
+  // so a late copy doesn't count twice
+
   private done = new Set<string>()
 
   constructor(private emit: (e: StreamEvent) => void, private idleMs = STREAK_IDLE_MS) {}
@@ -26,7 +27,9 @@ export class GiftStreaks {
     if (this.done.has(key)) return
     const before = this.open.get(key)
     if (before) clearTimeout(before.timer)
-    // counts only go up; an out-of-order older update must not shrink the streak
+
+    // counts only go up, so ignore late ones
+
     const item = before && (Number(before.item.repeat) || 1) > count ? { ...it, repeat: before.item.repeat } : it
     if (it.end) {
       this.open.delete(key)
@@ -50,7 +53,6 @@ export class GiftStreaks {
     this.emit(giftEvent({ key, ts: it.ts || Date.now(), user: it.user, name: it.name ?? '', image: it.image, diamonds: Math.max(0, Number(it.diamonds) || 0), count }))
   }
 
-  /** Stream ended or we're stopping: report open streaks as they stand. */
   flush(): void {
     for (const key of [...this.open.keys()]) {
       const s = this.open.get(key)!
@@ -65,10 +67,8 @@ export class GiftStreaks {
   }
 }
 
-/**
- * Likes arrive constantly, so they never go into chat. Every interval, anyone who tapped a lot gets
- * one "sent 120 likes" line in the events list; the room total shows in the viewer stats.
- */
+/** Likes never stop, so they stay out of chat. Big tappers get one line in Events. */
+
 export class LikeTally {
   private byUser = new Map<string, { user: TikTokUser; n: number }>()
   total = 0

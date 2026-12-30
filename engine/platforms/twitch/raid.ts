@@ -1,13 +1,12 @@
 import type { RaidInfo } from '../../../shared/types'
 import type { Helix } from './connector'
 
-// Twitch sends the raid by itself 90s after it's started
+// Twitch sends it after 90 s
+
 export const RAID_COUNTDOWN_MS = 90_000
 
-/**
- * Starts the raid and collects what the raid bar shows: avatar, game, viewers and title. If a
- * lookup fails the raid still goes ahead, there's just less to show.
- */
+/** If a lookup fails the raid still goes, the bar just shows less. */
+
 export async function startRaid(helix: Helix, me: string, login: string): Promise<RaidInfo> {
   const clean = login.trim().replace(/^@/, '').toLowerCase()
   if (!clean) throw new Error('Add a channel name, like /raid username.')
@@ -17,7 +16,9 @@ export async function startRaid(helix: Helix, me: string, login: string): Promis
   const startedAt = Date.parse(r?.data?.[0]?.created_at ?? '') || Date.now()
   const s = (await helix('GET', '/streams', { user_id: u.id }).catch(() => null))?.data?.[0]
   let game: string | undefined = s?.game_name || undefined
-  // offline channels still have a category set, show it as what they last streamed
+
+  // offline channels still have their last game
+
   if (!s) game = (await helix('GET', '/channels', { broadcaster_id: u.id }).catch(() => null))?.data?.[0]?.game_name || undefined
   return {
     login: u.login, name: u.display_name || u.login, avatar: u.profile_image_url || undefined,

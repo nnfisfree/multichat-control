@@ -1,22 +1,27 @@
-/*
- * The northern lights behind MCC Black and MCC Light. Streamers run this next to a game and OBS, so it has to
- * cost next to nothing: it's drawn small and stretched (the lights are soft anyway), at a low frame rate, and
- * steps down by itself on a PC that can't keep up, in the end to a still picture.
- */
+// Has to cost almost nothing next to a game and OBS, so it's small, stretched and slow, and still on weak PCs.
 
-/** Pixels drawn per frame and frames per second. The last one is the still picture. */
+/** the last one stands still */
+
 const LEVELS = [{ pixels: 170_000, fps: 30 }, { pixels: 75_000, fps: 20 }, { pixels: 75_000, fps: 0 }]
 const STILL = LEVELS.length - 1
-/** Slower than this for one frame and the PC gets the next level. */
+
+/** slower than this goes one level down */
+
 const SLOW_MS = 4
-/** Frames arriving this much late on average: something else (a game) needs the GPU. */
+
+/** this late means a game needs the GPU */
+
 const LATE_MS = 28
 const CHECK_FRAMES = 60
-/** After stepping down, try the better level again, but not forever. */
+
+/** try the better level again, but not forever */
+
 const RETRY_MS = 180_000
 const RETRIES = 2
 const FLARE_S = 5
-/** The moment shown when nothing moves. */
+
+/** what you see when nothing moves */
+
 const STILL_AT = 42
 
 const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
@@ -55,14 +60,17 @@ void main(){
 
 export interface Aurora { move(on: boolean): void; flare(): void; stop(): void }
 
-/** null when there's no WebGL: the CSS background under the canvas stays. */
+/** null without WebGL, then the CSS background stays */
+
 export function startAurora(canvas: HTMLCanvasElement, light: boolean): Aurora | null {
   const options: WebGLContextAttributes = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }
   const card = canvas.getContext('webgl', { ...options, failIfMajorPerformanceCaveat: true })
   const gl = card ?? canvas.getContext('webgl', options)
   if (!gl) return null
   const info = gl.getExtension('WEBGL_debug_renderer_info')
-  // no graphics card (or a broken driver): the processor would draw it all, so it stays still
+
+  // without a graphics card the processor would do it all, so stand still
+
   const software = !card || /swiftshader|basic render|llvmpipe|software/i.test(String(info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))
   let uniform: Record<string, WebGLUniformLocation | null> = {}
   const setup = (): boolean => {
@@ -77,7 +85,9 @@ export function startAurora(canvas: HTMLCanvasElement, light: boolean): Aurora |
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false
     gl.useProgram(program)
-    // one triangle that covers everything
+
+    // one triangle covers everything
+
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
     const at = gl.getAttribLocation(program, 'a')
@@ -122,12 +132,18 @@ export function startAurora(canvas: HTMLCanvasElement, light: boolean): Aurora |
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
-  /** How long this PC really takes for a frame: reading a pixel back waits until it's drawn. */
+  /** Reading a pixel waits until the frame is really done. */
+
   const cost = (): number => {
     const pixel = new Uint8Array(4)
     const wait = (): void => { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel) }
-    wait() // the first one also compiles
-    // the quickest of three: the app is still starting up, which slows some down
+
+    // the first one also compiles
+
+    wait()
+
+    // the best of three, the app is still busy starting
+
     return Math.min(...[1, 2, 3].map(() => { const from = performance.now(); wait(); return performance.now() - from }))
   }
 
@@ -142,7 +158,9 @@ export function startAurora(canvas: HTMLCanvasElement, light: boolean): Aurora |
     const wanted = 1000 / LEVELS[level].fps
     const gap = now - last
     last = now
-    // a long gap is the window coming back, not a slow PC
+
+    // the window came back, that's not a slow PC
+
     if (gap < 1000) {
       clock += gap / 1000
       late += Math.max(0, gap - wanted)
@@ -158,7 +176,9 @@ export function startAurora(canvas: HTMLCanvasElement, light: boolean): Aurora |
     clearTimeout(timer)
     cancelAnimationFrame(raf)
     if (!moving || lost || level === STILL) return
-    // the timer keeps the browser from redrawing the window 60 times a second for nothing
+
+    // so the window isn't redrawn 60 times a second for nothing
+
     timer = setTimeout(() => { raf = requestAnimationFrame(frame) }, 1000 / LEVELS[level].fps - 4)
   }
 

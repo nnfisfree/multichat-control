@@ -1,4 +1,5 @@
 // no console window in release builds
+
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod appversion;
@@ -23,14 +24,15 @@ mod youtube;
 use serde::Serialize;
 use tauri::{Emitter, WebviewUrl, WebviewWindowBuilder};
 
-/// Replaces Tauri's defaults, so they're repeated; chat must keep running unthrottled in the tray. No
-/// --in-process-gpu: since WebView2 158 it leaves every <select> list blank.
+// These replace Tauri's defaults. --in-process-gpu leaves every <select> blank since WebView2 158.
+
 pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
     --disable-background-timer-throttling --disable-renderer-backgrounding \
     --disable-backgrounding-occluded-windows --renderer-process-limit=1 \
     --disk-cache-size=52428800";
 
-/// Dev builds can expose a debugging port (NNF_DEBUG_PORT). Never in release.
+// a debugging port for dev builds only
+
 pub fn browser_args() -> String {
     match std::env::var("NNF_DEBUG_PORT") {
         Ok(port) if cfg!(debug_assertions) && port.chars().all(|c| c.is_ascii_digit()) => format!("{BROWSER_ARGS} --remote-debugging-port={port}"),
@@ -38,16 +40,19 @@ pub fn browser_args() -> String {
     }
 }
 
-/// Handed to the engine on startup.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
     demo: bool,
-    /// `--hype`: the demo also runs Hype Trains and Piñatas (only for README screenshots).
+
+    // Hype Trains and Piñatas in the demo, for screenshots
+
     demo_hype: bool,
     version: String,
     data_dir: String,
-    /// Installed from the Microsoft Store: the Store does the updates.
+
+    // the Store does its own updates
+
     store: bool,
 }
 
@@ -63,14 +68,20 @@ fn app_info(app: tauri::AppHandle) -> AppInfo {
 }
 
 fn main() {
-    // just updated: let the old copy finish closing first, or the one-copy rule closes this one
+
+    // after an update, wait for the old copy or the one-copy rule closes this one
+
     updater::wait_for_previous();
-    // no WebView2 means no window at all, so say so and offer Microsoft's installer
+
+    // no WebView2, no window: say so and offer the installer
+
     if !webview2::ensure() {
         return;
     }
     let result = tauri::Builder::default()
-        // second launch just focuses the window that's already open
+
+        // a second launch only brings up the open window
+
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             window::show(app);
             let _ = app.emit("app:second-instance", ());
@@ -84,13 +95,18 @@ fn main() {
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(420.0, 420.0)
                 .decorations(false)
-                // OBS's Automatic Window Capture only uses WGC for classes it knows, such as "Chrome". Its
-                // BitBlt fallback shows WebView2 as a frozen frame.
+
+                // OBS only captures this well when the class name has "Chrome" in it.
+
                 .window_classname("MultichatControl_Chrome_Window")
-                // stays hidden until it's been moved back to its saved spot, so it never jumps
+
+                // hidden until it's back in its old spot, so it doesn't jump
+
                 .visible(false)
                 .data_directory(paths::webview_dir())
-                // let the Settings font list read installed fonts without prompting every time
+
+                // the font list in Settings, without asking every time
+
                 .on_permission_request(|_, kind| match kind {
                     tauri::webview::PermissionKind::LocalFonts => tauri::webview::PermissionResponse::Allow,
                     _ => tauri::webview::PermissionResponse::Default,
@@ -100,7 +116,9 @@ fn main() {
             placement::restore(&main);
             window::watch_close(&main);
             wobble::install(&main);
-            // Fallback: the window is shown anyway if the page never calls app_ready / app_painted.
+
+            // show the window anyway if the page never reports back
+
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(4));

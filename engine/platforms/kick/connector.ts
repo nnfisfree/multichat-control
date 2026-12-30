@@ -11,7 +11,8 @@ import { KickSocket } from './socket'
 
 const API = 'https://api.kick.com/public/v1'
 
-// Kick's numbers are sometimes strings or junk; only accept non-negative integers.
+// Kick sometimes sends text or junk here
+
 const count = (v: unknown): number | undefined => {
   const n = typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : undefined
@@ -31,13 +32,11 @@ export class KickConnector implements Connector {
   private run = 0
   constructor(private ctx: ConnectorContext) {}
 
-  /** Authenticated call to Kick's public API. Rust adds and refreshes the token. */
   private async api(method: string, path: string, body?: unknown): Promise<any> {
     if (!this.loggedIn) throw new Error('Not logged in to Kick.')
     return api('kick', method, API + path, body)
   }
 
-  /** Rust found the token revoked or expired: stop and ask for a new login. */
   async loginEnded(): Promise<void> {
     if (!this.loggedIn) return
     this.loggedIn = false
@@ -85,7 +84,8 @@ export class KickConnector implements Connector {
     }
   }
 
-  /** The public API has no event history, but the channel page lists past streams. */
+  /** the API has no history, but the channel page lists old streams */
+
   private loadPast(d: KickChannel): void {
     for (const v of d.past) {
       this.ctx.event({ id: `kick-stream-${v.id}-on`, platform: 'kick', ts: v.start, type: 'stream', text: 'Stream went live', subject: v.title || undefined, details: {}, history: true })
@@ -114,10 +114,8 @@ export class KickConnector implements Connector {
 
   private viewerCache: { at: number; info: UsersInfo } | null = null
 
-  /**
-   * Avatar from the official API; follow/sub info from the internal endpoints kick.com itself uses,
-   * when Cloudflare lets us through. Either half can be missing.
-   */
+  /** The follow and sub info comes from kick.com's own endpoints, so it can be missing. */
+
   async profile(user: UserEntry): Promise<UserProfile> {
     const official = (await this.api('GET', `/users?id=${encodeURIComponent(user.id)}`).catch(() => null))?.data?.[0]
     const slug = (user.login ?? user.name).toLowerCase()
@@ -134,13 +132,12 @@ export class KickConnector implements Connector {
     }
   }
 
-  // Follower count from the channel page. Changes slowly, so it's only re-read every few minutes.
+  // changes slowly
+
   private followers: { at: number; n?: number } = { at: 0 }
 
-  /**
-   * Subs come from the API. The API has no follower count at all, so that one comes from the same
-   * public channel page the chat socket uses.
-   */
+  /** The API has no follower count, so that's from the channel page. */
+
   async stats(): Promise<ChannelStats> {
     if (!this.loggedIn) return {}
     const [ch, followers] = await Promise.all([
@@ -161,7 +158,8 @@ export class KickConnector implements Connector {
     return this.followers.n
   }
 
-  /** Kick doesn't list who's watching, only how many. */
+  /** Kick only says how many */
+
   async users(): Promise<UsersInfo> {
     if (!this.loggedIn) return { live: false }
     if (this.viewerCache && Date.now() - this.viewerCache.at < 30000) return this.viewerCache.info

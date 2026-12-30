@@ -15,9 +15,10 @@ interface Props {
   onMenu(e: MouseEvent, m: ChatMessage): void
   onReply(m: ChatMessage): void
   onQuick(m: ChatMessage, anchor: DOMRect): void
-  /** Message whose quick menu is open. */
   quickId?: string
-  /** Search results are showing instead: stay mounted (scroll place, pause) but out of sight. */
+
+  /** search is open, stay here but out of sight */
+
   hidden?: boolean
 }
 
@@ -25,9 +26,10 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
   const scroller = useRef<HTMLDivElement>(null)
   const [paused, setPaused] = useState(false)
   const pausedRef = useRef(false)
-  // newest message at the moment the user scrolled up, so only later ones count as new
+
+  // so only later ones count as new
+
   const pausedAt = useRef<string | undefined>(undefined)
-  // distance from the bottom to hold while older chat is prepended
   const anchor = useRef<number | null>(null)
   const programmatic = useRef(false)
 
@@ -62,7 +64,8 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
     else if (!bottom && !pausedRef.current) setPause(true)
   }
 
-  // row heights settle after measuring, so keep pinning to the bottom for a few frames
+  // rows change height once measured, so stay at the bottom for a few frames
+
   useLayoutEffect(() => {
     if (pausedRef.current) return
     toBottom()
@@ -72,7 +75,8 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
 
   useEffect(() => () => setHoldHistory(false), [])
 
-  // older chat was added on top: keep the same lines in view while the new rows get measured
+  // keep the same lines in view while the new rows are measured
+
   useLayoutEffect(() => {
     const el = scroller.current
     if (anchor.current === null || !el) return
@@ -89,11 +93,14 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
     return () => cancelAnimationFrame(raf)
   }, [messages[0]?.id])
 
-  // a search result was picked: hold chat there, bring the message to the middle and flash it
+  // jump to a search result and flash it
+
   const focus = useStore((s) => s.focus)
   const [flash, setFlash] = useState<string | null>(null)
   useEffect(() => {
-    // each jump is used once, not again when a later tab switch remounts the list
+
+    // only once, not again after a tab switch
+
     if (!focus || focus.n === handledFocus) return
     const i = messages.findIndex((m) => m.id === focus.id)
     if (i < 0) return
@@ -101,7 +108,9 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
     setPause(true)
     programmatic.current = true
     v.scrollToIndex(i, { align: 'center' })
-    // rows above get measured as they come into view, so aim again once they have
+
+    // the rows above get measured late, so aim again
+
     const again = [60, 160, 320].map((ms, k, all) => setTimeout(() => {
       v.scrollToIndex(i, { align: 'center' })
       if (k === all.length - 1) requestAnimationFrame(() => { programmatic.current = false })
@@ -118,7 +127,9 @@ export function ChatList({ messages, showPlatform, showTime, onMenu, onReply, on
 
   const older = useStore((s) => s.historySessions[s.historySessions.length - 1 - s.historyShown])
   const loadOlder = (): void => {
-    // prepend older chat, the view stays where the user is reading
+
+    // the view stays where it is
+
     setPause(true)
     const el = scroller.current
     if (el) anchor.current = el.scrollHeight - el.scrollTop

@@ -13,7 +13,6 @@ interface Props {
   onSettings(): void
 }
 
-/** Title bar buttons for the whole app: connections, search, users, settings. */
 export function TopTools({ searchOpen, usersOpen, settingsOpen, onSearch, onUsers, onSettings }: Props): JSX.Element {
   const statuses = useStore((s) => s.statuses)
   const users = useStore((s) => s.users)

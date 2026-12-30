@@ -6,13 +6,20 @@ import { clearConfettiSides, confettiSides } from '../lib/confetti'
 import { playDrop } from '../lib/drops'
 import { getState, useStore } from '../lib/store'
 
-// skip anything this old on arrival (late history, reconnects), same as the pop-ups
+// too old to celebrate, like after a reconnect
+
 const FRESH_MS = 60000
-// after the follow cannons stop, let the burst open up and start floating down before the next one starts
+
+// let it fall for a bit before the next one
+
 const CONFETTI_SETTLE_MS = 3500
-// a long queue on a busy stream: new ones past this are skipped rather than playing for minutes
+
+// or a busy stream would play for minutes
+
 const MAX_WAITING = 12
-// the same cheer, gift bomb or tip reported twice (Twitch itself plus an alert service) only plays once
+
+// Twitch and an alert service can both report it
+
 const SAME_EVENT_MS = 15000
 
 interface Item { kind: AnimationKind; seconds: number; strength: number; symbol?: string }
@@ -22,10 +29,8 @@ const TWITCH_KINDS: AnimationKind[] = ['follow', 'bits', 'gifts']
 const bitsOf = (e: StreamEvent): number => Number(/^([\d,.\s]+)/.exec(e.amount ?? '')?.[1]?.replace(/\D/g, '') || 0)
 const giftsOf = (e: StreamEvent): number => Number(/^gifted (\d+) subs?\b/i.exec(e.text)?.[1] ?? 0)
 
-/**
- * "$10.00", "25,00 €", "1.234,56 €", "US$5.00" → the number. The last "." or "," is the decimal
- * point when one or two digits follow it, otherwise every separator is a thousands one.
- */
+/** "$10.00", "25,00 €", "1.234,56 €". The last sign is the decimal point if one or two digits follow. */
+
 export function moneyOf(amount: string | undefined): number {
   const raw = /\d[\d.,\s  ]*/.exec(amount ?? '')?.[0].replace(/[\s  ]/g, '').replace(/[.,]$/, '')
   if (!raw) return 0
@@ -35,20 +40,21 @@ export function moneyOf(amount: string | undefined): number {
   return Number(`${whole || '0'}${decimals ? `.${raw.slice(sep + 1)}` : ''}`) || 0
 }
 
-/** The currency sign printed on the banknotes: "$" for any dollar, else the sign or code as shown. */
+/** "$" for any dollar */
+
 const symbolOf = (amount: string | undefined): string => {
   const sign = (amount ?? '').replace(/[\d.,\s  -]/g, '')
   return !sign || sign.includes('$') ? '$' : sign.slice(0, 3)
 }
 
-/** A tip that rains banknotes: StreamElements / Streamlabs / Fourthwall donations and Buy Me a Coffee coffees (not shop sales or orders). */
+/** no shop sales */
+
 const tipSource = (e: StreamEvent): TipAnimationSource | undefined =>
   e.type !== 'donation' ? undefined
     : (e.source === 'streamelements' || e.source === 'streamlabs' || e.source === 'fourthwall') && /^donated/i.test(e.text) ? e.source
       : e.source === 'buymeacoffee' && /^bought (a|\d+) coffees?$/i.test(e.text) ? 'buymeacoffee'
         : undefined
 
-/** What a new event gets, if anything, from the user's Animations settings. */
 function itemFor(e: StreamEvent, s: Settings): Item | null {
   const make = (kind: AnimationKind, amount: number, strength: number, symbol?: string): Item | null => {
     const p = animationPref(s, kind)
@@ -59,34 +65,41 @@ function itemFor(e: StreamEvent, s: Settings): Item | null {
   if (tip) {
     if (!tipSourceOn(animationPref(s, 'tips'), tip)) return null
     const money = moneyOf(e.amount)
-    // 1 → light, 100+ → full
+
+    // 1 is light, 100 is full
+
     return make('tips', money, Math.log10(Math.max(1, money)) / 2, symbolOf(e.amount))
   }
-  // Twitch's own events, and Twitch events an alert service relays; nothing from BMC or Fourthwall
+
+  // nothing from BMC or Fourthwall
+
   if (e.platform !== 'twitch' || e.type === 'donation' || e.source === 'buymeacoffee' || e.source === 'fourthwall') return null
   if (e.type === 'follow') return make('follow', 1, 1)
   if (e.type === 'cheer' || e.type === 'bits') {
     const bits = bitsOf(e)
-    // 1 bit → light, 10,000+ → full
+
+    // 1 is light, 10,000 is full
+
     return make('bits', bits, Math.log10(Math.max(1, bits)) / 4)
   }
   if (e.type === 'gift') {
-    // only gift bombs ("gifted 5 subs to the community") carry a count; single gifts never drop
+
+    // only gift bombs, never single gifts
+
     const subs = giftsOf(e)
-    // 5 → light, 100+ → full
+
+    // 5 is light, 100 is full
+
     return make('gifts', subs, Math.log10(Math.max(1, subs / 5)) / Math.log10(20))
   }
   return null
 }
 
-/** Same person, same kind, same amount: one event seen twice. */
 const sameKey = (e: StreamEvent, kind: AnimationKind): string | null =>
   kind === 'follow' ? null : `${kind}|${(e.actor ?? '').toLowerCase()}|${kind === 'tips' ? moneyOf(e.amount) : kind === 'bits' ? bitsOf(e) : giftsOf(e)}`
 
-/**
- * Plays celebrations one at a time, for new live events only (set in Settings > Events & Alerts). Twitch ones
- * only show on the All and Twitch tabs; tips show on every tab.
- */
+/** One at a time and only live ones. Twitch's only show on All and Twitch, tips everywhere. */
+
 export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolean; covered: boolean }): JSX.Element {
   const events = useStore((s) => s.events)
   const animations = useStore((s) => s.settings?.animations)
@@ -94,7 +107,9 @@ export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolea
   const seen = useRef<Set<string> | null>(null)
   const queue = useRef<Item[]>([])
   const recent = useRef(new Map<string, number>())
-  // what's playing now and how to stop it
+
+  // what plays now and how to stop it
+
   const current = useRef<{ kind: AnimationKind; stop(): void } | null>(null)
   const [playing, setPlaying] = useState<AnimationKind | null>(null)
   const view = useRef({ twitchVisible, covered })
@@ -111,7 +126,9 @@ export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolea
       next.current()
     }
     if (item.kind === 'follow') {
-      // window-wide, so it only fires while the Twitch side of the app is on screen
+
+      // it covers the whole window, so only when Twitch is on screen
+
       if (!view.current.twitchVisible || view.current.covered) return next.current()
       const stopVolleys = confettiSides(item.seconds)
       const t = setTimeout(done, Math.max(1, item.seconds) * 1000 + CONFETTI_SETTLE_MS)
@@ -125,7 +142,9 @@ export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolea
 
   useEffect(() => {
     if (!seen.current) {
-      // whatever is there at startup never animates
+
+      // nothing from before the start
+
       seen.current = new Set(events.map((e) => e.id))
       return
     }
@@ -136,7 +155,9 @@ export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolea
       if (e.history || now - e.ts > FRESH_MS || !inEventsTab(settings, e)) continue
       const item = itemFor(e, settings)
       if (!item) continue
-      // a wave of follows shares one burst with the follow already waiting
+
+      // follows share one burst
+
       if (item.kind === 'follow' && queue.current.at(-1)?.kind === 'follow') continue
       const key = sameKey(e, item.kind)
       if (key) {
@@ -151,7 +172,8 @@ export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolea
     next.current()
   }, [events])
 
-  // a kind switched off: stop it if it's playing and forget the waiting ones
+  // switched off: stop it and forget the ones waiting
+
   useEffect(() => {
     const s = { animations } as Pick<Settings, 'animations'>
     queue.current = queue.current.filter((i) => animationPref(s, i.kind).on)
@@ -164,12 +186,14 @@ export function Celebrations({ twitchVisible, covered }: { twitchVisible: boolea
     }
   }, [animations])
 
-  // Settings opened: the follow confetti that's still in the air goes too
+  // no confetti over Settings
+
   useEffect(() => {
     if (covered) clearConfettiSides()
   }, [covered])
 
-  // start the layer where the chat list starts, below the raid / Hype Train / pinned bars
+  // start where the chat starts, below the bars
+
   useEffect(() => {
     const el = layer.current
     const area = el?.parentElement?.querySelector<HTMLElement>('.chat-area')

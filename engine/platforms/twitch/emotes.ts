@@ -5,7 +5,8 @@ const MY_CHANNEL_GROUP = 'My Channel Emotes'
 
 export interface Owner { name: string; avatar: string }
 
-/** Avatars render at 20px, so ask for 70x70 instead of the 300x300 default. */
+/** they show at 20px, so 70x70 is plenty */
+
 export const smallAvatar = (url: string | undefined): string => (url ?? '').replace('300x300', '70x70')
 
 const toEmote = (e: any, group: string, groupIcon?: string): Emote => ({
@@ -19,7 +20,8 @@ const toEmote = (e: any, group: string, groupIcon?: string): Emote => ({
   animated: e.format?.includes('animated')
 })
 
-/** Your channel first, then each channel you're subbed to (by name), then the rest. */
+/** your channel first, then your subs, then the rest */
+
 export function buildEmoteList(self: { id: string; avatar: string }, channel: any[], user: any[], global: any[], owners: ReadonlyMap<string, Owner>): Emote[] {
   const mine: Emote[] = channel.map((e) => toEmote(e, MY_CHANNEL_GROUP, self.avatar))
   const byChannel = new Map<string, Emote[]>()
@@ -38,7 +40,8 @@ export function buildEmoteList(self: { id: string; avatar: string }, channel: an
     .filter((e) => !seen.has(e.name) && !!seen.add(e.name))
 }
 
-/** Helix takes 100 ids per call, so big collections get fetched in parallel batches. */
+/** 100 ids per call */
+
 export async function fetchOwners(helix: Helix, ids: string[]): Promise<Map<string, Owner>> {
   const unique = [...new Set(ids.filter((id) => /^[1-9]\d*$/.test(id)))]
   const pages: string[][] = []
@@ -53,13 +56,13 @@ export async function fetchOwners(helix: Helix, ids: string[]): Promise<Map<stri
 }
 
 const bigUrl = (e: any): string => `https://static-cdn.jtvnw.net/emoticons/v2/${e.id}/${e.format?.includes('animated') ? 'default' : 'static'}/dark/3.0`
-// what twitch.tv itself shows when it has no break emote to show
+
+// what twitch.tv shows when there's no emote
+
 const TROPHY = 'https://static-cdn.jtvnw.net/twilight-static-assets/trophy.png'
 
-/**
- * A channel's own Piñata emote comes back with no emote type ("none" or ""). The default ones aren't public, so
- * they're looked up by name in owned emotes, then in ones seen in chat.
- */
+/** A channel's own Piñata emote has no type. The default ones are found by name. */
+
 export function pinataRewards(channel: any[], others: any[], learned: LearnedEmotes): PinataRewards {
   const own = channel.find((e) => !e.emote_type || e.emote_type === 'none' || /pi(n|ñ)ata/i.test(e.emote_type))
   const named = (name: string): any => others.find((e) => e.name === name) ?? channel.find((e) => e.name === name) ?? (learned[name] && { name, ...learned[name] })
@@ -70,14 +73,13 @@ export function pinataRewards(channel: any[], others: any[], learned: LearnedEmo
   }
 }
 
-/** The default Piñata emotes, by name: their ids aren't published anywhere. */
+/** Twitch doesn't share their ids */
+
 const PINATA_DEFAULTS = ['FeelingGoated', 'GloatGoat']
 export type LearnedEmotes = Record<string, { id: string; format: string[] }>
 
-/**
- * Twitch sends each emote's id along with the chat message it's in, so the first time someone uses
- * FeelingGoated or GloatGoat in chat, the app learns what they look like. Returns the newly learned ones.
- */
+/** Chat messages have the emote's id in them, so we learn it the first time someone uses it. */
+
 export function learnPinataEmotes(fragments: any[] | undefined, learned: LearnedEmotes): string[] {
   const found: string[] = []
   for (const f of fragments ?? []) {

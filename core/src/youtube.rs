@@ -1,5 +1,4 @@
-//! YouTube's live chat stream (gRPC), which a web page can't open on its own. The message types are
-//! hand-written from proto/stream_list.proto, so there's no codegen step.
+// A web page can't open YouTube's gRPC stream. The messages are written by hand from its stream_list.proto.
 
 use crate::auth;
 use serde_json::{json, Map, Value};
@@ -60,7 +59,8 @@ struct Author {
     is_chat_moderator: Option<bool>,
 }
 
-/// The proto's `oneof displayed_content` is wire-compatible with separate optional fields, so we just do that.
+// the proto has a `oneof` here, separate fields read the same
+
 #[derive(Clone, PartialEq, prost::Message)]
 struct Snippet {
     #[prost(int32, optional, tag = "1")]
@@ -187,7 +187,6 @@ fn type_name(n: i32) -> &'static str {
     }
 }
 
-/// JSON object from (name, value) pairs, skipping the Nones.
 fn obj(fields: Vec<(&str, Option<Value>)>) -> Value {
     let mut m = Map::new();
     for (k, v) in fields {
@@ -201,7 +200,9 @@ fn obj(fields: Vec<(&str, Option<Value>)>) -> Value {
 fn s(v: &Option<String>) -> Option<Value> { v.clone().map(Value::String) }
 fn b(v: &Option<bool>) -> Option<Value> { v.map(Value::Bool) }
 fn n<T: Into<Value> + Copy>(v: &Option<T>) -> Option<Value> { v.map(Into::into) }
-/// u64s as strings, which the normalizer expects.
+
+// the normalizer expects strings
+
 fn long(v: &Option<u64>) -> Option<Value> { v.map(|x| Value::String(x.to_string())) }
 
 fn item_json(m: &ChatMessage) -> Value {
@@ -251,8 +252,8 @@ fn running() -> &'static Mutex<HashMap<u64, tauri::async_runtime::JoinHandle<()>
     RUNNING.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Logs how a chat stream ended: the first 10 of each run, every one that carried messages or more
-/// than one batch, then one in 100 of the empty ones, so the log stays small.
+// The first 10, every busy one, then one in 100 of the empty ones.
+
 fn log_close(text: &str, busy: bool) {
     static CLOSES: AtomicU64 = AtomicU64::new(0);
     let n = CLOSES.fetch_add(1, Ordering::Relaxed) + 1;
@@ -261,7 +262,8 @@ fn log_close(text: &str, busy: bool) {
     }
 }
 
-/// gRPC status codes the engine cares about: 9 = chat ended, 16 = auth refused.
+// 9 is chat ended, 16 is login refused
+
 async fn stream(app: &AppHandle, id: u64, live_chat_id: String, page_token: Option<String>) -> Result<(), (i32, String)> {
     let tls = ClientTlsConfig::new().with_native_roots();
     let channel = Channel::from_static("https://youtube.googleapis.com").tls_config(tls).map_err(|e| (14, e.to_string()))?
@@ -279,11 +281,15 @@ async fn stream(app: &AppHandle, id: u64, live_chat_id: String, page_token: Opti
         grpc.ready().await.map_err(|e| (14, e.to_string()))?;
         let path = PathAndQuery::from_static("/youtube.api.v3.V3DataLiveChatMessageService/StreamList");
         let codec: tonic_prost::ProstCodec<ListRequest, ListResponse> = tonic_prost::ProstCodec::default();
-        // Every (re)open costs 5 quota units, so how and when YouTube ends a stream matters.
+
+        // every open costs 5 quota units
+
         let sent = std::time::Instant::now();
         let mut s = match grpc.server_streaming(req, path, codec).await {
             Ok(r) => r.into_inner(),
-            // auth refused: refresh once, then give up and report it
+
+            // refresh once, then give up
+
             Err(st) if st.code() == tonic::Code::Unauthenticated && !retried => {
                 retried = true;
                 auth::renew(app, "youtube", &token).await.map_err(|e| (16, e))?;
@@ -317,7 +323,6 @@ async fn stream(app: &AppHandle, id: u64, live_chat_id: String, page_token: Opti
     }
 }
 
-/// Opens the stream. Items and the end arrive as events tagged with the returned id.
 #[tauri::command]
 pub fn youtube_stream_start(app: AppHandle, live_chat_id: String, page_token: Option<String>) -> u64 {
     let id = NEXT.fetch_add(1, Ordering::SeqCst);

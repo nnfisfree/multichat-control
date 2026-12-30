@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type JSX } from 'react'
 
 const two = (n: number): string => String(n).padStart(2, '0')
 
-// hh:mm:ss AM/PM from the PC's clock
 const time = (d: Date): string => {
   const h = d.getHours() % 12 || 12
   return `${two(h)}:${two(d.getMinutes())}:${two(d.getSeconds())}`
@@ -10,7 +9,8 @@ const time = (d: Date): string => {
 const half = (d: Date): string => (d.getHours() < 12 ? 'AM' : 'PM')
 const date = (d: Date): string => d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 
-/** Ticks just after each second boundary so it never lags or skips a second. */
+/** right after every full second, so it never skips one */
+
 function useNow(): Date {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -26,11 +26,10 @@ function useNow(): Date {
   return now
 }
 
-/**
- * Braille minute, after npm's spinner: the 8 dots of one cell light up over each minute, then reset. Drawn as
- * SVG so it's crisp in every font, in a fixed box so the time beside it never moves.
- */
-// dot centres, clockwise round the cell from the top-left: the order they light up in
+/** the eight dots of a braille letter fill up over a minute */
+
+// clockwise from the top left
+
 const DOTS: [number, number][] = [[4, 2.5], [11, 2.5], [11, 8.1], [11, 13.7], [11, 19.3], [4, 19.3], [4, 13.7], [4, 8.1]]
 
 function BrailleMinute({ now }: { now: Date }): JSX.Element {
@@ -53,7 +52,8 @@ function BrailleMinute({ now }: { now: Date }): JSX.Element {
   )
 }
 
-/** Digits that change roll into place. The key is the digit's value, so React only mounts a new span for those. */
+/** only digits that change get a new span, so only those roll */
+
 function RollingTime({ text }: { text: string }): JSX.Element {
   const prev = useRef('')
   const before = prev.current
@@ -67,7 +67,6 @@ function RollingTime({ text }: { text: string }): JSX.Element {
   )
 }
 
-/** Local time under the chat box, date on hover. Colours come from the skin. */
 export function Clock(): JSX.Element {
   const now = useNow()
   return (

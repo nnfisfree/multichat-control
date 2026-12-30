@@ -4,17 +4,16 @@ import { core } from './core'
 import { backoff } from './net'
 import { store } from './store'
 
-// Qt WebChannel message types
+// Qt WebChannel's message types
+
 const PROPERTY_UPDATE = 2
 const INIT = 3
 const IDLE = 4
 const RESPONSE = 10
 const TICK_MS = 1000
 
-/**
- * Meld Studio's WebChannel API. It only shares whether Meld is live or recording, so we time the stream
- * ourselves.
- */
+/** Meld only says if it's live or recording, so we count the time ourselves. */
+
 export class MeldLink {
   private ws: WebSocket | null = null
   private run = 0
@@ -22,9 +21,13 @@ export class MeldLink {
   private timer: ReturnType<typeof setTimeout> | null = null
   private tick: ReturnType<typeof setInterval> | null = null
   private state: ObsState = { status: 'off' }
-  // its API doesn't say, so this comes from the running .exe
+
+  // the API doesn't say, so this is from the .exe
+
   private version: string | undefined
-  // property indexes from the init reply; updates refer to properties by index
+
+  // updates only have the index
+
   private idx = { streaming: -1, recording: -1 }
   private live: { on: boolean; since: number; known: boolean } = { on: false, since: 0, known: false }
   private rec: { on: boolean; since: number } = { on: false, since: 0 }
@@ -60,7 +63,9 @@ export class MeldLink {
 
   private apply(streaming: boolean, recording: boolean, first: boolean): void {
     const now = Date.now()
-    // already live when we connected: we can't know since when, so the clock stays hidden
+
+    // already live when we connected, so nobody knows since when
+
     if (streaming && !this.live.on) this.live = { on: true, since: now, known: !first }
     else if (!streaming) this.live = { on: false, since: 0, known: false }
     if (recording && !this.rec.on) this.rec = { on: true, since: now }
@@ -102,7 +107,9 @@ export class MeldLink {
           this.set({ status: 'error', detail: `Something other than Meld Studio answered on port ${port}.` })
           return ws.close()
         }
-        // each property is [index, name, notify signal, value]
+
+        // [index, name, notify signal, value]
+
         const find = (name: string): [number, unknown] => {
           const p = (meld.properties as any[]).find((x) => x?.[1] === name)
           return p ? [Number(p[0]), p[3]] : [-1, false]
@@ -118,7 +125,9 @@ export class MeldLink {
         void core.streamAppVersion('meld').then((v) => { if (run === this.run && v) { this.version = v; this.emit() } }, () => {})
         ws.send(JSON.stringify({ type: IDLE }))
         this.emit()
-        // re-send every second so the uptime keeps going
+
+        // every second, so the uptime keeps going
+
         if (this.tick) clearInterval(this.tick)
         this.tick = setInterval(() => this.emit(), TICK_MS)
       } else if (msg.type === PROPERTY_UPDATE && Array.isArray(msg.data)) {
@@ -129,7 +138,9 @@ export class MeldLink {
           if (this.idx.streaming in u.properties) streaming = !!u.properties[this.idx.streaming]
           if (this.idx.recording in u.properties) recording = !!u.properties[this.idx.recording]
         }
-        // Meld waits for this before sending the next batch
+
+        // Meld waits for this before it sends more
+
         ws.send(JSON.stringify({ type: IDLE }))
         if (streaming !== this.live.on || recording !== this.rec.on) {
           this.apply(streaming, recording, false)

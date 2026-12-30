@@ -10,10 +10,11 @@ const clock = (ms: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-/** Pinned above chat while a train is running, gone when its timer runs out. */
 export function HypeBanner({ tab }: { tab: Tab }): JSX.Element | null {
   const train = useStore((s) => s.hype)
-  // a Piñata takes the top spot while it's up
+
+  // a Piñata goes first
+
   const pinata = useStore((s) => s.pinata)
   const [now, setNow] = useState(Date.now())
 

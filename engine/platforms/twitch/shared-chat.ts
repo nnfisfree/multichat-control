@@ -11,11 +11,12 @@ type Get = (method: 'GET', path: string, query?: Record<string, string>) => Prom
 
 const RECHECK_MS = 30_000
 
-/** The Shared Chat we're in, plus each partner channel's picture, badges and emotes. */
 export class SharedChats {
   private me: SharedChannel = { id: '', name: '' }
   private current: SharedChat | null = null
-  // goes up on every change, so a slow lookup can't bring back an older state
+
+  // so a slow answer can't bring back an older state
+
   private run = 0
   private askedAt = 0
   private known = new Map<string, SharedChannel>()
@@ -24,7 +25,8 @@ export class SharedChats {
 
   constructor(private get: Get, private push: (s: SharedChat | null) => void) {}
 
-  /** For a message from `id`. If that channel isn't in our list, we missed a change: ask Twitch again. */
+  /** an unknown channel means we missed a change */
+
   channel(id: string, name: string): SharedChannel {
     if (!this.current?.channels.some((c) => c.id === id) && Date.now() - this.askedAt > RECHECK_MS) void this.load(this.me)
     return this.known.get(id) ?? { id, name }
@@ -34,13 +36,13 @@ export class SharedChats {
     return this.emoteMaps.get(id)
   }
 
-  /** Sub and Bits badges look different in every channel. Without theirs, Twitch's global ones still match. */
+  /** Every channel has its own sub and Bits badges. */
+
   badges(id: string, ours: BadgeMap): BadgeMap {
     const theirs = this.badgeMaps.get(id)
     return theirs ? new Map([...ours, ...theirs]) : ours
   }
 
-  /** Asks Twitch whether one is running. */
   async load(me: SharedChannel): Promise<void> {
     this.me = me
     this.askedAt = Date.now()
@@ -55,13 +57,13 @@ export class SharedChats {
     }
   }
 
-  /** channel.shared_chat.begin / update */
   update(e: any, begin: boolean): Promise<void> {
     const list = (e.participants ?? []).map((p: any) => ({ id: String(p.broadcaster_user_id), name: p.broadcaster_user_name }))
     return this.show(e.session_id, list, begin ? Date.now() : undefined)
   }
 
-  /** `id`: only if it's that session. Leaving one for another can report the end after the new start. */
+  /** Leaving one for another can report the end after the new start. */
+
   end(id?: string): void {
     if (id && this.current && this.current.id !== id) return
     this.run++
@@ -79,7 +81,9 @@ export class SharedChats {
       this.push(this.current)
     }
     const missing = partners.filter((c) => !this.known.has(c.id))
-    // names are already there when it comes from an event; a lookup only has ids
+
+    // events have the names, lookups only ids
+
     if (partners.every((c) => c.name || this.known.has(c.id))) publish()
     for (const c of missing) void this.loadLooks(c.id)
     if (!missing.length) return

@@ -2,7 +2,6 @@ import type { JSX, ReactNode } from 'react'
 import type { Platform } from '../../shared/types'
 import { PlatformIcon } from './Icons'
 
-/** A setting: title (with an optional logo in front), description, and its control on the right. */
 export function Row({ title, desc, icon, children }: { title: string; desc: string; icon?: ReactNode; children: ReactNode }): JSX.Element {
   return (
     <div className="set-row">
@@ -16,7 +15,6 @@ export function Toggle({ on, label, onChange }: { on: boolean; label: string; on
   return <button className={on ? 'toggle on' : 'toggle'} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><i /></button>
 }
 
-/** People on the ignore or highlight list, each with a button to take them off. */
 export function MarkedUsers({ list, empty, remove }: { list: Record<string, string>; empty: string; remove(key: string): void }): JSX.Element {
   const keys = Object.keys(list).sort((a, b) => list[a].localeCompare(list[b]))
   if (!keys.length) return <p className="hint marked-empty">{empty}</p>

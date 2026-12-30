@@ -13,6 +13,7 @@ const date = (ts: number): string => new Date(ts).toLocaleDateString([], { day: 
 const stamp = (ts: number): string => new Date(ts).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 // "3 years", "5 months", "12 days" or "today"
+
 function age(ts: number): string {
   const days = Math.floor((Date.now() - ts) / DAY)
   if (days >= 365) { const y = Math.floor(days / 365); return `${y} year${y === 1 ? '' : 's'}` }
@@ -24,7 +25,9 @@ function age(ts: number): string {
 interface Props {
   platform: Platform
   user: UserEntry
-  /** Click position. The card opens there, see cardPlace. */
+
+  /** the card opens here, see cardPlace */
+
   x: number
   y: number
   onClose(): void
@@ -32,13 +35,15 @@ interface Props {
   onResult(r: ActionResult): void
 }
 
-/** Messages drawn at a time; more follow as you scroll. */
+/** more come when you scroll */
+
 const PAGE = 40
 
-/** Viewer card: who they are, plus everything they've said in this channel. */
 export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult }: Props): JSX.Element {
   const backdrop = useBackdrop()
-  // 7TV name paint, same as in chat
+
+  // same as in chat
+
   const paint = useStore((s) => (s.settings?.emoteProviders?.seventv ? s.cosmetics[`${platform}:${user.id}`]?.paint : undefined))
   const box = useRef<HTMLElement>(null)
   const [place, setPlace] = useState<Place | null>(null)
@@ -47,12 +52,16 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
   useLayoutEffect(() => {
     moved.current = false
     const hit = document.elementsFromPoint(x, y).find((el) => el.closest('.row'))?.closest('.row')?.getBoundingClientRect()
-    // a very tall message can't be kept clear of the card, just the spot that was clicked
+
+    // too tall to keep free, so only the clicked spot
+
     const row = hit && hit.height <= 160 ? hit : { top: y - 14, bottom: y + 14 }
     const bar = (): number => document.querySelector('.titlebar')?.getBoundingClientRect().bottom ?? 0
     const win = (): { width: number; height: number; from: number } => ({ width: window.innerWidth, height: window.innerHeight, from: bar() })
     setPlace(cardPlace({ x, y }, row, win()))
-    // the chat moves when the window changes size, so only stay near the spot and inside
+
+    // chat moves when the window does, so just stay close
+
     const fit = (): void => {
       if (moved.current) return setPlace((p) => p && keepIn(p.left, p.top ?? 0, box.current))
       setPlace(cardPlace({ x: Math.min(x, window.innerWidth), y: Math.min(y, window.innerHeight) }, { top: Math.min(row.top, window.innerHeight - 28), bottom: Math.min(row.bottom, window.innerHeight) }, win()))
@@ -88,7 +97,8 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
     return () => window.removeEventListener('keydown', esc, true)
   }, [onClose])
 
-  // Busy chatters can have hundreds of messages: show a page at a time, "Show more" at the bottom.
+  // Some people have hundreds.
+
   const [limit, setLimit] = useState(PAGE)
   useEffect(() => setLimit(PAGE), [platform, user.id, q])
   const matches = useMemo(() => {
@@ -107,7 +117,9 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
   const fresh = card?.createdAt !== undefined && Date.now() - card.createdAt < 30 * DAY
   const worn = card?.badges.now.filter((b) => b.title) ?? []
   const before = card?.badges.before ?? []
-  // roles that already show as a badge aren't repeated as a chip
+
+  // no need to say it twice if there's a badge
+
   const roles = (card?.roles ?? []).filter((r) => !worn.some((b) => b.title.toLowerCase().startsWith(r.toLowerCase())))
   const login = card?.login ?? user.login
   const twitchCard = platform === 'twitch' && channel && login ? twitchViewerCardUrl(channel, login) : null
@@ -196,7 +208,8 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
   )
 }
 
-/** A dragged card stays inside the window, below the title bar. */
+/** stays in the window, below the title bar */
+
 function keepIn(left: number, top: number, el: HTMLElement | null): Place {
   const width = el?.offsetWidth ?? 420
   const from = document.querySelector('.titlebar')?.getBoundingClientRect().bottom ?? 0

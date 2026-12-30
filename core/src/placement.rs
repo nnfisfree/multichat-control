@@ -1,5 +1,4 @@
-//! Puts the main window back where it was, or on the primary monitor if its own is gone. Stored in physical
-//! pixels with the monitor's rect and scale, to recognise it and convert sizes.
+// Puts the window back where it was, or on the main screen if its own is gone.
 
 use crate::paths;
 use crate::storage::{log, write_atomic};
@@ -10,9 +9,13 @@ use std::time::Duration;
 use tauri::{Monitor, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 const FILE: &str = "window.json";
-/// Moves/resizes fire lots of events; only write the file once things settle.
+
+// moving fires lots of events, so wait until it settles
+
 const SAVE_DELAY: Duration = Duration::from_millis(600);
-/// How much of the top edge has to be on a screen for the window to count as reachable.
+
+// how much of the top edge has to be on a screen
+
 const MIN_VISIBLE: i32 = 48;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -23,7 +26,9 @@ pub struct Placement {
     width: u32,
     height: u32,
     maximized: bool,
-    /// Monitor name as Windows reports it (\\.\DISPLAY2).
+
+    // like \\.\DISPLAY2
+
     monitor: Option<String>,
     monitor_x: i32,
     monitor_y: i32,
@@ -49,7 +54,6 @@ fn write(p: &Placement) {
     }
 }
 
-/// Writes out a pending change. Called on exit.
 pub fn flush() {
     GENERATION.fetch_add(1, Ordering::SeqCst);
     if let Some(p) = PENDING.lock().ok().and_then(|mut g| g.take()) {
@@ -57,8 +61,8 @@ pub fn flush() {
     }
 }
 
-/// Asks Windows directly. Tauri only updates its own state after the move that maximizing
-/// triggers, which would save the maximized size as the normal one.
+// Ask Windows, Tauri is late here and would save the maximized size as the normal one.
+
 fn window_state(w: &WebviewWindow) -> (bool, bool) {
     #[cfg(windows)]
     if let Ok(hwnd) = w.hwnd() {
@@ -69,8 +73,8 @@ fn window_state(w: &WebviewWindow) -> (bool, bool) {
     (w.is_minimized().unwrap_or(true), w.is_maximized().unwrap_or(false))
 }
 
-/// Current placement. Minimized/hidden windows have nothing worth saving; a maximized one keeps
-/// its normal size and position and just records that it was maximized.
+// A maximized window keeps its normal size and only notes that it was maximized.
+
 fn current(w: &WebviewWindow, last: Option<&Placement>) -> Option<Placement> {
     let (minimized, maximized) = window_state(w);
     if minimized || !w.is_visible().unwrap_or(false) {
@@ -83,7 +87,9 @@ fn current(w: &WebviewWindow, last: Option<&Placement>) -> Option<Placement> {
     }
     let pos = w.outer_position().ok()?;
     let size = w.inner_size().ok()?;
-    // Windows parks minimized windows way off screen, never save that
+
+    // Windows parks minimized windows way off screen
+
     if pos.x <= -30000 || pos.y <= -30000 || size.width < 100 || size.height < 100 {
         return None;
     }
@@ -104,10 +110,10 @@ fn current(w: &WebviewWindow, last: Option<&Placement>) -> Option<Placement> {
     })
 }
 
-/// Last placement written, or waiting to be written.
 static LAST: Mutex<Option<Placement>> = Mutex::new(None);
 
-/// Called on every move/resize/maximize. Keeps the newest placement and writes it after a pause.
+// writes after a short pause
+
 pub fn changed(w: &WebviewWindow) {
     let Ok(mut last) = LAST.lock() else { return };
     let Some(p) = current(w, last.as_ref()) else { return };
@@ -133,7 +139,8 @@ fn same_rect(m: &Monitor, p: &Placement) -> bool {
     pos.x == p.monitor_x && pos.y == p.monitor_y && size.width == p.monitor_width && size.height == p.monitor_height
 }
 
-/// True if the window's top strip (where you drag it) is on some screen.
+// you can only drag the window if its top is on a screen
+
 fn reachable(monitors: &[Monitor], x: i32, y: i32, width: u32) -> bool {
     let (left, right, top) = (x, x + width as i32, y);
     monitors.iter().any(|m| {
@@ -145,7 +152,6 @@ fn reachable(monitors: &[Monitor], x: i32, y: i32, width: u32) -> bool {
     })
 }
 
-/// Centred on a monitor, with the saved size converted to its scale and kept inside its work area.
 fn centred_on(m: &Monitor, p: &Placement) -> (i32, i32, u32, u32) {
     let ratio = if p.scale > 0.0 { m.scale_factor() / p.scale } else { 1.0 };
     let area = m.work_area();
@@ -156,7 +162,6 @@ fn centred_on(m: &Monitor, p: &Placement) -> (i32, i32, u32, u32) {
     (x, y, width, height)
 }
 
-/// Where the saved placement should go, given the screens we have now.
 fn target(w: &WebviewWindow, p: &Placement) -> Option<(i32, i32, u32, u32)> {
     let monitors = w.available_monitors().ok()?;
     if monitors.is_empty() {
@@ -165,11 +170,14 @@ fn target(w: &WebviewWindow, p: &Placement) -> Option<(i32, i32, u32, u32)> {
     let named = monitors.iter().find(|m| p.monitor.is_some() && m.name() == p.monitor.as_ref());
     let exact = named.filter(|m| same_rect(m, p)).or_else(|| monitors.iter().find(|m| same_rect(m, p)));
     let wanted = if exact.is_some() {
-        // same monitor, same spot: use it as is
+
+        // same screen, same spot
+
         Some((p.x, p.y, p.width, p.height))
     } else if let Some(m) = named {
-        // Same monitor, but moved in the layout or running a different resolution:
-        // same spot on it, clamped inside.
+
+        // the screen moved or changed its resolution: same spot, kept inside
+
         let area = m.work_area();
         let width = p.width.min(area.size.width);
         let height = p.height.min(area.size.height);
@@ -186,18 +194,22 @@ fn target(w: &WebviewWindow, p: &Placement) -> Option<(i32, i32, u32, u32)> {
             return Some((x, y, width, height));
         }
     }
-    // that monitor is gone, use the primary (or whatever's first)
+
+    // that screen is gone
+
     let main = w.primary_monitor().ok().flatten().or_else(|| monitors.into_iter().next())?;
     log("window", "the saved monitor is not connected, so the window opens on the main monitor");
     Some(centred_on(&main, p))
 }
 
-/// Restores last session's placement. Runs before the window is first shown.
+// before the window is first shown
+
 pub fn restore(w: &WebviewWindow) {
     let Some(p) = load() else { return };
     if let Some((x, y, width, height)) = target(w, &p) {
-        // Move first so Windows switches the window to that monitor's DPI, then set the size, then
-        // the position again, so neither one gets rescaled afterwards.
+
+        // Move, resize, move again, or Windows rescales one of them for the other screen.
+
         let _ = w.set_position(PhysicalPosition::new(x, y));
         let _ = w.set_size(PhysicalSize::new(width, height));
         let _ = w.set_position(PhysicalPosition::new(x, y));
@@ -211,7 +223,6 @@ pub fn restore(w: &WebviewWindow) {
     }
 }
 
-/// Normal (restored) placement for a window that starts maximized, in screen pixels.
 #[cfg(windows)]
 static NORMAL_RECT: Mutex<Option<[i32; 4]>> = Mutex::new(None);
 
@@ -231,16 +242,17 @@ fn remember_normal_rect(w: &WebviewWindow) {
 #[cfg(not(windows))]
 fn remember_normal_rect(_: &WebviewWindow) {}
 
-/// Windows ignores sizes set on a hidden window when it records the normal placement. Without this,
-/// un-maximizing would give the default size.
+// Windows ignores the size of a hidden window, so un-maximizing would give the default one.
+
 pub fn shown(w: &WebviewWindow) {
     #[cfg(windows)]
     {
         use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowPlacement, SetWindowPlacement, WINDOWPLACEMENT};
         let Some([left, top, right, bottom]) = NORMAL_RECT.lock().ok().and_then(|mut n| n.take()) else { return };
         let Ok(hwnd) = w.hwnd() else { return };
-        // Windows stores the normal placement in work-area coordinates of the window's monitor,
-        // which differ from screen pixels when the taskbar is at the top or left.
+
+        // Windows counts from the work area here, which moves with a taskbar at the top or left.
+
         let (dx, dy) = w
             .current_monitor()
             .ok()

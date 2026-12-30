@@ -1,10 +1,16 @@
 (() => {
-// WebView2 injects this before <html> exists, so wait until the page is ready.
+
+// WebView2 runs this before <html> exists
+
 const main = () => {
   if (window.__nnfPanel || !location.pathname.startsWith('/popout/')) return
-  // Talking to the app = navigating to a private URL, which Rust intercepts and blocks.
+
+  // Rust catches these URLs and blocks them
+
   const tellApp = (kind, data) => { location.href = 'https://nnf-panel.invalid/' + kind + '#' + encodeURIComponent(JSON.stringify(data || {})) }
-  // constructable stylesheets, because Twitch's CSP doesn't block those
+
+  // Twitch's CSP blocks normal style tags, but not these
+
   const sheets = { base: new CSSStyleSheet(), skin: new CSSStyleSheet() }
   const adopt = () => { document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((s) => s !== sheets.base && s !== sheets.skin), sheets.base, sheets.skin] }
   sheets.base.replaceSync(__NNF_CSS__)
@@ -29,7 +35,9 @@ const main = () => {
   }
   state.open = () => { state.autoUntil = Date.now() + 8000 }
   const signIn = { label: 'Sign in to Twitch', run: () => { location.href = 'https://www.twitch.tv/login' } }
-  // after giving up on an empty popover, Open reloads the page fresh, which opens it cleanly
+
+  // a fresh page opens the popover cleanly
+
   const reopen = { label: 'Open Rewards & Power-ups', run: () => {
     if (state.gaveUp) { state.gaveUp = false; refresh('you pressed Open', true); return }
     state.lastClick = 0; state.autoUntil = Date.now() + 5000; openPopover()
@@ -55,7 +63,9 @@ const main = () => {
       box.appendChild(b)
     }
   }
-  // Data attributes, not classes: React rewrites className on re-render and would wipe the marks.
+
+  // React wipes class names when it redraws, so use data attributes
+
   const mark = (n, v) => { if (n.getAttribute('data-nnf') !== v) n.setAttribute('data-nnf', v) }
   const isolate = (dialog, content) => {
     if (dialog.getAttribute('data-nnf') !== 'root') {
@@ -65,11 +75,14 @@ const main = () => {
       state.dx = 0
       state.dy = 0
     }
-    // Twitch re-renders these wrappers, so reapply both chains every time. Only the chain down to the
-    // rewards content gets stretched, so nothing else can cover the tiles.
+
+    // Twitch redraws these, so do it every time. Only stretch the way down to the rewards.
+
     for (let n = dialog.parentElement; n && n !== document.body; n = n.parentElement) mark(n, 'flat')
     for (let n = content; n && n !== dialog; n = n.parentElement) mark(n, 'fill')
-    // Safety net: shift the popover back to the panel's top-left if Twitch's layout pushes it away.
+
+    // pull the popover back if Twitch's layout pushes it away
+
     const r = dialog.getBoundingClientRect()
     if (Math.abs(r.x) > 0.5 || Math.abs(r.y) > 0.5) {
       state.dx = (state.dx || 0) - r.x
@@ -77,7 +90,6 @@ const main = () => {
       dialog.style.setProperty('translate', state.dx + 'px ' + state.dy + 'px', 'important')
     }
   }
-  // ask Rust to reload the page, and show that it's happening
   const refresh = (reason, user) => {
     state.reason = reason
     state.userAsked = !!user
@@ -89,8 +101,9 @@ const main = () => {
     notice('Refreshing…')
   }
   state.skin = (css) => { sheets.skin.replaceSync(css || ''); adopt() }
-  // Rust calls this after two refreshes in a short time: no more automatic refreshes, just the Open
-  // button, so the panel can never get stuck in a loop.
+
+  // Rust calls this after two quick refreshes, so the panel can't get stuck in a loop.
+
   state.pause = () => { state.gaveUp = true; state.reloading = 0; state.wantReload = false }
   const tick = () => {
     if (state.signedIn === false) {
@@ -98,8 +111,9 @@ const main = () => {
       notice('Sign in to Twitch here once to see your custom Power-ups and your points. You stay signed in.', signIn)
       return
     }
-    // Waiting for Rust to reload us. If that somehow never happens, give up after a few seconds
-    // and offer the Open button, so the panel can't sit there blank forever.
+
+    // If the reload never comes, offer the Open button.
+
     if (state.reloading) {
       if (Date.now() - state.reloading < 6000) return
       state.reloading = 0
@@ -119,20 +133,23 @@ const main = () => {
       notice(null)
       state.hadDialog = true
       state.missingSince = 0
-      // Twitch sometimes leaves the popover open but blank. If that lasts, reload, but only while it's on
-      // screen.
+
+      // Twitch sometimes leaves the popover open but blank.
+
       if (!state.onScreen) { state.blankSince = 0; return }
       const r = content.getBoundingClientRect()
       const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2)
       const empty = r.width < 40 || r.height < 40 || !content.innerText.trim() || !hit || hit === document.body || hit === root
       if (!empty) { state.blankSince = 0; return }
       state.blankSince = state.blankSince || Date.now()
-      // The points popover can take several seconds to load (not much more than a spinner), so
-      // only count it as stuck if it's still empty after 20s.
+
+      // It can take several seconds to load, so only 20 s of nothing counts as stuck.
+
       if (Date.now() - state.blankSince < 20000) return
       state.blankSince = 0
-      // If a refresh didn't help within 30s, don't do it again, offer the Open button instead.
-      // The timestamp survives the reload via sessionStorage.
+
+      // One refresh per 30 s. sessionStorage keeps the time through the reload.
+
       let last = 0
       try { last = Number(sessionStorage.getItem('nnfBlankRefresh')) || 0 } catch {}
       if (Date.now() - last < 30000) {
@@ -145,19 +162,24 @@ const main = () => {
       refresh('the popover was open but empty')
       return
     }
-    // Twitch closes the popover after a redeem and reopening it can come up blank, so reload the
-    // page and open straight back on the main menu, ready for the next one.
+
+    // After a redeem the popover can come up blank, so reload and go back to the main menu.
+
     if (state.hadDialog) {
       state.missingSince = state.missingSince || Date.now()
       if (Date.now() - state.missingSince < 800) return
-      // right after the user's own click (a redeem) this doesn't count toward the limit; without a click it does
+
+      // right after the user's own click this doesn't count toward the limit
+
       const byYou = Date.now() - state.lastInput < 10000
       refresh(byYou ? 'Twitch closed the popover after your redeem' : 'Twitch closed the popover by itself', byYou)
       return
     }
     const button = balance()
     if (!button) {
-      // signed out, or Twitch still loading: after a moment show the page so they can sign in
+
+      // signed out or still loading: show the page so they can sign in
+
       const consent = document.querySelector('[data-a-target="consent-banner-accept"]')
       if (consent || Date.now() - state.loadedAt > 6000) { root.classList.remove('nnf-rewards'); notice(null) }
       else notice('Loading Twitch…')
@@ -174,7 +196,9 @@ const main = () => {
   const soon = () => {
     if (queued) return
     queued = true
-    // at most once per frame, but always before it's drawn
+
+    // at most once per frame
+
     requestAnimationFrame(() => { queued = false; tick() })
   }
   new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true })

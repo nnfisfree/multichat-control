@@ -1,5 +1,4 @@
-//! "Raid Now" isn't in Twitch's API, so this clicks the button on Twitch's own chat page. The page stays open
-//! off-screen during a raid, signed in through the shared WebView2 profile.
+// Twitch's API has no "Raid Now", so this clicks the button on Twitch's own chat page.
 
 use crate::panel::{is_twitch, popout_url, ActionResult};
 use crate::storage::log;
@@ -9,14 +8,15 @@ use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Webview, WebviewUr
 
 const LABEL: &str = "twitch-raid";
 const RAID_JS: &str = include_str!("panel/raid.js");
-/// Twitch unlocks the button 10s into the countdown; a bit extra covers a slow page load.
+
+// Twitch unlocks the button after 10 s, the rest is for a slow page
+
 const PRESS_FOR: Duration = Duration::from_secs(20);
 
 fn fail(message: &str) -> ActionResult {
     ActionResult::new(false, Some(message.to_string()))
 }
 
-/// Opens the hidden page for this channel, or returns the one that's already open.
 fn open(app: &AppHandle, channel: &str) -> Result<Webview, String> {
     let url = popout_url(channel).ok_or("Log in to Twitch first, so the app knows your channel.")?;
     if let Some(w) = app.get_webview(LABEL) {
@@ -24,15 +24,17 @@ fn open(app: &AppHandle, channel: &str) -> Result<Webview, String> {
     }
     let main = app.get_window("main").ok_or("The window is closed.")?;
     let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url))
-        // Same WebView2 data folder and flags as the main window: shares the panel's Twitch sign-in,
-        // and no stray profile anywhere else.
+
+        // shares the panel's Twitch sign-in
+
         .data_directory(crate::paths::webview_dir())
         .additional_browser_args(&crate::browser_args())
         .initialization_script(RAID_JS)
-        // stays on Twitch, can't open anything
         .on_navigation(is_twitch)
         .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
-    // Off-screen: it exists (so Twitch's page keeps running normally) but is never visible.
+
+    // off-screen, but Twitch's page keeps running
+
     main.add_child(builder, LogicalPosition::new(-5000.0, -5000.0), LogicalSize::new(420.0, 700.0))
         .map_err(|e| format!("Could not open Twitch's page: {e}"))
 }
@@ -43,7 +45,6 @@ fn close(app: &AppHandle) {
     }
 }
 
-/// Evaluates a line of JS on the page and returns the result (JSON as text).
 async fn ask(w: &Webview, js: &str) -> Option<String> {
     let (tx, rx) = tokio::sync::oneshot::channel::<String>();
     let tx = std::sync::Mutex::new(Some(tx));
@@ -56,7 +57,8 @@ async fn ask(w: &Webview, js: &str) -> Option<String> {
     tokio::time::timeout(Duration::from_millis(1500), rx).await.ok()?.ok()
 }
 
-/// Opens the page when a raid starts so Raid Now is quick, closes it when the raid ends.
+// opened when the raid starts, so Raid Now is quick
+
 #[tauri::command]
 pub async fn raid_page(app: AppHandle, open_page: bool, channel: Option<String>) {
     if !open_page {
@@ -67,14 +69,15 @@ pub async fn raid_page(app: AppHandle, open_page: bool, channel: Option<String>)
     }
 }
 
-/// Clicks Twitch's Raid Now on the hidden page.
 #[tauri::command]
 pub async fn raid_now(app: AppHandle, channel: Option<String>) -> ActionResult {
     let w = match open(&app, &channel.unwrap_or_default()) {
         Ok(w) => w,
         Err(e) => return fail(&e),
     };
-    // Twitch's sign-in cookie, the page can't read it itself. Off the main thread.
+
+    // the page can't read this cookie itself
+
     let signed_in = w
         .cookies_for_url(url::Url::parse("https://www.twitch.tv").unwrap())
         .unwrap_or_default()
@@ -89,7 +92,9 @@ pub async fn raid_now(app: AppHandle, channel: Option<String>) -> ActionResult {
         last = ask(&w, "window.__nnfRaid ? window.__nnfRaid.press() : 'loading'").await.unwrap_or_else(|| "\"loading\"".into());
         if last.contains("clicked") {
             log("raid", "pressed Twitch's Raid Now");
-            // give Twitch a moment to send it before the page goes away
+
+            // give Twitch a moment to send it
+
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(Duration::from_secs(8)).await;

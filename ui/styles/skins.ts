@@ -1,38 +1,47 @@
 import { REMOVED_SKINS } from '../../shared/types'
 
-/** Measured from screenshots of each skin's background. */
+/** measured from screenshots */
+
 export type Backdrop = [usual: number, worst: number]
 const DARK: Backdrop = [0.018, 0.03]
 const LIGHT: Backdrop = [0.85, 0.8]
 
 export const backdropOf = (s: Skin): Backdrop => s.backdrop ?? (s.light ? LIGHT : DARK)
 
-/**
- * Each skin swaps the colour variables but never the window edge gradient (--edge). Palettes come from popular
- * open-source themes, credited in `by`.
- */
+/** Skins change colours, never the window edge. `by` says where the colours are from. */
+
 export interface Skin {
   id: string
   name: string
   by: string
-  /** Preview card colours: background, panel, accent, second accent. */
+
+  /** background, panel, accent, second accent */
+
   swatch: [string, string, string, string]
   vars: Record<string, string>
-  /** Light skin (dark text on a pale window). theme.css swaps the dark translucent fills for light ones. */
+
+  /** dark text on a light window */
+
   light?: boolean
-  /** How bright the background behind names is (relative luminance): usually, and at its worst spot. */
+
+  /** how bright it is behind names, usually and at its worst */
+
   backdrop?: Backdrop
-  /** Extra decorations drawn by SkinEffects.tsx (aurora, night sky), styled in theme.css under [data-fx]. */
+
+  /** drawn by SkinEffects.tsx */
+
   effects?: 'aurora' | 'night'
 }
 
-/** What "Animate Skin" moves, for each kind of skin effects (Settings > Appearance). */
+/** what "Animate Skin" moves */
+
 export const EFFECT_MOTION: Record<NonNullable<Skin['effects']>, string> = {
   aurora: 'Northern lights drift across the sky and flare up for a sub or gift. The logo hides at the bottom, peeks out now and then, looks around, and jumps up smiling with them.',
   night: 'Clouds drift slowly across the sky and past the moon, and the stars twinkle.'
 }
 
-// "#rrggbb" -> "r, g, b" for use inside rgba()
+// "#rrggbb" to "r, g, b"
+
 const rgb = (hex: string): string => {
   const n = parseInt(hex.slice(1), 16)
   return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`
@@ -43,7 +52,9 @@ interface Palette {
   accent: string; accent2: string; second: string; second2: string
   text: string; muted: string; onAccent: string
   warn: string; good: string; bad: string; line?: string; hype?: string
-  /** Window buttons: minimize, maximize, close, and the glyph colour. */
+
+  /** minimize, maximize, close and the sign on them */
+
   win?: [string, string, string, string]
 }
 
@@ -69,14 +80,19 @@ const make = (p: Palette): Record<string, string> => ({
   '--win-max': (p.win ?? [p.second, p.second])[1],
   '--win-close': (p.win ?? [p.second, p.second, p.accent])[2],
   '--win-glyph': (p.win ?? [0, 0, 0, p.onAccent])[3] as string,
-  // pastel accents need a lighter banner so the text stays readable
+
+  // pastel colours need a lighter banner, or you can't read it
+
   '--hype-bg': p.hype ?? `linear-gradient(90deg, rgba(${rgb(p.accent)}, 0.42), rgba(${rgb(p.second)}, 0.3))`
 })
 
-// The first skin is the default for new installs and the fallback for unknown ids.
+// the first one is the default
+
 export const SKINS: Skin[] = [
   {
-    // the app's own skins, in the colours of its logo: purple to blue hood, near-black face, cyan eyes
+
+    // the colours of the app's logo
+
     id: 'multichat-dark', name: 'MCC Black', by: 'The official skin: northern lights and The Nameless', effects: 'aurora', backdrop: [0.01, 0.12],
     swatch: ['#080920', '#171540', '#9a4ff5', '#62f4ff'],
     vars: make({
@@ -89,8 +105,9 @@ export const SKINS: Skin[] = [
     })
   },
   {
-    // Tokyo Night Day's purple and blue at night: black sky fading into Twitch purple, a moon and drifting clouds.
-    // The Day palette's dark text and deep accents are swapped for its pale and brighter tones so they read on black.
+
+    // Tokyo Night Day at night, with lighter colours so they show on black
+
     id: 'tokyo-moonlight', name: 'Tokyo Moonlight', by: 'Tokyo Night Day colours by enkia, after dark', effects: 'night', backdrop: [0.01, 0.1],
     swatch: ['#05020c', '#1c1233', '#9854f1', '#2e7de9'],
     vars: make({
@@ -170,7 +187,9 @@ export const SKINS: Skin[] = [
     })
   },
   {
-    // Nightfox's graphite variant, after IBM Carbon. It has no orange, so its pink marks warnings
+
+    // has no orange, so warnings are pink
+
     id: 'carbonfox', name: 'Carbonfox', by: 'Nightfox by EdenEast',
     swatch: ['#161616', '#252525', '#be95ff', '#78a9ff'],
     vars: make({
@@ -193,7 +212,9 @@ export const SKINS: Skin[] = [
     })
   },
   {
-    // sainnhe's softer take on gruvbox by morhetz, a Linux ricing classic: muted orange, teal and parchment text
+
+    // a softer gruvbox
+
     id: 'gruvbox-material', name: 'Gruvbox Material', by: 'Gruvbox Material by sainnhe',
     swatch: ['#282828', '#32302f', '#e78a4e', '#7daea3'],
     vars: make({
@@ -257,7 +278,9 @@ export const SKINS: Skin[] = [
     swatch: ['#eceff4', '#d8dee9', '#5e81ac', '#88c0d0'],
     vars: {
       ...make({
-        // Snow Storm window, Polar Night text; the frost and aurora colours darkened a little so they read on white
+
+        // a bit darker than Nord's own, so it shows on white
+
         bg: '#eceff4', bgDeep: '#e5e9f0', window: 'linear-gradient(135deg, #e5e9f0, #eceff4 50%, #e8edf3 80%, #dfe8ef)',
         solid: '#f6f8fb', solid2: '#e5e9f0', accent: '#5e81ac', accent2: '#81a1c1', second: '#4e8f9d', second2: '#88c0d0',
         text: '#2e3440', muted: '#4c566a', onAccent: '#ffffff', warn: '#c5714a', good: '#6a9a52', bad: '#bf616a',
@@ -274,7 +297,6 @@ export const SKINS: Skin[] = [
     swatch: ['#faf4ed', '#f2e9e1', '#907aa9', '#286983'],
     vars: {
       ...make({
-        // Dawn's iris leads like on the dark Rosé Pine, with pine second
         bg: '#faf4ed', bgDeep: '#f2e9e1', window: 'linear-gradient(135deg, #f2e9e1, #faf4ed 50%, #f4ede8 80%, #efe6e4)',
         solid: '#fffaf3', solid2: '#f2e9e1', accent: '#907aa9', accent2: '#a28fb8', second: '#286983', second2: '#56949f',
         text: '#575279', muted: '#797593', onAccent: '#fffaf3', warn: '#ea9d34', good: '#56949f', bad: '#b4637a',
@@ -317,11 +339,12 @@ export const SKINS: Skin[] = [
 
 export const skinById = (id: string | undefined): Skin => SKINS.find((s) => s.id === (REMOVED_SKINS[id ?? ''] ?? id)) ?? SKINS[0]
 
-/** Applies a skin's colours to the page. Leaves the edge gradient alone. */
 export function applySkin(id: string | undefined): void {
   const root = document.documentElement
   const vars = skinById(id).vars
-  // drop extras a previous skin set (light skins add --surface etc.) so the stylesheet defaults come back
+
+  // clear what the last skin added, so the defaults come back
+
   for (const s of SKINS) for (const k of Object.keys(s.vars)) if (!(k in vars)) root.style.removeProperty(k)
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v)
   root.dataset.skin = skinById(id).id

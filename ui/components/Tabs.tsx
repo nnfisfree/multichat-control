@@ -15,7 +15,9 @@ export const statusText = (s?: ConnectionState): string => (s ? `${STATUS_TEXT[s
 
 function dotClass(s?: ConnectionState): string {
   if (!s) return 'off'
-  // waiting for a stream to go live still means logged in and ready, so count it as connected
+
+  // waiting for the stream still counts as connected
+
   if (s.status === 'connected' || s.status === 'waiting') return 'good'
   if (s.status === 'error') return 'bad'
   if (s.status === 'reconnecting' || s.status === 'connecting' || s.status === 'authorizing') return 'warn'
@@ -29,13 +31,12 @@ interface Props {
   onEvents(): void
 }
 
-/** Steps of useFit, see .tabs.fit-* in theme.css. */
+/** see .tabs.fit-* in theme.css */
+
 const TIGHTEST = 3
 
-/**
- * How much the tabs squeeze: 0 in full, 1 only the open tab keeps its name, 2 Events down to its icon, 3 no
- * viewer numbers. Each step remembers the width it needed, so it only grows back once that fits (no flicker).
- */
+/** 0 is full, 1 hides names, 2 shrinks Events, 3 hides numbers. Remembers widths, so it doesn't flicker. */
+
 function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): number {
   const [fit, setFit] = useState(0)
   const needed = useRef<number[]>([])
@@ -60,7 +61,9 @@ function useFit(nav: React.RefObject<HTMLElement | null>, deps: unknown[]): numb
     soon()
     return () => { ro.disconnect(); cancelAnimationFrame(raf) }
   }, deps)
-  // a change of level changes the widths: check again right after
+
+  // the widths changed, so check again
+
   useLayoutEffect(() => {
     const el = nav.current
     if (el && el.scrollWidth > el.clientWidth + 1 && fit < TIGHTEST) {
@@ -76,8 +79,9 @@ export function Tabs({ tab, eventsOpen, onTab, onEvents }: Props): JSX.Element {
   const statuses = useStore((s) => s.statuses)
   const users = useStore((s) => s.users)
   const unread = useStore((s) => s.unreadEvents)
-  // A platform's tab shows while it's connected, and stays when it needs fixing (an expired login). The open
-  // tab also stays through a reconnect, so pressing Reconnect doesn't throw you back to All.
+
+  // A broken login keeps its tab, and so does the open one while it reconnects.
+
   const shown = PLATFORMS.filter((p) => connected(statuses, p) || platformProblem(p, statuses[p]) || (p === tab && statuses[p]?.status === 'connecting'))
   const tabGone = tab !== 'all' && !shown.includes(tab)
   useEffect(() => { if (tabGone) onTab('all') }, [tabGone])
@@ -90,7 +94,9 @@ export function Tabs({ tab, eventsOpen, onTab, onEvents }: Props): JSX.Element {
       {shown.map((p) => {
         const dot = dotClass(statuses[p])
         const problem = platformProblem(p, statuses[p])
-        // YouTube's API policy: its viewers are only ever shown on their own, never added to other platforms'
+
+        // YouTube doesn't allow adding its viewers to the others
+
         const viewers = connected(statuses, p) ? users[p]?.viewers ?? 0 : 0
         const status = `${PLATFORM_LABEL[p]}: ${problem ?? statusText(statuses[p])}${viewers ? ` · ${viewers.toLocaleString()} watching` : ''}`
         return (

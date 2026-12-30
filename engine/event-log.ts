@@ -14,26 +14,32 @@ async function readList(name: string): Promise<unknown[]> {
   }
 }
 
-/** Recent events from earlier sessions (user-data/events.json) so the Events list isn't empty on start. */
+/** Recent events, so the list isn't empty at the start. */
+
 export async function loadEvents(): Promise<StreamEvent[]> {
   const list = (await readList('events.json')) as any[]
-  // stale Fulfil/Refund buttons could act on old redemptions, so drop those
+
+  // Fulfil and Refund would act on old redemptions
+
   return list.filter((e) => e && typeof e.id === 'string' && typeof e.ts === 'number' && !e.test && e.type !== 'clip').map(({ actions: _old, ...e }) => cleanBmc({ ...e, history: true }))
 }
 
-/** Older saved notes still have the HTML BMC sends ("<br>Name"). */
+/** older notes still have BMC's HTML in them */
+
 export function cleanBmc<T extends Pick<StreamEvent, 'source' | 'message' | 'actor'>>(e: T): T {
   return e.source === 'buymeacoffee' && e.message ? { ...e, message: plainNote(e.message, e.actor) } : e
 }
 
 export function saveEvents(events: StreamEvent[]): void {
-  // test alerts only live until the app closes
   const recent = events.filter((e) => !e.test).sort((a, b) => a.ts - b.ts).slice(-KEEP)
-  // nice to have, live events don't depend on it
+
+  // live events don't need this
+
   void core.writeFile('events.json', JSON.stringify(recent)).catch(() => {})
 }
 
-/** IDs the user removed, so reloading history from the platforms doesn't bring them back. */
+/** or the platforms' history would bring them back */
+
 export async function loadRemoved(): Promise<string[]> {
   return (await readList('events-removed.json')).filter((x): x is string => typeof x === 'string')
 }

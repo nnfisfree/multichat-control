@@ -1,10 +1,11 @@
 import type { AlertSource, IntegrationState, Platform, StreamEvent } from '../../shared/types'
 
-/** What an alert integration gets from the hub. */
 export interface AlertContext {
   event(e: StreamEvent): void
   status(s: Omit<IntegrationState, 'source'>): void
-  /** Platform to file a donation under when the service doesn't say. */
+
+  /** where a tip goes when the service doesn't say */
+
   home(): Platform
 }
 
@@ -24,7 +25,8 @@ const PROVIDERS: Record<string, Platform> = {
 
 export const toPlatform = (provider: unknown): Platform | undefined => PROVIDERS[String(provider ?? '').toLowerCase()]
 
-/** "12.5" + "EUR" -> "€12.50", formatted for the user's locale. */
+/** "12.5" and "EUR" become "€12.50" */
+
 export function money(amount: unknown, currency: unknown): string | undefined {
   const n = Number(amount)
   if (!Number.isFinite(n) || amount === '' || amount == null) return undefined

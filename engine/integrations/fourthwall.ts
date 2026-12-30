@@ -8,54 +8,61 @@ import { money, text, type AlertContext, type AlertService } from './alerts'
 const API = 'https://api.fourthwall.com/open-api/v1.0'
 const STATE_FILE = 'fourthwall-state.json'
 
-// Fourthwall allows 100 requests per 10 seconds per shop. Donations, orders and the event log are
-// checked every 3 seconds (pop-ups show up 0-3 s late); the rest change rarely.
+// Fourthwall allows 100 requests per 10 s for each shop.
+
 const FAST_EVERY = 3_000
 const MEMBERS_EVERY = 15_000
 const SLOW_EVERY = 30_000
-// only the last 30 days go into Recent events on the first connect, like the alert services
 const HISTORY_MS = 30 * 86_400_000
 const MAX_SEEN = 3000
 const MAX_ORDERS = 500
-// a login is only treated as gone after this many 401/403 answers in a row
+
+// one refusal can be a hiccup
+
 const REFUSALS_BEFORE_LOGOUT = 3
-// safety cap on pages per list scan (100 per page)
+
+// 100 per page
+
 const MAX_PAGES = 10
 
-/**
- * Gifts have no list in Fourthwall's API, only its webhook event log, and only if a webhook asks for them. The
- * app reads that log but never creates or changes webhooks.
- */
+/** Gifts are only in the webhook log, if some webhook asks for them. We never touch webhooks. */
+
 const GIFT_TYPES = ['GIFT_PURCHASE', 'GIFT_DRAW_STARTED', 'GIFT_DRAW_ENDED']
-/**
- * All 13 Streamer.bot triggers. Test events of any of them (the "send test" button on Fourthwall's
- * webhook page) also only exist in the event log, so they're read from there as test alerts.
- */
+
+/** test events are only in that log too */
+
 const ALL_TYPES = [
   'DONATION', 'ORDER_PLACED', 'ORDER_UPDATED', 'GIFT_PURCHASE', 'GIFT_DRAW_STARTED', 'GIFT_DRAW_ENDED', 'SUBSCRIPTION_PURCHASED',
   'SUBSCRIPTION_CHANGED', 'SUBSCRIPTION_EXPIRED', 'NEWSLETTER_SUBSCRIBED', 'PRODUCT_CREATED', 'PRODUCT_UPDATED', 'THANK_YOU_SENT'
 ]
 
 interface FwState {
-  /** false until the first full pass. Whatever that finds is history, not news. */
+
+  /** what the first round finds is old news */
+
   synced: boolean
-  /** ids already turned into events: donations, orders, logged events, sent thank-yous */
   seen: string[]
-  /** recent orders' last known status, to notice Order Updated */
+
+  /** to notice Order Updated */
+
   orders: Record<string, string>
-  /** member id -> "STATUS|variant id", to notice Subscription Purchased / Changed / Expired */
+
+  /** member id to "STATUS|variant id" */
+
   members: Record<string, string>
-  /** product id -> fingerprint of what's shown about it, to notice Product Updated */
+
+  /** to notice Product Updated */
+
   products: Record<string, string>
-  /** newsletter subscribers last time; only the count is used, never an email */
+
+  /** only the number, never an email */
+
   newsletter: number
-  /** when orders were last checked for updates (ISO) */
   ordersCheckedAt: string
 }
 
 const emptyState = (): FwState => ({ synced: false, seen: [], orders: {}, members: {}, products: {}, newsletter: -1, ordersCheckedAt: '' })
 
-/** id, time and test flag of one card */
 interface Card { id: string; ts: number; test?: boolean }
 
 type MemberChange = 'joined' | 'changed' | 'ended'
@@ -74,6 +81,7 @@ const ORDER_STATUS: Record<string, string> = {
 }
 
 /** "Hoodie", "Hoodie and Mug", "Hoodie and 2 more" */
+
 function productList(names: unknown[]): string | undefined {
   const ok = names.map(text).filter((n): n is string => !!n)
   if (!ok.length) return undefined
@@ -82,10 +90,8 @@ function productList(names: unknown[]): string | undefined {
   return `${ok[0]} and ${ok.length - 1} more`
 }
 
-/**
- * Fourthwall shop events, read with the shop's own Open API login (see sitelogin.rs). Buyers' emails, real
- * names and addresses are never shown, only their chosen username.
- */
+/** Only the chosen username is ever shown, never emails, real names or addresses. */
+
 export class Fourthwall implements AlertService {
   readonly source = 'fourthwall' as const
   private run = 0
@@ -94,27 +100,34 @@ export class Fourthwall implements AlertService {
   private seen = new Set<string>()
   private shop = 'Fourthwall'
   private tiers = new Map<string, string>()
-  /** products by id, from the last product scan (or fetched for an order), for variant pictures */
+
+  /** for the variant pictures */
+
   private catalog = new Map<string, any>()
-  /** has the shop's event log ever had a gift purchase or draw (so some webhook records them)? */
+
+  /** if it has, some webhook records gifts */
+
   private giftsLogged = false
   private lastMembers = 0
   private lastSlow = 0
   private failures = 0
   private refused = 0
-  // set after this session's first pass; anything new after that is live
+
+  // everything after the first round is live
+
   private warm = false
 
   constructor(private ctx: AlertContext, private demo = false) {}
 
   private async get(path: string): Promise<any> {
     const r = await api('fourthwall', 'GET', API + path, undefined, { Accept: 'application/json' })
-    // anything but JSON would read as an empty list and hide every event, so it's an error instead
+
+    // anything else would look like an empty list and hide every event
+
     if (!r || typeof r !== 'object') throw new Error('Fourthwall sent something unreadable. Trying again soon.')
     return r
   }
 
-  /** Every page of a list, up to MAX_PAGES. */
   private async all(path: string): Promise<any[]> {
     const out: any[] = []
     const sep = path.includes('?') ? '&' : '?'
@@ -131,7 +144,9 @@ export class Fourthwall implements AlertService {
     this.stop()
     this.ctx.status({ status: 'authorizing' })
     try {
-      // the dashboard in a window: the streamer signs in to their own shop there, then it closes
+
+      // the streamer signs in on the real dashboard
+
       await core.siteLogin('fourthwall')
     } catch (err) {
       this.ctx.status({ status: 'needs-login', detail: message(err) })
@@ -143,7 +158,9 @@ export class Fourthwall implements AlertService {
   logout(): void {
     this.stop()
     void core.logout('fourthwall')
-    // another login might be another shop: start its history from scratch
+
+    // another login can be another shop, so start over
+
     this.state = emptyState()
     this.seen.clear()
     void core.removeFile(STATE_FILE).catch(() => {})
@@ -176,7 +193,11 @@ export class Fourthwall implements AlertService {
       const raw = await core.readFile(STATE_FILE)
       const s = raw ? JSON.parse(raw) : null
       if (s && typeof s === 'object') return { ...emptyState(), ...s }
-    } catch { /* a broken file starts fresh */ }
+    } catch {
+
+      // a broken file starts fresh
+
+    }
     return emptyState()
   }
 
@@ -187,7 +208,8 @@ export class Fourthwall implements AlertService {
     await core.writeFile(STATE_FILE, JSON.stringify(this.state)).catch(() => {})
   }
 
-  /** One round of checks, then schedules the next. Rounds never overlap. */
+  /** rounds never overlap */
+
   private async poll(run: number): Promise<void> {
     try {
       const now = Date.now()
@@ -229,12 +251,15 @@ export class Fourthwall implements AlertService {
       if (run !== this.run) return
       const refused = err instanceof HttpError && (err.status === 401 || err.status === 403)
       this.refused = refused ? this.refused + 1 : 0
-      // Only a login refused again and again is really gone. It stays saved either way, so
-      // Reconnect is enough if Fourthwall was just having a bad moment.
+
+      // It stays saved, so Reconnect is enough if Fourthwall just had a bad moment.
+
       if (this.refused >= REFUSALS_BEFORE_LOGOUT) {
         return this.ctx.status({ status: 'error', account: this.shop, detail: "Fourthwall didn't accept the shop's API login several times in a row. Press Reconnect, or log out and log in again." })
       }
-      // too many requests: wait out Fourthwall's 10-second window
+
+      // too many requests, wait out the 10 s
+
       if (err instanceof HttpError && err.status === 429) return this.next(run, 10_000)
       if (this.failures++ === 0) return this.next(run, 10_000)
       const wait = Math.min(5 * 60_000, 30_000 * 2 ** Math.min(this.failures - 2, 4))
@@ -243,13 +268,12 @@ export class Fourthwall implements AlertService {
     }
   }
 
-  /** last failure logged per optional check, so a lasting problem is logged once, not every 30 s */
+  /** so a lasting problem is logged once */
+
   private failing = new Map<string, string>()
 
-  /**
-   * The less urgent checks fail on their own: a problem with one of them never holds up
-   * donations, orders and gifts. A refused login or the rate limit still stops the round.
-   */
+  /** A problem here never holds up donations, orders and gifts. */
+
   private async optional(name: string, check: () => Promise<boolean>): Promise<boolean> {
     try {
       const changed = await check()
@@ -269,28 +293,28 @@ export class Fourthwall implements AlertService {
     this.timer = setTimeout(() => void this.poll(run), ms)
   }
 
-  /** Said under the Fourthwall row while gift purchases and gift draws can't be seen. */
   private giftNote(): string | undefined {
     return this.giftsLogged ? undefined : "Gift purchases and gift draws only show up if one of your shop's webhooks includes them (Fourthwall > Settings > For developers), like the one Streamer.bot uses."
   }
 
-  /**
-   * Whether a find becomes a chat card. On a session's first pass only the last 10 minutes count; the very
-   * first connect shows nothing, or months of orders would flood chat.
-   */
+  /** Without this, the first connect would flood chat with months of orders. */
+
   private live(ts: number): boolean {
     if (!this.state.synced) return false
     if (this.warm) return true
     return ts > 0 && Date.now() - ts < 10 * 60_000
   }
 
-  /** History older than 30 days is only remembered as seen, never listed. */
+  /** older ones only count as seen */
+
   private tooOld(ts: number): boolean {
     return ts > 0 && Date.now() - ts > HISTORY_MS
   }
 
   private emit(e: Omit<StreamEvent, 'platform' | 'source' | 'details' | 'ts' | 'history'> & { ts: number; details?: Record<string, string> }): void {
-    // a test alert is always live (and never saved); real ones follow the history rules
+
+    // a test is always live
+
     const live = e.test || this.live(e.ts)
     this.ctx.event({
       ...e, platform: this.ctx.home(), source: 'fourthwall', details: e.details ?? {},
@@ -298,7 +322,6 @@ export class Fourthwall implements AlertService {
     })
   }
 
-  /** First sight of an id? Marks it seen. */
   private fresh(id: string): boolean {
     if (!id || this.seen.has(id)) return false
     this.seen.add(id)
@@ -310,13 +333,15 @@ export class Fourthwall implements AlertService {
     this.shop = text(shop?.name) ?? 'Fourthwall'
     try {
       this.tiers = new Map(list(await this.get('/memberships/tiers')).flatMap((t) => (text(t?.name) ? [[String(t.id), String(t.name)]] : [])))
-    } catch { /* shops without memberships */ }
+    } catch {
+
+      // shops without memberships
+
+    }
   }
 
-  /**
-   * Fourthwall's API doesn't list webhooks made in the dashboard (like Streamer.bot's), so whether
-   * gifts get logged is told by the log itself: has it ever had one?
-   */
+  /** The API doesn't list the dashboard's webhooks, so look if the log ever had a gift. */
+
   private async checkGiftLog(): Promise<void> {
     try {
       this.giftsLogged = Number((await this.get(`/webhook-events?type=${GIFT_TYPES.join(',')}&page=0&size=1`))?.total) > 0
@@ -329,7 +354,9 @@ export class Fourthwall implements AlertService {
     const items = list(await this.get(`/donations?page=0&size=${this.state.synced ? 20 : 100}`))
     let changed = false
     for (const d of items.reverse()) {
-      // an unfinished payment comes back later as COMPLETED, so it isn't marked seen yet
+
+      // unfinished payments come back later, so don't mark them seen
+
       if (d?.status !== 'COMPLETED') continue
       const id = String(d.id ?? '')
       if (!this.fresh(id)) continue
@@ -359,14 +386,15 @@ export class Fourthwall implements AlertService {
       if (!this.fresh(`order:${id}`)) continue
       changed = true
       const ts = time(o.createdAt)
-      // the creator's own samples aren't anyone buying anything
+
+      // the creator's own samples aren't sales
+
       if (this.tooOld(ts) || o.source?.type === 'SAMPLES_ORDER' || o.status === 'CANCELLED') continue
       await this.emitOrder(o, { id: `fw-ord-${id}`, ts })
     }
     return changed
   }
 
-  /** A product's full record (variants with their pictures), from the scan or fetched once. */
   private async product(id: string): Promise<any> {
     if (!id) return undefined
     if (!this.catalog.has(id)) {
@@ -375,15 +403,14 @@ export class Fourthwall implements AlertService {
     return this.catalog.get(id) ?? undefined
   }
 
-  /**
-   * The rows under a merch card. The order only has the product's main picture, so each variant's own picture
-   * comes from the product's record.
-   */
+  /** The order only has the main picture, so the variant's comes from the product. */
+
   private async items(offers: any[], qty?: number, test = false): Promise<ShopItem[]> {
     const out: ShopItem[] = []
     for (const offer of offers) {
-      // Fourthwall's test orders are for a made-up product with a blank picture: a test card shows
-      // one of the shop's own products instead, so it looks like the real thing will
+
+      // test orders have no picture, so show one of the shop's own products
+
       const o = test && !(await this.product(String(offer?.id ?? ''))) ? this.standIn(offer) ?? offer : offer
       const name = text(o?.name)
       if (!name) continue
@@ -400,7 +427,9 @@ export class Fourthwall implements AlertService {
         name,
         variant: [color, size].filter(Boolean).join(' · ') || undefined,
         swatch: swatch && /^#[0-9a-f]{3,8}$/i.test(swatch) ? swatch : undefined,
-        // a blank placeholder is no picture at all: the card shows a T-shirt outline instead
+
+        // without a picture the card draws a T-shirt
+
         image: image && /^https:\/\//.test(image) && !/\/empty-placeholder\b/.test(image) ? image : undefined,
         qty: n > 1 ? n : undefined
       })
@@ -408,10 +437,8 @@ export class Fourthwall implements AlertService {
     return out
   }
 
-  /**
-   * A real product of the shop to show on a test card, as an order line: the same colour as the
-   * test's when there is one, else the first with a picture.
-   */
+  /** The same colour as the test if there is one, or else the first with a picture. */
+
   private standIn(offer: any): any {
     const want = String(offer?.variant?.attributes?.color?.name ?? '').toLowerCase()
     let pick: { p: any; v: any } | undefined
@@ -430,7 +457,9 @@ export class Fourthwall implements AlertService {
     const who = text(o?.username)
     const count = offers.reduce((n, x) => n + (Number(x?.variant?.quantity) || 1), 0)
     const products = await this.items(offers, undefined, card.test)
-    // one product: its name (as shown in its row, so a test's stand-in matches); several: how many
+
+    // one product shows its name, more show how many
+
     const what = (offers.length > 1 ? `${count} items` : products[0]?.name ?? text(offers[0]?.name)) ?? 'merch'
     const donation = Number(o?.amounts?.donation?.value)
     const total = Number(o?.amounts?.total?.value)
@@ -441,7 +470,9 @@ export class Fourthwall implements AlertService {
     if (donation > 0) details.Donation = money(donation, currency) ?? ''
     const kind = o?.source?.type
     if (kind === 'TWITCH_GIFT_REDEMPTION' || kind === 'GIVEAWAY_LINKS') {
-      // a viewer claiming merch someone gifted to chat
+
+      // a viewer claims merch that was gifted to chat
+
       this.emit({ ...card, type: 'gift', actor: plainNote(who) ?? 'Someone', text: kind === 'GIVEAWAY_LINKS' ? 'claimed a giveaway:' : 'claimed their gifted', subject: what, products, details })
       return
     }
@@ -460,7 +491,9 @@ export class Fourthwall implements AlertService {
         const status = String(o?.status ?? '')
         const before = this.state.orders[id]
         this.state.orders[id] = status
-        // new orders are Order Placed; only a known order moving on is an update
+
+        // new orders are Order Placed, so this needs an older status
+
         if (before === undefined || before === status || !ORDER_STATUS[status]) continue
         this.emitOrderUpdate(o, { id: `fw-upd-${id}-${status}`, ts: time(o.updatedAt) })
       }
@@ -482,29 +515,37 @@ export class Fourthwall implements AlertService {
     let changed = false
     for (const ev of items.reverse()) {
       let body: any = {}
-      try { body = typeof ev?.body === 'string' ? JSON.parse(ev.body) : ev?.body ?? {} } catch { /* unreadable */ }
+      try { body = typeof ev?.body === 'string' ? JSON.parse(ev.body) : ev?.body ?? {} } catch {
+
+        // unreadable
+
+      }
       const type = String(ev?.type ?? '')
-      // the same event goes to every webhook that asked for it: one card per Fourthwall id
+
+      // every webhook gets its own copy, so go by Fourthwall's id
+
       const key = ev?.testMode ? `test:${ev?.id}` : `${type}:${body?.id ?? ev?.id}`
       if (!this.fresh(key)) continue
       changed = true
       const ts = time(ev?.createdAt)
       if (ev?.testMode) {
-        // a test from Fourthwall's webhook page right now: show it like the real thing, marked as a test
+
+        // a test from Fourthwall's page, show it like the real thing
+
         if (this.state.synced && Date.now() - ts < 10 * 60_000) await this.fromLog(type, body, { id: `fw-test-${ev.id}`, ts, test: true })
         continue
       }
-      // real donations, orders, memberships etc. come from their own lists, never twice
+
+      // the others come from their own lists
+
       if (!GIFT_TYPES.includes(type) || this.tooOld(ts)) continue
       await this.fromLog(type, body, { id: `fw-${type === 'GIFT_PURCHASE' ? 'gift' : 'draw'}-${body?.id}-${type === 'GIFT_DRAW_ENDED' ? 'end' : 'start'}`, ts })
     }
     return changed
   }
 
-  /**
-   * One logged event as a card. The log keeps no names or messages, so the full record is fetched
-   * where Fourthwall has one; a test event's sample data has nothing to fetch, so it's used as is.
-   */
+  /** The log has no names, so get the full record. Tests have none, so use what's there. */
+
   private async fromLog(type: string, body: any, card: Card): Promise<void> {
     const full = async (path: string): Promise<any> => {
       if (card.test || !body?.id) return body
@@ -531,7 +572,9 @@ export class Fourthwall implements AlertService {
     const who = text(g?.username)
     const n = Number(g?.quantity) || (Array.isArray(g?.gifts) ? g.gifts.length : 1)
     const total = Number(g?.amounts?.total?.value)
-    // gifts are any size or colour the winner picks: the product's main picture
+
+    // the winner picks size and colour, so take the main picture
+
     const products = g?.offer ? await this.items([{ ...g.offer, variant: {} }], n, card.test) : undefined
     this.emit({
       ...card, type: 'gift', actor: plainNote(who) ?? 'Someone', text: n === 1 ? 'gifted' : `gifted ${n}x`, subject: text(g?.offer?.name) ?? 'merch', products,
@@ -571,13 +614,17 @@ export class Fourthwall implements AlertService {
       if (before === key) continue
       this.state.members[id] = key
       changed = true
-      // the first pass only learns who's a member: there's no date for when each one joined
+
+      // there's no join date, so the first round only learns who's in
+
       if (!this.state.synced) continue
       const [wasStatus, wasVariant] = (before ?? 'NONE|').split('|')
       const card = { id: `fw-mem-${id}-${key}-${Date.now()}`, ts: Date.now() }
       if (status === 'ACTIVE' && wasStatus !== 'ACTIVE') this.emitMember(m, 'joined', card)
       else if (status === 'ACTIVE' && wasVariant !== String(m.subscription?.variant?.id ?? '')) this.emitMember(m, 'changed', card)
-      // cancelled memberships run until the paid period ends; expired is when it's over
+
+      // cancelled ones run until the paid time is over
+
       else if (wasStatus === 'ACTIVE' && status !== 'ACTIVE') this.emitMember(m, 'ended', card)
     }
     return changed
@@ -601,7 +648,9 @@ export class Fourthwall implements AlertService {
       const id = String(p?.id ?? '')
       if (!id) continue
       this.catalog.set(id, p)
-      // what people see: name, whether it's on sale or hidden, and the prices
+
+      // only what people can see
+
       const prices = Array.isArray(p.variants) ? p.variants.map((v: any) => v?.unitPrice?.value).join(',') : ''
       const print = JSON.stringify([p.name, p.state?.type ?? p.state, p.access?.type ?? p.access, prices])
       const before = this.state.products[id]
@@ -623,7 +672,9 @@ export class Fourthwall implements AlertService {
     const before = this.state.newsletter
     if (before === total) return false
     this.state.newsletter = total
-    // only how many: the list is emails, and those never show
+
+    // the list is emails, so only count them
+
     if (this.state.synced && before >= 0) {
       for (let n = before + 1; n <= total; n++) this.emitNewsletter(n, { id: `fw-news-${n}-${Date.now()}`, ts: Date.now() })
     }
@@ -635,7 +686,9 @@ export class Fourthwall implements AlertService {
   }
 
   private async thankYous(): Promise<boolean> {
-    // oldest first, so the newest are on the last page
+
+    // the newest are on the last page
+
     const head = await this.get('/thank-you-contributions?state=SENT&page=0&size=50')
     const pages = Number(head?.totalPages) || 1
     const items = list(pages > 1 ? await this.get(`/thank-you-contributions?state=SENT&page=${pages - 1}&size=50`) : head)
@@ -645,10 +698,16 @@ export class Fourthwall implements AlertService {
       if (!this.fresh(`thanks:${id}`)) continue
       changed = true
       if (!this.state.synced) continue
-      // the contribution only carries the buyer's real name: show the username from their order instead
+
+      // this has the real name, so take the username from the order
+
       let who: string | undefined
       if (k.orderId) {
-        try { who = text((await this.get(`/order/${encodeURIComponent(k.orderId)}`))?.username) } catch { /* not an order */ }
+        try { who = text((await this.get(`/order/${encodeURIComponent(k.orderId)}`))?.username) } catch {
+
+          // not an order
+
+        }
       }
       const products: any[] = Array.isArray(k.products) ? k.products : []
       this.emitThanks(who, products.map((x) => x?.title), { id: `fw-thx-${id}`, ts: Date.now() })

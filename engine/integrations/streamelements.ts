@@ -7,7 +7,9 @@ import { money, text, tier, toPlatform, type AlertContext, type AlertService } f
 const API = 'https://api.streamelements.com/kappa/v2'
 const ASTRO = 'wss://astro.streamelements.com'
 const HISTORY_DAYS = 30
-// Gifted subs trickle in one by one next to their gift bomb. Wait a moment so they can be folded in.
+
+// single gifts come in one by one, so wait to put them in their bomb
+
 const GROUP_MS = 3000
 const TYPES = [
   'follow', 'tip', 'subscriber', 'communityGiftPurchase', 'cheer', 'raid', 'host', 'superchat', 'sponsor',
@@ -16,12 +18,12 @@ const TYPES = [
 
 const lower = (v: unknown): string => String(v ?? '').toLowerCase()
 
-// Emulated (test) alerts. SE doesn't document the flag, so check every spelling we've seen.
+// not in SE's docs, these are all the spellings we've seen
+
 const isTest = (a: any): boolean =>
   [a?.isMock, a?.isTest, a?.mock, a?.data?.isMock, a?.data?.isTest, a?.data?.mock].some((v) => v === true || v === 'true') ||
   a?.activityGroup === 'test' || a?.origin === 'test'
 
-/** One SE activity -> StreamEvent. Unknown types are skipped. */
 function toEvent(a: any, fallback: Platform): StreamEvent | null {
   const d = a?.data ?? {}
   const platform = toPlatform(a?.provider) ?? fallback
@@ -41,7 +43,9 @@ function toEvent(a: any, fallback: Platform): StreamEvent | null {
     case 'purchase':
       return { ...base, type: 'donation', actor: who, text: 'bought', subject: text(d.items?.[0]?.name) ?? text(d.itemName) ?? 'merch', amount: money(d.amount, d.currency) }
     case 'subscriber':
-      // SE's note on a gift only repeats "X gifted a Tier 1 sub to Y!", so it's left out
+
+      // the note only says who gifted whom, so skip it
+
       if (d.gifted) return { ...base, message: undefined, type: 'gift', actor: text(d.sender) ?? 'Someone', text: `gifted a sub to ${who}`, giftTo: who, amount: tier(d.tier) }
       return { ...base, type: 'sub', actor: who, text: amount > 1 ? `resubscribed (${amount} months)` : 'subscribed', amount: tier(d.tier), months: amount || undefined }
     case 'communityGiftPurchase':
@@ -68,11 +72,8 @@ function toEvent(a: any, fallback: Platform): StreamEvent | null {
   }
 }
 
+/** SE has dates for things the platforms don't. New ones come over the socket. */
 
-/**
- * SE keeps a dated activity feed (subs, gifts, Bits, raids, tips...), which fills the gaps the
- * platform APIs leave. New stuff arrives over its socket.
- */
 export class StreamElements implements AlertService {
   readonly source = 'streamelements' as const
   private ws: WebSocket | null = null
@@ -80,7 +81,9 @@ export class StreamElements implements AlertService {
   private attempt = 0
   private retry: ReturnType<typeof setTimeout> | null = null
   private channelId = ''
-  // SE wants its own token inside the socket; fetched from Rust before each connect
+
+  // SE wants the token inside the socket
+
   private socketToken = ''
   private platform: Platform = 'twitch'
   private account = ''
@@ -89,10 +92,11 @@ export class StreamElements implements AlertService {
 
   constructor(private ctx: AlertContext) {}
 
-  /** Authenticated call. Rust adds and refreshes the token. */
   private async get(url: string): Promise<any> {
     const data = await api('streamelements', 'GET', url, undefined, { Accept: 'application/json' })
-    // a rejected token can come back as an HTML page instead of an error
+
+    // a refused token can come back as an HTML page
+
     if (!data || typeof data !== 'object') throw new HttpError(401, "StreamElements didn't accept the login.", data)
     return data
   }
@@ -101,7 +105,9 @@ export class StreamElements implements AlertService {
     this.stop()
     this.ctx.status({ status: 'authorizing' })
     try {
-      // their website in a window: the streamer signs in to their own account there
+
+      // the streamer signs in on the real website
+
       await core.siteLogin('streamelements')
     } catch (err) {
       this.ctx.status({ status: 'needs-login', detail: message(err) })
@@ -155,7 +161,8 @@ export class StreamElements implements AlertService {
     this.ws = null
   }
 
-  /** Last 30 days of the activity feed, 100 at a time, newest first. */
+  /** newest first, 100 at a time */
+
   private async loadHistory(run: number): Promise<void> {
     const after = new Date(Date.now() - HISTORY_DAYS * 86400000).toISOString()
     let before = new Date().toISOString()
@@ -163,14 +170,17 @@ export class StreamElements implements AlertService {
     try {
       for (let page = 0; page < 20; page++) {
         const q = new URLSearchParams({ after, before, limit: '100', mincheer: '0', minhost: '0', minsub: '0', mintip: '0', origin: 'feed' })
-        // a month of channel-point redemptions would push the real support out of the list, and
-        // Twitch shows them live anyway: history is supporters only
+
+        // redemptions would push the real support out of the list
+
         for (const t of TYPES) if (!/redemption/i.test(t)) q.append('types', t)
         const r = await this.get(`${API}/activities/${this.channelId}?${q}`)
         if (run !== this.run) return
         const list: any[] = Array.isArray(r) ? r : (r?.docs ?? r?.data ?? [])
         all.push(...list)
-        // a full page means there may be more: carry on from just before the oldest one
+
+        // a full page means there may be more
+
         const oldest = list.reduce((t, a) => Math.min(t, Date.parse(a?.createdAt) || Infinity), Infinity)
         if (list.length < 100 || !Number.isFinite(oldest)) break
         before = new Date(oldest - 1).toISOString()
@@ -181,10 +191,8 @@ export class StreamElements implements AlertService {
     }
   }
 
-  /**
-   * SE lists every gifted sub on its own, and some gift bombs only that way: one person's singles within minutes
-   * with no bomb become one "gifted N subs" entry. The singles always follow, the app puts them inside the bomb.
-   */
+  /** SE lists some bombs only as single gifts, so put those back together. */
+
   private history(list: any[]): void {
     const at = (a: any): number => Date.parse(a?.createdAt) || 0
     const isSingle = (a: any): boolean => a?.type === 'subscriber' && !!a.data?.gifted
@@ -218,12 +226,16 @@ export class StreamElements implements AlertService {
 
   private handle(list: any[], history: boolean): void {
     if (history) return this.history(list)
-    // gift bombs (and everything else) first, single gifted subs last, so the bomb is listed when its singles come
+
+    // bombs first, so their singles find them
+
     const singleLast = (a: any): number => (a?.type === 'subscriber' && a.data?.gifted ? 1 : 0)
     for (const a of [...list].sort((x, y) => singleLast(x) - singleLast(y))) {
       const e = toEvent(a, this.platform)
       if (!e) continue
-      // emulated alert from the dashboard: shown until restart, never saved
+
+      // a test, gone after a restart
+
       this.ctx.event(isTest(a) ? { ...e, id: `${e.id}-test-${Date.now()}`, ts: Date.now(), test: true } : e)
     }
   }
@@ -243,7 +255,9 @@ export class StreamElements implements AlertService {
         ws.send(JSON.stringify({ type: 'subscribe', nonce: 'activities', data: { topic: 'channel.activities', room: this.channelId, token: this.socketToken, token_type: 'jwt' } }))
       } else if (msg.type === 'response' && msg.nonce === 'activities') {
         if (msg.error) {
-          // usually an expired token, the reconnect after close refreshes it
+
+          // usually an old token, reconnecting gets a new one
+
           this.ctx.status({ status: 'reconnecting', account: this.account, detail: msg.data?.message ?? msg.error })
           ws.close()
         } else {
@@ -259,7 +273,9 @@ export class StreamElements implements AlertService {
           this.handle(batch, false)
         }, GROUP_MS)
       } else if (msg.type === 'reconnect' && msg.data?.reconnect_token) {
-        // planned restart, the new connection keeps the subscription
+
+        // a planned restart, the new connection keeps everything
+
         ws.removeAllListeners('close')
         ws.close()
         this.open(run, `${ASTRO}/?reconnect_token=${encodeURIComponent(msg.data.reconnect_token)}`)

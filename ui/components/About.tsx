@@ -20,7 +20,8 @@ function SupportButtons(): JSX.Element {
 const money = (s: Supporter): string =>
   new Intl.NumberFormat(undefined, { style: 'currency', currency: s.currency, minimumFractionDigits: s.amount % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(s.amount)
 
-// a stable pair of colours per name, for supporters without a picture
+// always the same colours for the same name
+
 const hue = (name: string): number => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360
 
 function SupporterAvatar({ s }: { s: Supporter }): JSX.Element {
@@ -37,8 +38,9 @@ function SupporterAvatar({ s }: { s: Supporter }): JSX.Element {
 }
 
 const CACHE_KEY = 'nnf.supporters'
-// The wall shows the cached (or built-in) list right away, then whatever GitHub has. Checked again
-// when the page is opened and the last check is older than this.
+
+// the saved list first, then the one from GitHub
+
 const RECHECK_MS = 5 * 60 * 1000
 let latest: Supporter[] | null = null
 let loading: Promise<Supporter[] | null> | null = null
@@ -64,11 +66,17 @@ function fetchSupporters(): Promise<Supporter[] | null> {
       const list = res.ok ? cleanSupporters(await res.json()) : null
       if (list) {
         latest = list
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)) } catch { /* private mode etc. */ }
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)) } catch {
+
+          // private mode
+
+        }
       }
       return list
     } catch {
-      // offline or GitHub unreachable: keep what we have, try again next time the page opens
+
+      // offline, try again next time
+
       loading = null
       return null
     }
@@ -76,10 +84,10 @@ function fetchSupporters(): Promise<Supporter[] | null> {
   return loading
 }
 
-// Demo mode doesn't fetch from GitHub; it shows the list built into the app.
+// the demo only shows the built-in list
+
 const demoSupporters = (): Supporter[] => BUNDLED_SUPPORTERS
 
-/** The supporters list from GitHub, falling back to the last one seen, then the built-in one. */
 function useSupporters(): Supporter[] {
   const demo = useStore((s) => !!s.boot?.demo)
   const [list, setList] = useState<Supporter[]>(() => (demo ? demoSupporters() : latest ?? cached() ?? BUNDLED_SUPPORTERS))
@@ -88,14 +96,17 @@ function useSupporters(): Supporter[] {
     let alive = true
     const check = (): void => void fetchSupporters().then((l) => { if (alive && l) setList(l) })
     check()
-    // keeps checking while the page stays open, so a new supporter pops in without reopening it
+
+    // new supporters show up while the page is open
+
     const timer = setInterval(check, RECHECK_MS)
     return () => { alive = false; clearInterval(timer) }
   }, [demo])
   return list
 }
 
-/** People who helped build the project. Their own section, no amounts. Hidden when there are none. */
+/** no amounts here */
+
 function Collaborators({ list }: { list: Supporter[] }): JSX.Element | null {
   if (!list.length) return null
   return (
@@ -133,7 +144,8 @@ function Collaborators({ list }: { list: Supporter[] }): JSX.Element | null {
   )
 }
 
-/** Approved supporters, biggest first, then an open seat for whoever's next. Collaborators get their own section above. */
+/** biggest first, then an empty seat for the next one */
+
 function SupporterWall(): JSX.Element {
   const all = useSupporters()
   const list = all.filter((s) => !s.collaborator).sort((a, b) => b.amount - a.amount)
@@ -169,7 +181,8 @@ function SupporterWall(): JSX.Element {
 
 const REPO_URL = 'https://github.com/nnfisfree/multichat-control'
 
-// Colours are the platforms' own (var names from theme.css).
+// the platforms' own colours, from theme.css
+
 const LINKS: { name: string; handle?: string; url: string; color: string }[] = [
   { name: 'Twitch', handle: 'nonamefound', url: 'https://www.twitch.tv/nonamefound', color: 'var(--twitch)' },
   { name: 'YouTube', handle: '@NoNameFoundTV', url: 'https://www.youtube.com/@NoNameFoundTV', color: 'var(--youtube)' },
@@ -178,7 +191,8 @@ const LINKS: { name: string; handle?: string; url: string; color: string }[] = [
   { name: 'nonamefound.lol', url: 'https://nonamefound.lol/', color: 'var(--blue)' }
 ]
 
-// Update every release when a version is worth a dot: the last one is "now".
+// update every release, the last one is "now"
+
 const TIMELINE: [version: string, date: string, what: string][] = [
   ['First release', 'Nov 7', 'NNF MultiChat'],
   ['0.2', 'Nov 10', 'Rebuilt, lighter'],
@@ -197,7 +211,9 @@ const TIMELINE: [version: string, date: string, what: string][] = [
   ['0.8.7', 'Dec 21', 'Gift bombs in one row'],
   ['0.9', 'Dec 27', 'Twitch Shared Chat']
 ]
-// Update every release: shown on the timeline and in Free & Open.
+
+// update every release
+
 const RELEASES = 40
 const EXE_SIZE = '8.9 MB'
 
@@ -209,7 +225,8 @@ function LinkButton({ name, handle, url, color }: (typeof LINKS)[number]): JSX.E
   )
 }
 
-/** The neofetch box, like the terminal on nonamefound.lol. */
+/** like the terminal on nonamefound.lol */
+
 function Neofetch(): JSX.Element {
   const version = useStore((s) => s.boot?.version ?? '')
   const rows: [string, string][] = [
@@ -236,7 +253,8 @@ const FEATURES: [string, string, string][] = [
   ['🎮', 'Made by a Streamer, for Streamers', 'Built from real streaming needs, not corporate decisions.']
 ]
 
-// Author's own words, keep them exactly as written.
+// the author's own words, don't change them
+
 const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
   {
     id: 'story',
@@ -384,7 +402,6 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
   }
 ]
 
-/** Split into chapters so the dedication gets a page of its own. */
 export function About({ chapter: start }: { chapter?: string } = {}): JSX.Element {
   const [chapter, setChapter] = useState(CHAPTERS.some((c) => c.id === start) ? start! : CHAPTERS[0].id)
   const page = useRef<HTMLDivElement>(null)

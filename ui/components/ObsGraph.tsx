@@ -1,16 +1,20 @@
 import { useMemo, useState, type JSX } from 'react'
 import type { ObsStats } from '../../shared/types'
 
-/** One reading per OBS poll (every second). Values are null when they don't apply (not live, first sample). */
+/** one per second, null when it doesn't apply */
+
 interface Sample { at: number; kbps: number | null; fps: number; cpu: number; drops: number | null }
 
 const WINDOW_MS = 60000
-// a gap longer than this between two readings breaks the line instead of drawing across it
+
+// a longer gap breaks the line
+
 const GAP_MS = 2600
 const history: Sample[] = []
 let prev: ObsStats | null = null
 
-/** Remember a reading. Called once per stats update, whether or not the graph is open, so it has history when opened. */
+/** also while the graph is closed, so it has something to show */
+
 export function recordObsSample(s: ObsStats): void {
   if (prev?.at === s.at) return
   const out = s.stream.active ? s.stream : s.record.active ? s.record : null
@@ -27,7 +31,9 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'cpu', label: 'CPU' },
   { id: 'drops', label: 'Drops' }
 ]
-// the choice outlives the popover while the app is open
+
+// stays while the app is open
+
 let lastTab: Tab | null = null
 
 const niceCeil = (v: number): number => {
@@ -38,13 +44,16 @@ const niceCeil = (v: number): number => {
 }
 const rate = (kb: number): string => (kb >= 1000 ? `${(kb / 1000).toFixed(kb >= 10000 ? 1 : 2)} Mb/s` : `${Math.round(kb)} kb/s`)
 
-const H = 100 // viewBox height; width is 60 (one unit per second)
+// the width is 60, one per second
+
+const H = 100
 
 export function ObsGraph({ s }: { s: ObsStats }): JSX.Element {
   const [tab, setTab] = useState<Tab>(lastTab ?? (s.stream.active || s.record.active ? 'kbps' : 'fps'))
   const pick = (t: Tab): void => { lastTab = t; setTab(t) }
 
-  // recomputed only when a new reading arrives or the tab changes, not on every clock tick
+  // only on new data, not every second
+
   const g = useMemo(() => {
     const end = s.at
     const pts = history.filter((h) => end - h.at <= WINDOW_MS)
@@ -56,7 +65,8 @@ export function ObsGraph({ s }: { s: ObsStats }): JSX.Element {
     const x = (at: number): number => 60 - (end - at) / 1000
     const y = (v: number): number => H - (Math.min(v, max) / max) * H
 
-    // split into runs of consecutive readings, so gaps and "not live" stretches stay empty
+    // so gaps stay empty
+
     const runs: [number, number][][] = []
     let run: [number, number][] = []
     let last = 0
@@ -72,7 +82,9 @@ export function ObsGraph({ s }: { s: ObsStats }): JSX.Element {
 
     const cur = pts.length ? val(pts[pts.length - 1]) : null
     const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null
-    // dashed guide: the target FPS, or the average for the others (like Task Manager's peak line)
+
+    // the target FPS, or the average
+
     const guide = tab === 'fps' ? target : tab === 'kbps' && avg !== null ? avg : null
     return { line, area, cur, avg, peak, max, guide: guide === null ? null : y(guide), target }
   }, [s.at, tab, s.output?.fps])

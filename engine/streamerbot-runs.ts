@@ -1,17 +1,24 @@
 import type { SbRun, SbVariable } from '../shared/types'
 
-/** Streamer.bot's own names for "an action started / did a step / finished" (category "raw"). */
+/** Streamer.bot's own names */
+
 export const RUN_EVENTS = ['Action', 'SubAction', 'ActionCompleted']
 
 const KEEP = 200
 const MAX_STEPS = 300
 const MAX_VALUE = 5000
 const SEND_MS = 150
-// a run that sends nothing for this long has most likely been aborted, so stop showing it as running
+
+// silent this long means it was probably aborted
+
 const SILENT_MS = 30 * 60000
-// viewers' names sit in the variables; nothing here needs to outlive the week
+
+// viewers' names are in here
+
 const KEEP_MS = 7 * 86400000
-// already shown above the variables, so they go to the bottom of that list
+
+// already shown above, so they go last
+
 const HOUSEKEEPING = ['actionId', 'actionName', 'queueName', 'runningActionId', 'actionQueuedAt']
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
@@ -31,27 +38,28 @@ function variables(args: object): SbVariable[] {
     .sort((a, b) => last(a.name) - last(b.name) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }))
 }
 
-/**
- * Streamer.bot's actions, in memory only (streamerbot-log.ts saves finished ones). Signals can arrive out of
- * order, so everything goes by run id. Queued ones are only known if we started them.
- */
+/** Only in memory. Signals can come out of order, so go by run id. */
+
 export class SbRuns {
   private runs = new Map<string, SbRun>()
   private seenAt = new Map<string, number>()
-  // actions set to stay out of Streamer.bot's own history; it only says so when one finishes
+
+  // Streamer.bot only tells us at the end
+
   private excluded = new Set<string>()
   private timer: ReturnType<typeof setTimeout> | null = null
   private sentAt = 0
 
-  /** `over` gets each action once it's finished (or can't be followed any more). */
+  /** `over` gets each finished action once */
+
   constructor(private send: (runs: SbRun[]) => void, private over: (run: SbRun) => void = () => {}) {}
 
-  /** Newest first. */
+  /** newest first */
+
   list(): SbRun[] {
     return [...this.runs.values()].sort((a, b) => (b.startedAt ?? b.queuedAt ?? 0) - (a.startedAt ?? a.queuedAt ?? 0))
   }
 
-  /** Takes the reply to "run this action": it's in its queue now. */
   queued(args: any): void {
     const id = text(args?.runningActionId)
     if (!id || this.excluded.has(text(args.actionId))) return
@@ -95,11 +103,14 @@ export class SbRuns {
     this.changed()
   }
 
-  /** Finds or adds a run. Always a new object, so the list notices the change. */
+  /** always a new object, so the list notices */
+
   private touch(id: string, actionId: unknown, name: unknown, args: any): SbRun {
     const old = this.runs.get(id)
     const run: SbRun = old ? { ...old } : { id, actionId: text(actionId), name: text(name) || 'Unnamed action', queue: '', status: 'waiting', variables: [], steps: [] }
-    // a late step can't take away what the finished action reported
+
+    // a late step must not undo the final result
+
     if (args && typeof args === 'object' && run.status !== 'done') {
       run.variables = variables(args)
       run.queue = text(args.queueName) || run.queue
@@ -113,7 +124,8 @@ export class SbRuns {
     return run
   }
 
-  /** Streamer.bot went away (or stayed silent for `silentFor`): these can't be followed any more. */
+  /** we can't follow these any more */
+
   lost(silentFor = 0): void {
     let any = false
     for (const [id, run] of this.runs) {
@@ -129,7 +141,8 @@ export class SbRuns {
     if (any) this.changed()
   }
 
-  /** Runs once a minute. */
+  /** once a minute */
+
   tidy(): void {
     this.lost(SILENT_MS)
     const old = [...this.seenAt].filter(([, at]) => Date.now() - at > KEEP_MS)
@@ -149,7 +162,8 @@ export class SbRuns {
     this.seenAt.delete(id)
   }
 
-  // sent straight away, then at most once per SEND_MS while a busy bot keeps going
+  // right away, then at most once per SEND_MS
+
   private changed(): void {
     for (const [id, run] of this.runs) {
       if (this.runs.size <= KEEP) break

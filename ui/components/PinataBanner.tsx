@@ -3,8 +3,7 @@ import type { Pinata, PinataHitLevel, PinataReward } from '../../shared/types'
 import { useStore } from '../lib/store'
 import type { Tab } from './Tabs'
 
-/* Twitch's Piñata banner. The art is loaded from Twitch's public image server, nothing is shipped in the app.
-   Sizes, physics, timings and wording follow twitch.tv's own code. */
+// The pictures come from Twitch's own server. Sizes, timing and words follow twitch.tv.
 
 const CDN = 'https://static-cdn.jtvnw.net/twilight-static-assets/'
 const STAGE_IMG = ['Pinata_Stage1', 'Pinata_Stage2', 'Pinata_Stage3']
@@ -17,7 +16,9 @@ const MARKERS = ['pinata-hit-marker-63', 'pinata-hit-marker-64', 'pinata-hit-mar
 const BITS: Record<PinataHitLevel, number> = { swing: 6, whack: 9, slam: 13, smash: 18 }
 const IDLE = ['Sub, Gift, or use Bits to swing', 'Rally together to unleash rewards!']
 const PAPER = ['#ffffff', '#f3ecf7', '#c9b2f5', '#9d7cf0', '#7b4fe0']
-// past the timer by this much with no break reported: it ran out
+
+// no break after this long means the time ran out
+
 const EXPIRE_GRACE_MS = 1500
 
 const EASE_IN_OUT = 'ease-in-out', STRIKE = 'cubic-bezier(0.36, 0.07, 0.19, 0.97)', LINEAR = 'linear'
@@ -40,7 +41,9 @@ function swingProfile(peak: number, decay: number, periodMs = 600): SwingProfile
 const SWINGS: Record<PinataHitLevel, SwingProfile> = {
   swing: swingProfile(46, 0.46), whack: swingProfile(46, 0.46), slam: swingProfile(62, 0.44), smash: swingProfile(78, 0.42)
 }
-// settling to still before it bursts: three shrinking half swings over 2.4 s
+
+// three smaller and smaller swings before it breaks
+
 const SETTLE = ((): { offset: number; a: number }[] => {
   const w = [0, 1, 2].map((t) => Math.pow(1.25, t)), sum = w.reduce((a, b) => a + b, 0), amp = (t: number): number => (t % 2 === 0 ? 1 : -1) * Math.pow(0.5, t), out: { offset: number; a: number }[] = []
   let s = 0
@@ -72,13 +75,13 @@ type Phase = 'live' | 'breaking' | 'expiring' | 'done'
 type Panel = { big?: string; name?: string; action?: string; sub?: string; emote?: PinataReward; ms?: number }
 type Line = { kind: 'hit'; text: string; level: PinataHitLevel } | { kind: 'note'; text: string }
 
-/** On top of chat while a Twitch Piñata is up; hides the Hype Train and pinned bars meanwhile. */
 export function PinataBanner({ tab }: { tab: Tab }): JSX.Element | null {
   const pinata = useStore((s) => s.pinata)
-  // once its ending has played it slides away, even while the engine still holds on to it
+
+  // slides away after the ending, even if the engine still has it
+
   const [endedId, setEndedId] = useState<string | null>(null)
   const visible = !!pinata && pinata.id !== endedId && (tab === 'all' || tab === pinata.platform)
-  // like the event pop-ups: slides down from the top when it appears and back up when it goes
   const [shown, setShown] = useState<Pinata | null>(visible ? pinata : null)
   const [leaving, setLeaving] = useState(false)
   useEffect(() => {
@@ -91,10 +94,11 @@ export function PinataBanner({ tab }: { tab: Tab }): JSX.Element | null {
     setLeaving(true)
     const t = setTimeout(() => { setShown(null); setLeaving(false) }, reducedMotion() ? 0 : 650)
     return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, pinata])
   if (!shown) return null
-  // the banner keeps playing its ending even if the state goes away; a new Piñata starts fresh
+
+  // the ending plays on even when the state is gone
+
   return (
     <div className={leaving ? 'pinata-slot leaving' : 'pinata-slot'}>
       <div className="pinata-slot-inner"><Banner key={shown.id} pinata={shown} onDone={() => setEndedId(shown.id)} /></div>
@@ -113,14 +117,18 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
   const anim = useRef<Animation | null>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const [now, setNow] = useState(Date.now())
-  // what was left when it broke stays on the clock instead of jumping to 0:00
+
+  // the clock stops where it broke instead of jumping to 0:00
+
   const left = useRef(0)
   const [phase, setPhase] = useState<Phase>('live')
   const [line, setLine] = useState(IDLE[0])
   const [swap, setSwap] = useState(false)
   const [headGone, setHeadGone] = useState(false)
   const [goatGone, setGoatGone] = useState(false)
-  // the break video took the goat's place
+
+  // the break video is showing
+
   const [burst, setBurst] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [collapsed, setCollapsed] = useState(false)
@@ -191,7 +199,8 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     paper(BITS[level], false)
   }
 
-  // hits queue (2 s each, quicker when busy), otherwise two texts take turns
+  // hits first, otherwise two texts take turns
+
   const queue = useRef<Line[]>([])
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const showingIdle = useRef(true)
@@ -236,7 +245,8 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     return () => { if (msgTimer.current) clearTimeout(msgTimer.current) }
   }, [])
 
-  // new hits since the last update (the ones already there when the banner opened don't replay)
+  // not the ones from before the banner opened
+
   const played = useRef(new Set(pinata.hits.map((h) => h.id)))
   useEffect(() => {
     if (phase !== 'live') return
@@ -247,7 +257,8 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     }
   }, [pinata.hits])
 
-  // a bigger crack: Twitch's crack flash over the band and a burst of paper
+  // a bigger crack: a flash and some paper
+
   useEffect(() => {
     if (pinata.stage <= stage || phase !== 'live') return
     setStage(pinata.stage)
@@ -255,7 +266,8 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     paper(26, true)
   }, [pinata.stage])
 
-  // time added: a green "+0:15" pops next to the timer
+  // the green "+0:15"
+
   const lastExpiry = useRef(pinata.expiresAt)
   useEffect(() => {
     const added = pinata.expiresAt - lastExpiry.current
@@ -263,7 +275,6 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     if (added >= 1000 && phase === 'live') setExtend((e) => ({ text: `+${mmss(added)}`, n: (e?.n ?? 0) + 1 }))
   }, [pinata.expiresAt])
 
-  // the clock, plus "Time's running out" for the last 10 seconds
   const runningOut = useRef(false)
   useEffect(() => {
     if (phase !== 'live') return
@@ -284,14 +295,18 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     const p = latest.current, list: Panel[] = []
     if (p.breaker) list.push({ name: p.breaker, action: 'landed the final swing!' })
     if (p.contributors >= 3) list.push({ big: `${p.contributors} Viewers swung together!` })
-    // the emote everyone in chat gets for 24 hours: the channel's own, or Twitch's default
+
+    // the channel's own emote or Twitch's default
+
     const win = p.rewards?.win
     list.push({ big: 'Look what fell out!', emote: win, sub: win ? (win.name ? `${win.name} for everyone for 24 hours!` : 'An emote for everyone for 24 hours!') : undefined, ms: win ? 5000 : 3000 })
     if (p.followUpTrain) list.push({ big: 'Keep the hype up!', sub: "The Piñata's kicking off a Hype Train!" })
     return list
   }
   const playPanels = (i: number): void => {
-    // the follow-up train can be reported while the panels play, so the list is read each time
+
+    // the next train can come while this plays, so read it every time
+
     const list = panels()
     if (i >= list.length) return setPhase('done')
     setPanel(list[i])
@@ -324,7 +339,6 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
     later(1500, () => {
       setHeadGone(true)
       const n = latest.current.contributors, lose = latest.current.rewards?.lose
-      // what the swingers get for trying
       setPanel({ big: "Time's up", sub: n >= 3 ? `${n} of you swung together!` : lose ? `${lose.name} for everyone who swung` : undefined, emote: lose })
     })
     later(7500, () => setPhase('done'))
@@ -381,7 +395,8 @@ function Banner({ pinata, onDone }: { pinata: Pinata; onDone: () => void }): JSX
   )
 }
 
-/** The reward emote at the side of an ending panel; gone if it won't load. */
+/** hidden if it won't load */
+
 function Reward({ emote }: { emote: PinataReward }): JSX.Element | null {
   const [failed, setFailed] = useState(false)
   if (failed) return null

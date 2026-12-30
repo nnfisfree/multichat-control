@@ -21,13 +21,12 @@ const GROUP_HEAD: Record<CommandGroup, { label: string; icon: ReactNode }> = {
   speakerbot: { label: 'Speaker.bot', icon: <SpeakerbotLogo size={16} /> }
 }
 
-// Everything sent this session, worked or not, for Up / Down recall. Outside the component so it survives
-// remounting.
+// For Up and Down. Out here, so it survives a remount.
+
 const HISTORY_MAX = 1000
 const history: string[] = []
 function remember(body: string): void {
   if (!body) return
-  // the same text sent twice in a row is one entry; anything else keeps its place in the order
   if (history[history.length - 1] === body) return
   history.push(body)
   if (history.length > HISTORY_MAX) history.shift()
@@ -43,10 +42,14 @@ interface Props {
   setPop(p: Pop): void
   replyTo: ChatMessage | null
   clearReply(): void
-  /** Set by the emote picker, consumed once. */
+
+  /** used once */
+
   insert: { text: string; n: number } | null
   onObsSettings(): void
-  /** "/user name" opens their user card. */
+
+  /** "/user name" */
+
   onOpenUser(user: UserEntry): void
 }
 
@@ -58,25 +61,25 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
   const [results, setResults] = useState<SendResult[]>([])
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
-  // while stepping through history: which entry is shown, and the unsent text to come back to
+
+  // where we are in the history, and the text to come back to
+
   const browse = useRef<{ at: number; draft: string } | null>(null)
   const statuses = useStore((s) => s.statuses)
   const targets = useStore((s) => s.settings!.sendTargets)
   const sb = useStore((s) => s.streamerbot)
-  // the list goes with its button when Streamer.bot disconnects
   useEffect(() => { if (pop === 'sbactions' && sb.status !== 'connected') setPop(null) }, [pop, sb.status])
   const sbEnabled = useStore((s) => s.settings!.sbEnabled)
   const sp = useStore((s) => s.speakerbot)
   const spEnabled = useStore((s) => s.settings!.spEnabled)
   const showClock = useStore((s) => s.settings!.showClock)
-  // Bar under the message box: stream stats on the left, clock and support icons on the right.
-  // The support icons are always there, so the bar always shows.
 
-  // TikTok is read-only: never a destination, and on its tab (or replying to it) sending is off
+  // TikTok is read-only, so you can't send there
+
   const readOnly = (replyTo && READ_ONLY.includes(replyTo.platform)) || (tab !== 'all' && READ_ONLY.includes(tab))
 
-  // @-tags: typing @ lists people from every chat that can be written to, each with its platform.
-  // A tag picked from the list decides where the message goes, so they actually see it.
+  // A picked @-tag decides where the message goes, so that person really sees it.
+
   const [caret, setCaret] = useState(0)
   const [picked, setPicked] = useState<PickedMention[]>([])
   const [sel, setSel] = useState(0)
@@ -93,9 +96,12 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
   const tagged = stillTagged(text, picked).filter((t) => mentionable.includes(t.platform))
   const taggedPlatforms = [...new Set(tagged.map((t) => t.platform))]
 
-  // its login expired: nothing can be sent there until it's fixed
+  // the login expired, nothing can be sent
+
   const problem = tab === 'all' ? null : platformProblem(tab, statuses[tab])
-  // A saved message sent straight from its list ignores the @-tags in the box: they belong to the draft.
+
+  // The tags belong to what's in the box, not to a saved message.
+
   const destinationsFor = (useTags: boolean): Platform[] => readOnly ? []
     : replyTo ? [replyTo.platform]
     : useTags && taggedPlatforms.length ? taggedPlatforms
@@ -103,7 +109,8 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     : problem ? [] : [tab]
   const destinations = destinationsFor(true)
 
-  // the platforms' own chatter lists (Twitch has one), loaded once each time the list opens
+  // only Twitch has a list, loaded each time this opens
+
   useEffect(() => {
     if (!mentionOpen) return
     let live = true
@@ -128,7 +135,8 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(at, at) })
   }
 
-  // Puts text in at the caret (replacing a selection), with a space on either side where needed.
+  // adds spaces around it if needed
+
   const putIn = (piece: string): void => {
     const el = input.current
     const at = el?.selectionStart ?? text.length
@@ -145,11 +153,13 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
 
   useEffect(() => {
     if (insert) putIn(insert.text)
-    // only a new pick should insert; reads the text as it is at that moment
+
+    // only for a new pick
+
   }, [insert?.n])
 
-  // YouTube's API can't attach a message to the one it answers, so a reply there starts with the
-  // person's @handle, in the box where it can be seen and edited. Cancelling takes it out again.
+  // YouTube has no replies, so start with the @name. Cancelling takes it out again.
+
   useEffect(() => {
     if (!replyTo) return
     input.current?.focus()
@@ -160,7 +170,6 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     return () => setText((t) => (t.startsWith(tag) ? t.slice(tag.length) : t))
   }, [replyTo])
 
-  // opening the command list starts a fresh search, focused and ready to type
   useEffect(() => {
     if (pop !== 'commands') return
     setQuery('')
@@ -179,18 +188,19 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     return () => clearTimeout(t)
   }, [results])
 
-  // Sends what's in the box, or `other` (a saved message) without touching the box's draft.
+  // `other` is a saved message, the box keeps its text
+
   const send = async (other?: string): Promise<void> => {
     const fromBox = other === undefined
     const body = (other ?? text).trim()
     const clear = (): void => { if (fromBox) setText('') }
-    // remembered before anything can fail: a typo'd command or a message that couldn't go out is
-    // exactly what Up should bring back to fix
+
+    // remember it first, a typo is just what you want back
+
     if (body && !busy) {
       remember(body)
       browse.current = null
     }
-    // app commands run locally and never reach a platform
     const command = findCommand(body)
     if (command) {
       clear()
@@ -199,7 +209,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
       input.current?.focus()
       return
     }
-    // /sb runs in Streamer.bot no matter which tab is open
+
+    // works on every tab
+
     if (isSbCommand(body)) {
       const found = findSbAction(body, sb.actions)
       if (!found) {
@@ -216,7 +228,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
       input.current?.focus()
       return
     }
-    // /tts reads text aloud in Speaker.bot (or controls it) no matter which tab is open
+
+    // works on every tab
+
     if (isSpCommand(body)) {
       const asked = parseSp(body)
       if (sp.status !== 'connected') {
@@ -237,7 +251,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
       input.current?.focus()
       return
     }
-    // Twitch commands go through Helix no matter which tab is open
+
+    // works on every tab
+
     if (isTwitchCommand(body)) {
       setBusy(true)
       const r = await window.nnf.twitchCommand(body).catch((e) => ({ ok: false, message: String(e?.message ?? e) }))
@@ -259,7 +275,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     const r = await window.nnf.send(to, body, replyTo ? { platform: replyTo.platform, messageId: replyTo.id } : undefined)
     setBusy(false)
     setResults(r)
-    // keep the text if nothing went out, so a failed send doesn't eat it
+
+    // nothing went out, so keep the text
+
     if (r.some((x) => x.ok)) {
       if (fromBox) {
         setText('')
@@ -270,8 +288,8 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     input.current?.focus()
   }
 
-  // Up / Down walk through what was sent, only from the first or last line so multi-line editing still works.
-  // Returns false when the key should keep its normal caret behaviour.
+  // Only from the first or last line, so you can still move around. False means a normal arrow key.
+
   const recall = (dir: -1 | 1, el: HTMLTextAreaElement): boolean => {
     const value = el.value
     const caret = el.selectionStart
@@ -287,7 +305,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     } else {
       if (!cur) return false
       const at = cur.at + 1
-      // past the newest entry: back to what was being typed before
+
+      // back to what you were typing
+
       if (at >= history.length) { browse.current = null; next = cur.draft }
       else { browse.current = { at, draft: cur.draft }; next = history[at] }
     }
@@ -330,18 +350,21 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
     requestAnimationFrame(() => input.current?.focus())
   }
   const full = pop === 'commands'
-  // every word in the search has to show up in the name, usage or description
   const words = full ? query.toLowerCase().split(/\s+/).filter(Boolean) : []
   const commandList = full
     ? allCommands(sb, spEnabled).filter((c) => { const hay = `${c.usage} ${c.description}`.toLowerCase(); return words.every((w) => hay.includes(w)) })
     : matchCommands(text, sb, spEnabled)
-  // in the full list the SB group shows even when empty, to explain why
+
+  // shows even when empty, to say why
+
   const sbNote = !full || words.length || commandList.some((c) => c.group === 'streamerbot') ? null
     : !sbEnabled ? 'Connect Streamer.bot in Settings → Connections to run its actions from here.'
     : sb.status === 'connected' ? 'No actions or chat commands are turned on in Streamer.bot yet.'
     : sb.status === 'error' ? (sb.detail ?? 'Streamer.bot needs attention. See Settings → Connections.')
     : 'Waiting for Streamer.bot…'
-  // same for Speaker.bot: off, or not connected yet (its commands still show, so they can be learned)
+
+  // shows even when it's off, so people find it
+
   const spNote = !full || words.length ? null
     : !spEnabled ? 'Connect Speaker.bot in Settings → Connections to read text aloud from here.'
     : sp.status === 'connected' ? null
@@ -363,7 +386,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
   }
 
   const backdrop = useBackdrop()
-  // Twitch always sends to all of them, an app can't choose just ours
+
+  // Twitch always sends to all of them
+
   const toShared = useStore((s) => !!s.sharedChat) && (tab === 'twitch' || (tab === 'all' && destinations.includes('twitch')))
   const placeholder = readOnly ? `${PLATFORM_LABEL[replyTo?.platform ?? (tab as Platform)]} is read-only for now. Use the All tab to message your other platforms`
     : replyTo ? `Reply to ${replyTo.author.name}…`
@@ -405,7 +430,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
           onChange={(e) => { browse.current = null; setText(e.target.value); setCaret(e.target.selectionStart); setDismissedAt(null) }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onKeyDown={onKey} />
         {tab === 'all' && !replyTo && (
-          // a tag picks the platform by itself, so the toggles step back while one is in the text
+
+          // a tag already picks the platform
+
           <div className={taggedPlatforms.length ? 'targets overridden' : 'targets'}>
             {PLATFORMS.filter((p) => !READ_ONLY.includes(p)).map((p) => (
               <button key={p} className={targets[p] ? `pf-toggle on ${p}` : `pf-toggle ${p}`} aria-pressed={targets[p]} disabled={!connected(statuses, p)}

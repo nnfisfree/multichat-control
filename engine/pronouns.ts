@@ -6,7 +6,8 @@ const MAX_CACHE = 5000
 
 export interface PronounDef { subject: string; object: string; singular: boolean }
 
-/** Formats like the service itself does: "He/Him", "They/Them", or "Any" for single-word ones. */
+/** "He/Him", "They/Them", or just "Any" */
+
 export function formatPronoun(defs: Record<string, PronounDef>, id: string | null | undefined, alt?: string | null): string | null {
   const main = id ? defs[id] : undefined
   if (!main) return null
@@ -15,7 +16,8 @@ export function formatPronoun(defs: Record<string, PronounDef>, id: string | nul
   return main.singular ? main.subject : `${main.subject}/${main.object}`
 }
 
-/** Chatter pronouns from the community pronouns service most Twitch tools use. */
+/** the service most Twitch tools use */
+
 export class Pronouns {
   private defs: Promise<Record<string, PronounDef>> | null = null
   private known = new Map<string, string | null>()
@@ -32,7 +34,8 @@ export class Pronouns {
     return this.defs!
   }
 
-  /** Each login gets asked about once, busy chats don't spam the service. */
+  /** once per person */
+
   request(login: string): void {
     if (!login || this.known.has(login)) return
     if (this.known.size >= MAX_CACHE) this.known.delete(this.known.keys().next().value!)
@@ -59,7 +62,9 @@ export class Pronouns {
       this.known.set(login, label)
       if (label) this.found(login, label)
     } catch (err) {
-      // 404 = they never set any. Anything else might be temporary, so allow a retry later.
+
+      // 404 means they never set any, anything else can be tried again
+
       if (!(err instanceof HttpError && err.status === 404)) this.known.delete(login)
     }
   }

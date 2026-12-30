@@ -9,10 +9,8 @@ const HELD_DONE: Record<Exclude<HeldInfo['status'], 'pending'>, string> = {
   expired: 'Expired, never shown in chat'
 }
 
-/**
- * Mod strip above a held or flagged message: why it's flagged and what you can do about it. Held
- * messages get Allow/Deny, flagged ones get Delete/Ban.
- */
+/** held ones get Allow and Deny, flagged ones Delete and Ban */
+
 export function ModBar({ m }: { m: ChatMessage }): JSX.Element | null {
   const confirm = useStore((s) => s.settings?.confirmActions ?? true)
   const [busy, setBusy] = useState(false)

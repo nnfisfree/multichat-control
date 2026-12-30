@@ -1,5 +1,4 @@
-//! Wobbly window: Windows can't bend a real window, so it's cloaked and a snapshot bends instead. The snapshot
-//! is a 4x4 Bezier patch on springs, in a click-through window that follows along.
+// Windows can't bend a real window, so it hides and a snapshot of it bends instead.
 
 use crate::storage::log;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -8,10 +7,11 @@ use std::time::{Duration, Instant};
 use tauri::WebviewWindow;
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
-/// 0-100
+
+// 0-100
+
 static INTENSITY: AtomicU8 = AtomicU8::new(50);
 
-/// On/off and how much it wobbles (0-100).
 #[tauri::command]
 pub fn window_wobble(enabled: bool, intensity: f64) {
     ENABLED.store(enabled, Ordering::Relaxed);
@@ -28,31 +28,43 @@ pub fn install(w: &WebviewWindow) {
 #[cfg(not(windows))]
 pub fn install(_: &WebviewWindow) {}
 
-/// Window snapshot: premultiplied BGRA, top row first.
+// premultiplied BGRA, top row first
+
 struct Snapshot {
     w: i32,
     h: i32,
     px: Vec<u32>,
-    /// Where the visible window starts inside the full rect (which includes Windows' invisible
-    /// resize borders).
+
+    // the full rect includes Windows' invisible borders
+
     ox: i32,
     oy: i32,
-    /// Full rect size, so we notice if the window got resized or snapped.
+
+    // to notice a resize or a snap
+
     full: (i32, i32),
 }
 
-/// Taken when a move/resize starts; only used if it turns out to be a move.
+// taken when a drag starts, only used if it's a move
+
 static PENDING: Mutex<Option<Snapshot>> = Mutex::new(None);
-/// Where the mouse grabbed the window when the move started, relative to the full rect's corner.
+
+// from the corner of the full rect
+
 static CURSOR: Mutex<(i32, i32)> = Mutex::new((0, 0));
-/// Current snapshot's offset inside the full rect (see Snapshot).
+
+// see Snapshot
+
 static OFFSET: Mutex<(i32, i32)> = Mutex::new((0, 0));
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static DRAGGING: AtomicBool = AtomicBool::new(false);
-/// Grab point relative to the window's top-left, in pixels.
+
+// from the window's top left, in pixels
+
 static GRAB: Mutex<(f32, f32)> = Mutex::new((0.0, 0.0));
 
-/// 4x4 control points on springs, each pulled towards its spot on the real window.
+// 4x4 points on springs, each pulled to its place on the real window
+
 struct Jelly {
     w: f32,
     h: f32,
@@ -92,7 +104,8 @@ impl Jelly {
         (x + self.w * c as f32 / 3.0, y + self.h * r as f32 / 3.0)
     }
 
-    /// One fixed timestep. (x, y) is the real window's top-left.
+    // (x, y) is the real window's top left
+
     fn step(&mut self, dt: f32, x: f32, y: f32, held: Option<(f32, f32)>) {
         let old = self.pos;
         for r in 0..4 {
@@ -101,8 +114,9 @@ impl Jelly {
                 let (px, py) = old[r][c];
                 let mut fx = self.k * (tx - px) - self.damp * self.vel[r][c].0;
                 let mut fy = self.k * (ty - py) - self.damp * self.vel[r][c].1;
-                // Neighbours pull each other back to their rest spacing, that's what makes it jelly.
-                // The diagonals stop it from shearing apart so it moves as one piece.
+
+                // Neighbours pull on each other, that's the jelly. The diagonals keep it in one piece.
+
                 for (dr, dc, f) in NEIGHBOURS {
                     let (nr, nc) = (r as i32 + dr, c as i32 + dc);
                     if !(0..4).contains(&nr) || !(0..4).contains(&nc) {
@@ -118,7 +132,9 @@ impl Jelly {
                 let p = &mut self.pos[r][c];
                 p.0 += v.0 * dt;
                 p.1 += v.1 * dt;
-                // the bit under the mouse sticks to it, the further away the more it lags behind
+
+                // what's under the mouse sticks to it, the rest lags behind
+
                 if let Some((gx, gy)) = held {
                     let dx = (c as f32 / 3.0) - gx / self.w;
                     let dy = (r as f32 / 3.0) - gy / self.h;
@@ -157,7 +173,8 @@ impl Jelly {
         }
     }
 
-    /// Surface point at (u, v), both 0-1.
+    // u and v go from 0 to 1
+
     fn at(&self, u: f32, v: f32) -> (f32, f32) {
         let b = |t: f32| {
             let m = 1.0 - t;
@@ -176,13 +193,14 @@ impl Jelly {
     }
 }
 
-/// Each control point's neighbours and how hard each one pulls.
+// row, column and how hard it pulls
+
 const NEIGHBOURS: [(i32, i32, f32); 8] = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0), (-1, -1, 0.5), (-1, 1, 0.5), (1, -1, 0.5), (1, 1, 0.5)];
 
-/// How finely the surface gets cut into triangles.
 const GRID: usize = 20;
 
-/// Draws the snapshot onto the bent surface. `ox, oy` = canvas top-left on screen.
+// (ox, oy) is where the canvas starts on screen
+
 fn render(j: &Jelly, snap: &Snapshot, out: &mut [u32], cw: i32, ch: i32, ox: f32, oy: f32) {
     out.fill(0);
     let mut verts = vec![(0.0f32, 0.0f32); (GRID + 1) * (GRID + 1)];
@@ -206,7 +224,6 @@ fn render(j: &Jelly, snap: &Snapshot, out: &mut [u32], cw: i32, ch: i32, ox: f32
     }
 }
 
-/// Fills one triangle: affine texture mapping with bilinear sampling.
 fn triangle(p: [(f32, f32); 3], t: [(f32, f32); 3], snap: &Snapshot, out: &mut [u32], cw: i32, ch: i32) {
     let area = (p[1].0 - p[0].0) * (p[2].1 - p[0].1) - (p[2].0 - p[0].0) * (p[1].1 - p[0].1);
     if area.abs() < 1e-3 {
@@ -217,13 +234,14 @@ fn triangle(p: [(f32, f32); 3], t: [(f32, f32); 3], snap: &Snapshot, out: &mut [
     let x1 = p.iter().map(|q| q.0).fold(f32::MIN, f32::max).ceil().min(cw as f32 - 1.0) as i32;
     let y0 = p.iter().map(|q| q.1).fold(f32::MAX, f32::min).floor().max(0.0) as i32;
     let y1 = p.iter().map(|q| q.1).fold(f32::MIN, f32::max).ceil().min(ch as f32 - 1.0) as i32;
-    // edge functions as planes: w_i(x, y) = a_i x + b_i y + c_i, normalised so they sum to 1
+
+    // w_i(x, y) = a_i x + b_i y + c_i, and they add up to 1
+
     let edge = |a: (f32, f32), b: (f32, f32)| {
         let (ea, eb) = ((a.1 - b.1) * inv, (b.0 - a.0) * inv);
         (ea, eb, (a.0 * b.1 - a.1 * b.0) * inv)
     };
     let e = [edge(p[1], p[2]), edge(p[2], p[0]), edge(p[0], p[1])];
-    // texture coords as planes over the screen
     let plane = |f: fn((f32, f32)) -> f32| {
         let (a, b, c) = (f(t[0]), f(t[1]), f(t[2]));
         (a * e[0].0 + b * e[1].0 + c * e[2].0, a * e[0].1 + b * e[1].1 + c * e[2].1, a * e[0].2 + b * e[1].2 + c * e[2].2)
@@ -246,7 +264,6 @@ fn triangle(p: [(f32, f32); 3], t: [(f32, f32); 3], snap: &Snapshot, out: &mut [
     }
 }
 
-/// Bilinear sample from the four surrounding pixels.
 #[inline]
 fn sample(s: &Snapshot, u: f32, v: f32) -> u32 {
     let u = u.clamp(0.0, (s.w - 1) as f32);
@@ -289,7 +306,8 @@ mod win {
         WM_SIZING, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
     };
 
-    /// Includes the webview content (plain PrintWindow gives a black page).
+    // plain PrintWindow gives a black page
+
     const PW_RENDERFULLCONTENT: u32 = 2;
 
     pub unsafe fn install(h: isize) {
@@ -310,7 +328,9 @@ mod win {
                 let mut c = POINT { x: 0, y: 0 };
                 GetCursorPos(&mut c);
                 *CURSOR.lock().unwrap() = (c.x - r.left, c.y - r.top);
-                // grabbed again while it's still settling: keep using the snapshot that's on screen
+
+                // grabbed again while it settles, keep the same snapshot
+
                 if ENABLED.load(Ordering::Relaxed) && !RUNNING.load(Ordering::Acquire) && IsZoomed(h) == 0 && IsIconic(h) == 0 {
                     let t = Instant::now();
                     if let Some(s) = capture(h) {
@@ -322,7 +342,9 @@ mod win {
                     }
                 }
             }
-            // resize, not a move
+
+            // a resize, not a move
+
             WM_SIZING => *PENDING.lock().unwrap() = None,
             WM_MOVING => {
                 let (gx, gy) = *CURSOR.lock().unwrap();
@@ -385,11 +407,9 @@ mod win {
         DeleteObject(c.bmp);
     }
 
-    /// Snapshots the window, with Windows 11 rounded corners and the window's current opacity.
     unsafe fn capture(h: HWND) -> Option<Snapshot> {
         let r = rect(h);
         let (fw, fh) = (r.right - r.left, r.bottom - r.top);
-        // only the part that's actually visible on screen
         let mut v = RECT { left: 0, top: 0, right: 0, bottom: 0 };
         if DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS as _, &mut v as *mut RECT as *mut c_void, std::mem::size_of::<RECT>() as u32) < 0 || v.right <= v.left {
             v = r;
@@ -403,7 +423,9 @@ mod win {
         let n = (fw * fh) as usize;
         let mut ok = PrintWindow(h, c.dc, PW_RENDERFULLCONTENT) != 0;
         let px = std::slice::from_raw_parts(c.bits, n);
-        // some setups hand back an empty bitmap; copy from the screen instead
+
+        // some PCs hand back an empty picture, copy the screen then
+
         if !ok || px.iter().step_by(97).all(|p| p & 0x00ff_ffff == 0) {
             let screen = GetDC(null_mut());
             ok = BitBlt(c.dc, 0, 0, fw, fh, screen, r.left, r.top, SRCCOPY) != 0;
@@ -419,7 +441,6 @@ mod win {
             return None;
         }
         let alpha = crate::window::alpha() as u32;
-        // the same corners Windows draws for the window (Settings > Window > Rounded Corners)
         let radius = crate::window::corner_radius() * GetDpiForWindow(h) as f32 / 96.0;
         for y in 0..hh {
             for x in 0..w {
@@ -465,7 +486,9 @@ mod win {
             lpszClassName: class.as_ptr(),
             ..std::mem::zeroed()
         };
-        // fails harmlessly if it's already registered from an earlier drag
+
+        // fine if it's already registered
+
         RegisterClassExW(&wc);
         let r = rect(main);
         let mut jelly = Jelly::new(snap.w, snap.h, (r.left + snap.ox) as f32, (r.top + snap.oy) as f32, INTENSITY.load(Ordering::Relaxed));
@@ -480,7 +503,9 @@ mod win {
             r.top + snap.oy - margin,
             cw,
             ch,
-            // no owner: if the main window owned it, cloaking the main window would hide this too
+
+            // with the main window as owner, hiding that would hide this too
+
             null_mut(),
             null_mut(),
             module,
@@ -516,7 +541,9 @@ mod win {
             carry = (carry + (now - last).as_secs_f32()).min(0.1);
             last = now;
             let r = rect(main);
-            // snapped, maximized or moved to a monitor with a different scale: the snapshot doesn't fit anymore
+
+            // the window changed size, so the snapshot doesn't fit
+
             if (r.right - r.left, r.bottom - r.top) != snap.full || IsIconic(main) != 0 {
                 break;
             }
@@ -525,8 +552,9 @@ mod win {
             let dragging = DRAGGING.load(Ordering::Relaxed);
             if !dragging && released.is_none() {
                 released = Some(now);
-                // Released: the real window comes back right away underneath, almost fully
-                // transparent, so it can be clicked, scrolled and typed in while the jelly settles.
+
+                // let go: the real window takes clicks again while the jelly settles
+
                 if cloaked {
                     crate::window::veil(main as isize, true);
                     cloak(main, false);
@@ -568,7 +596,9 @@ mod win {
                 std::thread::sleep(Duration::from_millis(8));
             }
         }
-        // real window back before the overlay goes, so nothing flickers
+
+        // the real window first, or it flickers
+
         if cloaked {
             cloak(main, false);
         }

@@ -1,7 +1,6 @@
 import { useState, type JSX } from 'react'
 import { useStore } from '../lib/store'
 
-/** Under the title bar when there's an update, and while it downloads. */
 export function UpdateBanner(): JSX.Element | null {
   const u = useStore((s) => s.update)
   const [dismissed, setDismissed] = useState('')

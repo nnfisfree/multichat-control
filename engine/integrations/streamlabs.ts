@@ -4,14 +4,13 @@ import { core } from '../core'
 import { backoff, message } from '../net'
 import { money, text, tier, toPlatform, type AlertContext, type AlertService } from './alerts'
 
-// Recent Events categories -> the event type the socket uses for the same thing. Power-ups, watch
-// streaks and redemptions come from Twitch itself, and tips come from the full donations list.
+// The rest comes from Twitch itself or from the donations list.
+
 const RECENT: Record<string, string> = {
   subscriptions: 'subscription', follows: 'follow', bits: 'bits', raids: 'raid', hosts: 'host', merch: 'merch',
   superChats: 'superchat', sponsors: 'subscription', subscribers: 'follow'
 }
 
-/** One item of a Streamlabs socket event -> StreamEvent. Unknown types are skipped. */
 function toEvent(type: string, m: any, platform: Platform, eventId: string): StreamEvent | null {
   const who = text(m?.from) ?? text(m?.display_name) ?? text(m?.name) ?? 'Someone'
   const months = Number(m?.months)
@@ -50,11 +49,8 @@ function toEvent(type: string, m: any, platform: Platform, eventId: string): Str
   }
 }
 
+/** Speaks socket.io directly, so we don't need its client. */
 
-/**
- * Logged in through the Streamlabs website (core/src/sitelogin.rs), which also hands out the socket. The socket
- * is socket.io, spoken directly instead of pulling in the client.
- */
 export class Streamlabs implements AlertService {
   readonly source = 'streamlabs' as const
   private ws: WebSocket | null = null
@@ -63,7 +59,6 @@ export class Streamlabs implements AlertService {
   private retry: ReturnType<typeof setTimeout> | null = null
   private ping: ReturnType<typeof setTimeout> | null = null
   private watchdog: ReturnType<typeof setTimeout> | null = null
-  // the streamer's linked Twitch/YouTube name, as Streamlabs knows it
   private account = 'Streamlabs'
 
   constructor(private ctx: AlertContext) {}
@@ -72,7 +67,9 @@ export class Streamlabs implements AlertService {
     this.stop()
     this.ctx.status({ status: 'authorizing' })
     try {
-      // their website in a window: the streamer signs in to their own account there
+
+      // the streamer signs in on the real website
+
       await core.siteLogin('streamlabs')
     } catch (err) {
       this.ctx.status({ status: 'needs-login', detail: message(err) })
@@ -103,7 +100,11 @@ export class Streamlabs implements AlertService {
       }
       if (data?.error) throw new Error(`Streamlabs: ${data.error}`)
       let socket: URL | null = null
-      try { socket = new URL(String(data?.socket)) } catch { /* checked below */ }
+      try { socket = new URL(String(data?.socket)) } catch {
+
+        // checked below
+
+      }
       if (!socket?.searchParams.get('token')) throw new Error('Streamlabs gave no live connection.')
       this.account = text(data?.account) ?? 'Streamlabs'
       this.history(data)
@@ -124,7 +125,6 @@ export class Streamlabs implements AlertService {
     this.ws = null
   }
 
-  /** The last 30 days: every tip, plus subs, Bits, follows, raids... from Recent Events. */
   private history(data: any): void {
     const at = (v: unknown): number => Date.parse(String(v ?? '')) || 0
     for (const d of Array.isArray(data?.donations) ? data.donations : []) {
@@ -136,15 +136,15 @@ export class Streamlabs implements AlertService {
         amount: money(d.amount, d.currency) ?? text(d.amount_string), message: text(d.message), big: Number(d.amount) >= 50, details: {}
       })
     }
-    // Streamlabs lists a gift bomb as its single gifted subs: one person's gifts within a couple of
-    // minutes on one platform become one "gifted N subs" entry, with the singles inside it
+
+    // Streamlabs lists a gift bomb as single gifts, so put them back together
+
     const bombs = new Map<string, { first: any; ts: number; count: number; platform: StreamEvent['platform']; singles: any[] }[]>()
     for (const [category, type] of Object.entries(RECENT)) {
       const list = data?.recent?.[category]
       if (!Array.isArray(list)) continue
       for (const m of [...list].sort((a, b) => at(a?.created_at) - at(b?.created_at))) {
         const ts = at(m?.created_at)
-        // YouTube members and subscribers are listed under their own names
         const platform = category === 'sponsors' || category === 'subscribers' ? 'youtube' : toPlatform(m?.platform) ?? this.ctx.home()
         const gifter = category === 'subscriptions' ? (text(m?.gifter_display_name) ?? text(m?.gifter)) : undefined
         if (gifter && ts) {
@@ -185,14 +185,15 @@ export class Streamlabs implements AlertService {
     for (const m of ([] as any[]).concat(evt?.message ?? [])) {
       const e = toEvent(type, m, platform, String(evt?.event_id ?? ''))
       if (!e) continue
-      // test alert from the dashboard: shown until restart, never saved
+
+      // a test, gone after a restart
+
       const test = m?.isTest === true || m?.isTest === 'true' || evt?.isTest === true
       this.ctx.event(test ? { ...e, id: `${e.id}-test-${Date.now()}`, test: true } : e)
     }
   }
 
   private open(run: number, host: string, token: string): void {
-    // only Streamlabs' own socket hosts
     if (!/(^|\.)streamlabs\.com$/.test(host)) host = 'aws-io.streamlabs.com'
     const ws = new WebSocket(`wss://${host}/socket.io/?token=${encodeURIComponent(token)}&EIO=3&transport=websocket`)
     this.ws = ws
@@ -204,9 +205,15 @@ export class Streamlabs implements AlertService {
       if (run !== this.run || ws !== this.ws) return
       const s = raw.toString()
       if (s.startsWith('0')) {
-        // engine.io handshake, tells us the ping interval
+
+        // has the ping interval in it
+
         let o: any = {}
-        try { o = JSON.parse(s.slice(1)) } catch { /* defaults below */ }
+        try { o = JSON.parse(s.slice(1)) } catch {
+
+          // the defaults are below
+
+        }
         const every = Number(o.pingInterval) || 25000
         const grace = Number(o.pingTimeout) || 60000
         if (this.ping) clearInterval(this.ping)
@@ -221,13 +228,19 @@ export class Streamlabs implements AlertService {
         this.attempt = 0
         this.ctx.status({ status: 'connected', account: this.account })
       } else if (s.startsWith('44')) {
-        // socket token refused; reconnecting fetches a fresh one
+
+        // reconnecting gets a new token
+
         ws.close()
       } else if (s.startsWith('42')) {
         try {
           const [name, data] = JSON.parse(s.slice(2))
           if (name === 'event') this.handle(data)
-        } catch { /* not an event */ }
+        } catch {
+
+          // not an event
+
+        }
       }
     })
     ws.on('error', () => {})

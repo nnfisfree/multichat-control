@@ -2,7 +2,8 @@ import { PLATFORMS, PLATFORM_LABEL, READ_ONLY, type Emote, type MessagePart, typ
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi
 
-/** Only real http(s) links, so chat can't sneak other URL schemes into a click. */
+/** Only http and https, so chat can't sneak anything else into a click. */
+
 export function safeUrl(raw: string): string | null {
   try {
     const u = new URL(raw)
@@ -28,7 +29,6 @@ export function linkify(text: string): MessagePart[] {
   return out
 }
 
-/** Links that get a preview card: YouTube videos/shorts/clips, Twitch and Kick clips. */
 export type PreviewTarget =
   | { kind: 'youtube'; id: string; short?: boolean }
   | { kind: 'youtube-clip'; id: string }
@@ -39,7 +39,6 @@ const YT_ID = /^[\w-]{11}$/
 const TWITCH_SLUG = /^[\w-]{3,100}$/
 const KICK_CLIP = /^clip_[A-Z0-9]{10,40}$/i
 
-/** Recognises preview links in all the shapes the platforms share them in. */
 export function previewTarget(raw: string): PreviewTarget | null {
   let u: URL
   try {
@@ -63,19 +62,24 @@ export function previewTarget(raw: string): PreviewTarget | null {
     return id && TWITCH_SLUG.test(id) ? { kind: 'twitch-clip', id } : null
   }
   if (host === 'twitch.tv') {
-    // twitch.tv/<channel>/clip/<slug>, plus mobile's twitch.tv/clip/<slug>
+
+    // twitch.tv/<channel>/clip/<slug>, or twitch.tv/clip/<slug> on mobile
+
     const at = seg.indexOf('clip')
     return at >= 0 && at <= 1 && TWITCH_SLUG.test(seg[at + 1] ?? '') ? { kind: 'twitch-clip', id: seg[at + 1] } : null
   }
   if (host === 'kick.com') {
-    // kick.com/<channel>/clips/<id> and kick.com/<channel>?clip=<id>
+
+    // kick.com/<channel>/clips/<id> or kick.com/<channel>?clip=<id>
+
     const id = seg[1] === 'clips' ? seg[2] : u.searchParams.get('clip')
     return id && KICK_CLIP.test(id) ? { kind: 'kick-clip', id } : null
   }
   return null
 }
 
-/** Only the first link gets a card, same as Twitch's own chat. */
+/** only the first link gets a card, like on Twitch */
+
 export function firstPreviewLink(parts: MessagePart[]): string | null {
   for (const p of parts) if (p.type === 'link' && previewTarget(p.url)) return p.url
   return null
@@ -99,12 +103,12 @@ function emoteWords(text: string, emotes: EmoteLookup): MessagePart[] {
   return out
 }
 
-/** Plain text -> links and named emotes. */
 export function parseText(text: string, emotes: EmoteLookup = new Map()): MessagePart[] {
   return linkify(text).flatMap((p) => (p.type === 'text' ? emoteWords(p.text, emotes) : [p]))
 }
 
-/** A message as it should be read aloud (Speaker.bot): emote names, GIFs and link addresses left out. */
+/** without emotes, GIFs and links */
+
 export function speakable(parts: MessagePart[]): string {
   return parts.map((p) => (p.type === 'text' ? p.text : p.type === 'link' ? ' link ' : ' ')).join('').replace(/\s+/g, ' ').trim()
 }
@@ -113,10 +117,8 @@ export function plainText(parts: MessagePart[]): string {
   return parts.map((p) => (p.type === 'emote' ? p.name : p.type === 'gif' ? `[${p.alt}]` : p.text)).join('')
 }
 
-/**
- * Formats outgoing text for one platform. Sent as typed, except words matching a native Kick emote
- * become Kick's emote token. Everything else goes out as its plain name.
- */
+/** Kick needs its own emote codes, the others get the plain name. */
+
 export function serializeFor(platform: Platform, text: string, emotes: Pick<Emote, 'id' | 'name' | 'provider'>[]): string {
   if (platform !== 'kick') return text
   const native = new Map(emotes.filter((e) => e.provider === 'kick').map((e) => [e.name, e]))
@@ -126,7 +128,8 @@ export function serializeFor(platform: Platform, text: string, emotes: Pick<Emot
   }).join('')
 }
 
-/** Parses Kick's `[emote:id:name]` tokens in incoming text. */
+/** Kick writes emotes as `[emote:id:name]` */
+
 export function parseKickContent(content: string, emotes: EmoteLookup = new Map()): MessagePart[] {
   const re = /\[emote:(\d+):([^\]\s]+)\]/g
   const out: MessagePart[] = []
@@ -140,7 +143,6 @@ export function parseKickContent(content: string, emotes: EmoteLookup = new Map(
   return out
 }
 
-/** Spells out exactly where the message is going to go. */
 export function composerPlaceholder(tab: Platform | 'all', destinations: Platform[], anyConnected: boolean): string {
   if (tab !== 'all') return `Send a message to ${PLATFORM_LABEL[tab]}...`
   if (!anyConnected) return 'No platforms connected'
@@ -149,7 +151,8 @@ export function composerPlaceholder(tab: Platform | 'all', destinations: Platfor
   return `Send a message to ${destinations.map((p) => PLATFORM_LABEL[p]).join(' and ')}...`
 }
 
-/** Picker order: native first on a platform tab; on All it's Twitch, third-party, Kick, YouTube. */
+/** the tab's own platform first */
+
 export function sortEmotes(emotes: Emote[], scope: Platform | 'all'): Emote[] {
   const rank = (e: Emote): number => {
     if (scope !== 'all') return e.provider === 'twitch' || e.provider === 'kick' || e.provider === 'emoji' ? 0 : 1

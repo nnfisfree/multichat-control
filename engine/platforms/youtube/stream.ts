@@ -6,14 +6,11 @@ export interface StreamHandlers {
   onEnd(error?: { code?: number; message: string }): void
 }
 
-// gRPC status codes we actually care about
 export const GRPC_UNAUTHENTICATED = 16
 export const GRPC_ENDED = 9
 
-/**
- * Runs YouTube's server-streaming chat call through Rust, since a web page can't speak gRPC. Rust
- * adds the token too. Returns a cancel function.
- */
+/** A web page can't speak gRPC, so Rust does. Returns a cancel function. */
+
 export function openStream(liveChatId: string, pageToken: string | undefined, h: StreamHandlers): () => void {
   let id = 0
   let done = false
@@ -25,7 +22,9 @@ export function openStream(liveChatId: string, pageToken: string | undefined, h:
     h.onEnd(err)
   }
   void (async () => {
-    // attach listeners before starting so we don't miss the first items
+
+    // listen first, or the first messages get lost
+
     const queue: { kind: 'items' | 'end'; payload: any }[] = []
     stops.push(await listen<any>('youtube:items', (e) => (id ? e.payload.id === id && h.onItems(e.payload.items ?? [], e.payload.next ?? undefined) : queue.push({ kind: 'items', payload: e.payload }))))
     stops.push(await listen<any>('youtube:end', (e) => {

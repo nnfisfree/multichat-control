@@ -3,13 +3,10 @@ import { startAurora, type Aurora as Lights } from '../lib/aurora'
 import { useStore } from '../lib/store'
 import { skinById } from '../styles/skins'
 
-/* Decorations for skins that have them, all CSS animation and never catching the mouse. data-fx-anim: 'on'
-   moves, 'paused' freezes (window minimized), 'off' is a still version. */
+// 'on' moves, 'paused' waits while the window is minimized, 'off' stands still.
 
-/**
- * True unless the window is minimized (hidden). Not tied to focus: streamers capture the window in
- * OBS while they play, and the background should keep moving on stream.
- */
+/** Not about focus: people capture this window in OBS while they play. */
+
 function useAwake(): boolean {
   const check = (): boolean => document.visibilityState === 'visible'
   const [awake, setAwake] = useState(check)
@@ -58,12 +55,14 @@ export function SkinEffects(): JSX.Element | null {
   return null
 }
 
-// The Nameless (assets/icon.svg), drawn here so its eyes can move
+// drawn here so the eyes can move
+
 type Pose = 'hidden' | 'peek' | 'tilt' | 'up' | 'cheer'
 const CHEER_MS = 4200
 const between = (a: number, b: number): number => a + Math.random() * (b - a)
 
-// still on purpose: twinkling would make the window redraw all the time
+// no twinkling, that would redraw the window all the time
+
 const SKY = (() => {
   let seed = 11
   const rnd = (): number => (seed = (seed * 9301 + 49297) % 233280) / 233280
@@ -72,12 +71,17 @@ const SKY = (() => {
   }) as CSSProperties)
 })()
 
-/** MCC Black / MCC Light: northern lights (lib/aurora.ts), and the logo peeking out from the bottom of the window. */
+/** northern lights and the logo that looks out from the bottom */
+
 function Aurora({ state, light }: { state: 'on' | 'paused' | 'off'; light: boolean }): JSX.Element {
   const [pose, setPose] = useState<Pose>('hidden')
-  // where it comes up, in % from the right; changes only while it's hidden
+
+  // % from the right, only changes while it's hidden
+
   const [spot, setSpot] = useState(6)
-  // the newest sub or gift, so the logo can cheer for it
+
+  // the logo cheers for this one
+
   const cheerFor = useStore((s) => s.events.findLast((e) => !e.history && (e.type === 'sub' || e.type === 'gift'))?.id ?? '')
   const canvas = useRef<HTMLCanvasElement>(null)
   const lights = useRef<Lights | null>(null)
@@ -87,10 +91,13 @@ function Aurora({ state, light }: { state: 'on' | 'paused' | 'off'; light: boole
     canvas.current.hidden = !lights.current
     return () => { lights.current?.stop(); lights.current = null }
   }, [light])
-  // after the one above, so a new skin's lights start moving too
+
+  // after the one above, so a new skin moves too
+
   useEffect(() => lights.current?.move(state === 'on'), [state, light])
 
-  // subs from before the skin came on don't count
+  // older subs don't count
+
   const [cheered, setCheered] = useState(cheerFor)
 
   useEffect(() => {
@@ -106,7 +113,9 @@ function Aurora({ state, light }: { state: 'on' | 'paused' | 'off'; light: boole
       setPose('hidden')
       t = setTimeout(() => {
         setSpot(between(4, 38))
-        // a moment to move over before it comes up
+
+        // let it move over first
+
         t = setTimeout(() => go([['peek', between(2500, 4000)], ['tilt', between(1200, 2200)], ['up', between(2500, 4500)]]), 100)
       }, between(9000, 18_000))
     }
@@ -116,14 +125,16 @@ function Aurora({ state, light }: { state: 'on' | 'paused' | 'off'; light: boole
     } else hide()
     setCheered(cheerFor)
     return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, cheerFor])
 
-  // Animate Skin off: it just looks over the edge
+  // it doesn't move, it just looks over the edge
+
   const shown = state === 'off' ? 'peek' : pose
   return (
     <div className="fx-aurora" aria-hidden="true">
-      {/* a canvas keeps its light or dark for good, so each tone gets its own */}
+
+      {/* a canvas can't switch between light and dark, so use a new one */}
+
       <canvas key={String(light)} ref={canvas} />
       {!light && <div className="fx-sky">{SKY.map((style, i) => <i key={i} style={style} />)}</div>}
       <div className={`fx-nameless ${shown}`} style={{ right: `${state === 'off' ? 6 : spot}%` }}>
@@ -144,21 +155,25 @@ function Aurora({ state, light }: { state: 'on' | 'paused' | 'off'; light: boole
   )
 }
 
-/* Tokyo Moonlight: a moon, faint stars and slow clouds behind the chat. A fixed random layout, so it looks the
-   same every time and never jumps on a re-render. */
+// A moon, stars and slow clouds. Always the same places, so nothing jumps.
+
 const CLOUD = 'M30 70 C10 70 4 52 18 45 C14 27 36 18 51 28 C57 10 87 5 99 22 C111 8 141 12 143 32 C161 25 185 38 178 54 C193 57 191 70 176 70 Z'
 const CLOUDS = (() => {
   let seed = 23
   const rnd = (): number => (seed = (seed * 9301 + 49297) % 233280) / 233280
   return Array.from({ length: 9 }, (_, i) => {
-    // the first two drift at the moon's height so they cross it now and then
+
+    // the first two pass the moon now and then
+
     const near = i < 2
     const w = near ? 150 + rnd() * 60 : 140 + rnd() * 220
     return {
       top: near ? `${70 + i * 45}px` : `${(15 + rnd() * 75).toFixed(1)}%`,
       width: `${w.toFixed(0)}px`,
       opacity: +((near ? 0.55 : 0.22) + rnd() * 0.25).toFixed(2),
-      // bigger clouds look closer, so they move a bit faster
+
+      // big clouds look closer, so they're faster
+
       '--dur': `${(260 - w * 0.35 + rnd() * 60).toFixed(0)}s`,
       '--delay': `-${(rnd() * 260).toFixed(0)}s`,
       zIndex: near ? 2 : 0
@@ -170,7 +185,9 @@ const STARS = (() => {
   const rnd = (): number => (seed = (seed * 9301 + 49297) % 233280) / 233280
   return Array.from({ length: 34 }, () => ({
     left: `${(rnd() * 100).toFixed(2)}%`,
-    // mostly near the top, where the sky is darkest
+
+    // more at the top, where it's dark
+
     top: `${(rnd() ** 1.6 * 70).toFixed(2)}%`,
     '--s': `${(1 + rnd() * 1.6).toFixed(1)}px`,
     '--tw': `${(2.5 + rnd() * 4).toFixed(1)}s`,
@@ -192,7 +209,6 @@ function NightSky({ moving }: { moving: boolean }): JSX.Element {
             </radialGradient>
           </defs>
           <circle cx="50" cy="50" r="40" fill="url(#fx-moon-face)" />
-          {/* craters */}
           <g fill="#a593d6" opacity="0.35">
             <circle cx="36" cy="40" r="7" />
             <circle cx="60" cy="30" r="4" />

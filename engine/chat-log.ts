@@ -3,10 +3,13 @@ import { core } from './core'
 import { cleanBmc } from './event-log'
 import { youtubeExpired } from '../shared/app-config'
 
-// After a gap this long with no chat, assume it's a new stream.
+// no chat for this long means a new stream
+
 const GAP_MS = 2 * 60 * 60 * 1000
 const KEEP_STREAMS = 5
-// per-stream cap so the files stay small
+
+// keeps the files small
+
 const MAX_PER_STREAM = 5000
 const FLUSH_MS = 3000
 const EXPIRE_EVERY_MS = 24 * 60 * 60 * 1000
@@ -18,7 +21,8 @@ type Line =
 
 const fileOf = (id: string): string => `chat-history/${id}.jsonl`
 
-/** Strips a message down to what's needed to show it again. Deleted text is never written. */
+/** deleted text is never written */
+
 function compact(m: ChatMessage): ChatMessage {
   const { event, ...rest } = m
   return {
@@ -39,10 +43,8 @@ function parse(text: string | null): Line[] {
   })
 }
 
-/**
- * Keeps the last five streams' chat under user-data/chat-history, one file per stream. Deletions and bans are
- * logged too, so removed messages don't come back.
- */
+/** The last five streams, one file each. Deletions are logged too, so they don't come back. */
+
 export class ChatLog {
   private streams = new Map<string, Line[]>()
   private current: { id: string; count: number; last: number } | null = null
@@ -51,7 +53,8 @@ export class ChatLog {
 
   constructor(private enabled: () => boolean) {}
 
-  /** Loads saved streams and picks the latest one back up if chat only stopped a little while ago. */
+  /** carries on with the last stream if chat only stopped for a bit */
+
   async init(): Promise<void> {
     const names = await core.listFolder('chat-history').catch((): string[] => [])
     for (const name of names) {
@@ -106,9 +109,7 @@ export class ChatLog {
     const id = this.current.id
     const text = this.buffer.join('\n') + '\n'
     this.buffer = []
-    // history is nice to have, chat keeps working if a write fails
     void core.appendFile(fileOf(id), text).catch(() => {})
-    // busy streams get trimmed back to the newest messages now and then
     if (this.current.count > MAX_PER_STREAM * 1.2) this.trim(id)
   }
 
@@ -127,13 +128,13 @@ export class ChatLog {
     }
   }
 
-  /**
-   * YouTube's API policy allows keeping its chat for 30 days at most. Runs on start, on a new stream and once a
-   * day.
-   */
+  /** YouTube only lets us keep its chat for 30 days. */
+
   expireYoutube(): void {
     const now = Date.now()
-    // a stream that ended a while ago is no longer being written, so it ages like the others
+
+    // a stream that ended ages like the others
+
     if (this.current && now - this.current.last > GAP_MS) {
       this.flush()
       this.current = null
@@ -153,7 +154,8 @@ export class ChatLog {
     }
   }
 
-  /** Deletes everything saved from one platform (logging out of YouTube, as its API policy requires). */
+  /** YouTube's policy wants this on logout. */
+
   forget(platform: Platform): void {
     for (const id of this.ids()) {
       const lines = this.streams.get(id)!
@@ -161,7 +163,9 @@ export class ChatLog {
       const keep = this.messages(lines).filter((m) => m.platform !== platform)
       if (this.current?.id === id) {
         this.current.count = keep.length
-        // the rewrite below already has the unsaved lines, a late append would bring the old ones back
+
+        // or a late write would bring the old lines back
+
         this.buffer = []
       } else if (!keep.length) {
         this.streams.delete(id)
@@ -173,7 +177,6 @@ export class ChatLog {
     }
   }
 
-  /** Replays logged deletions and bans over the stored messages. */
   private messages(lines: Line[]): ChatMessage[] {
     const out: ChatMessage[] = []
     const byId = new Map<string, ChatMessage>()
@@ -194,7 +197,6 @@ export class ChatLog {
     return out
   }
 
-  /** One user's messages across all saved streams, plus how many streams they showed up in. */
   messagesBy(platform: Platform, userId: string): { messages: ChatMessage[]; streams: Set<string>; total: number } {
     const streams = new Set<string>()
     const messages: ChatMessage[] = []
@@ -206,7 +208,8 @@ export class ChatLog {
     return { messages, streams, total: messages.length }
   }
 
-  /** Newest last. */
+  /** newest last */
+
   sessions(): HistorySession[] {
     return this.ids().flatMap((id) => {
       const msgs = this.messages(this.streams.get(id)!)

@@ -4,9 +4,10 @@ import { APP_NAME } from '../../shared/app-config'
 import { updateSettings, useStore } from '../lib/store'
 import { Icon } from './Icons'
 
-/** `tools`: the buttons for the whole app (TopTools), once it's loaded. */
 export function TitleBar({ demo, tools }: { demo: boolean; tools?: ReactNode }): JSX.Element {
-  // undefined until the settings are loaded, no pin before that
+
+  // no pin until the settings are there
+
   const onTop = useStore((s) => s.settings?.alwaysOnTop)
   return (
     <header className="titlebar" data-tauri-drag-region>

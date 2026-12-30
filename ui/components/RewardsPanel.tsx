@@ -4,7 +4,6 @@ import { Icon } from './Icons'
 import { useStore } from '../lib/store'
 import { skinById } from '../styles/skins'
 
-/** Skin colours handed to Twitch's panel. */
 function skinColors(id: string | undefined): PanelColors {
   const vars = skinById(id).vars
   const v = (name: string): string => vars[name] ?? ''
@@ -14,12 +13,15 @@ function skinColors(id: string | undefined): PanelColors {
   }
 }
 
-/** Just reserves the space. The actual Twitch page is a native webview positioned over this box. */
+/** Only holds the space. Twitch's real page sits on top of it. */
+
 export function RewardsPanel({ onClose }: { onClose(): void }): JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const skin = useStore((s) => s.settings?.theme)
-  // the streamer used one of their rewards or Power-ups: done here, close the window
+
+  // they used a reward, so close this
+
   const redeemed = useStore((s) => s.selfRedeemAt)
   const openedAt = useRef(redeemed)
   useEffect(() => {
@@ -42,7 +44,6 @@ export function RewardsPanel({ onClose }: { onClose(): void }): JSX.Element {
       window.removeEventListener('resize', place)
       void window.nnf.hidePanel()
     }
-    // re-send colours on skin change
   }, [skin])
 
   return (

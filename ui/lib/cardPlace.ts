@@ -2,17 +2,19 @@ export interface Place { left: number; width: number; maxHeight: number; top?: n
 
 const WIDTH = 420
 const HEIGHT = 560
-/** Shorter than this and the card sits beside the pointer instead of above or below the message. */
+
+/** lower than this and the card goes next to the mouse */
+
 const ENOUGH = 420
-/** In a window too narrow for that, a short card that scrolls still beats covering the message. */
+
+/** in narrow windows a short card is still better than covering the message */
+
 const ENOUGH_NARROW = 240
 const EDGE = 12
 const NEAR = 6
 
-/**
- * Where the user card opens: at the pointer, under the clicked message or above it, so the message stays
- * readable. Always inside the window and below the title bar (`from`).
- */
+/** Under the message or above it, so you can still read it. `from` is the end of the title bar. */
+
 export function cardPlace(at: { x: number; y: number }, row: { top: number; bottom: number }, win: { width: number; height: number; from: number }): Place {
   const width = Math.min(WIDTH, win.width - 2 * EDGE)
   const lo = win.from + 6

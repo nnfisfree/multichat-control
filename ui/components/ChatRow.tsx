@@ -21,7 +21,8 @@ function Part({ p }: { p: MessagePart }): JSX.Element {
 
 type Piece = { kind: 'part'; p: MessagePart } | { kind: 'stack'; layers: Extract<MessagePart, { type: 'emote' }>[] }
 
-/** Zero-width emotes (7TV's RainTime etc.) stack on top of the emote before them. */
+/** like 7TV's RainTime */
+
 function stackParts(parts: MessagePart[]): Piece[] {
   const out: Piece[] = []
   for (const p of parts) {
@@ -55,7 +56,6 @@ export function Pieces({ parts }: { parts: MessagePart[] }): JSX.Element {
   )
 }
 
-/** "from LunaPlays" on a partner's message in a Shared Chat. */
 const FromChannel = ({ c }: { c: SharedChannel }): JSX.Element => <span className="from-channel">from <b>{c.name}</b></span>
 
 interface Props {
@@ -64,16 +64,15 @@ interface Props {
   showTime: boolean
   onMenu(e: MouseEvent, m: ChatMessage): void
   onReply(m: ChatMessage): void
-  /** The ⋮ quick-actions button, with that button's place on screen. */
   onQuick(m: ChatMessage, anchor: DOMRect): void
-  /** This row's quick menu is open, so its buttons stay visible. */
+
+  /** so the buttons stay */
+
   quickOpen: boolean
 }
 
-/**
- * Reply / Copy / Read aloud (Speaker.bot) / ⋮ buttons that show while hovering a message. TikTok is read-only, so it gets none,
- * and held messages aren't in chat yet (Allow/Deny lives on their mod strip).
- */
+/** TikTok is read-only and held messages aren't in chat yet, so neither gets these. */
+
 function HoverActions({ m, onReply, onQuick, open }: { m: ChatMessage; onReply(m: ChatMessage): void; onQuick(m: ChatMessage, anchor: DOMRect): void; open: boolean }): JSX.Element {
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -81,9 +80,10 @@ function HoverActions({ m, onReply, onQuick, open }: { m: ChatMessage; onReply(m
     const t = setTimeout(() => setCopied(false), 1200)
     return () => clearTimeout(t)
   }, [copied])
-  // same as right-click > Reply: messages from earlier sessions can be replied to as well
+
+  // old messages can be answered too
+
   const canReply = !m.held && !m.deleted
-  // Speaker.bot connected: a button to hear this message
   const speaker = useStore((s) => !!s.settings?.spEnabled && s.speakerbot.status === 'connected')
   const said = speaker && !m.held ? speakable(m.parts) : ''
   const [spoken, setSpoken] = useState<boolean | null>(null)
@@ -105,10 +105,8 @@ function HoverActions({ m, onReply, onQuick, open }: { m: ChatMessage; onReply(m
   )
 }
 
-/**
- * Twitch's own AutoMod notice, word for word what Twitch shows the chatter while their message
- * waits for a mod and after a mod allows it.
- */
+/** word for word what Twitch shows the chatter */
+
 const AUTOMOD_SAYS: Record<HeldInfo['status'], string> = {
   pending: 'Hey! Your message is being checked by mods and has not been sent.',
   allowed: 'Mods have allowed your message. Happy chatting!',
@@ -125,22 +123,26 @@ function AutoModNotice({ status }: { status: HeldInfo['status'] }): JSX.Element 
   )
 }
 
-/** Chat text only ever goes through React text nodes, so messages can't inject markup. */
+/** Chat only goes in as text, so nobody can sneak in HTML. */
+
 export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu, onReply, onQuick, quickOpen }: Props): JSX.Element {
   const pronoun = useStore((s) => (s.settings?.showPronouns && m.platform === 'twitch' && m.author.login ? s.pronouns[m.author.login] : undefined))
-  // mentions of the streamer get highlighted in the colour of the platform they came from
   const tagged = useStore((s) => mentionsStreamer(m, s.statuses[m.platform]?.mentions))
-  // preview card under YouTube videos and clips, like Twitch's own chat does
   const previews = useStore((s) => s.settings?.linkPreviews ?? true)
-  // Held/flagged messages never get a card, those are exactly the links we don't want to advertise.
-  // A "log in again" notice fades out once the new login has the scopes it asked for.
+
+  // No card for held or flagged messages, those are the links we don't want to show.
+
   const reloginFixed = useStore((s) => isReloginNotice(m) && reloginDone(s.statuses[m.platform]))
   const prefs = useStore((s) => s.settings?.platformPrefs?.[m.platform])
   const backdrop = useBackdrop()
-  // 7TV name paint and badge, under the same switch as the 7TV emotes
+
+  // same switch as the 7TV emotes
+
   const look = useStore((s) => (s.settings?.emoteProviders?.seventv ? s.cosmetics[`${m.platform}:${m.author.id}`] : undefined))
   const paint = look?.paint
-  // Settings > Chat > Twitch > Show GIFs off: just the GIF's name in brackets
+
+  // GIFs off, so only the name
+
   const parts = useMemo(() => (prefs?.showGifs === false && m.parts.some((p) => p.type === 'gif')
     ? m.parts.map((p): MessagePart => (p.type === 'gif' ? { type: 'text', text: `[GIF: ${p.alt}]` } : p))
     : m.parts), [prefs?.showGifs, m.parts])

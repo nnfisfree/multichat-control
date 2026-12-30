@@ -1,7 +1,7 @@
-//! Version of a running streaming app, read from its .exe like Windows' file Properties. Streamlabs Desktop and
-//! Meld Studio don't share theirs over their APIs.
+// Streamlabs Desktop and Meld don't tell their version over their APIs, so read it from the .exe.
 
-/// "streamlabs" or "meld"; None when the app isn't running or has no version info.
+// None when the app isn't running or has no version info
+
 #[tauri::command]
 pub fn stream_app_version(app: String) -> Option<String> {
     imp::find(&app)
@@ -19,7 +19,6 @@ mod imp {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    /// File names and full paths of running programs whose file name matches.
     fn running(matches: impl Fn(&str) -> bool) -> Vec<(String, Vec<u16>)> {
         let mut out = Vec::new();
         unsafe {
@@ -79,7 +78,8 @@ mod imp {
             (ok != 0 && !ptr.is_null() && len > 0).then_some((ptr as *const u8, len))
         }
 
-        /// A text value such as ProductName, in the file's first language.
+        // a text value like ProductName, in the file's first language
+
         fn text(&self, key: &str) -> Option<String> {
             let (p, _) = self.query("\\VarFileInfo\\Translation")?;
             let (lang, cp) = unsafe { (*(p as *const u16), *(p as *const u16).add(1)) };
@@ -91,7 +91,9 @@ mod imp {
         }
 
         fn version(&self) -> Option<String> {
-            // the product version as text ("1.17.0", "1.2.0 (abc)"), keeping just the numbers
+
+            // "1.2.0 (abc)" becomes "1.2.0"
+
             if let Some(v) = self.text("ProductVersion").and_then(|t| tidy(&t)) {
                 return Some(v);
             }
@@ -101,7 +103,8 @@ mod imp {
         }
     }
 
-    /// Leading "1.2.3" of a version text; a trailing ".0" fourth part is dropped.
+    // drops a fourth ".0"
+
     fn tidy(t: &str) -> Option<String> {
         let num: String = t.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
         let mut parts: Vec<&str> = num.split('.').filter(|p| !p.is_empty()).collect();
@@ -117,7 +120,9 @@ mod imp {
     pub fn find(app: &str) -> Option<String> {
         let (name_has, product_has): (&str, &str) = match app {
             "streamlabs" => ("streamlabs", "streamlabs"),
-            // the Meld diff tool is also "Meld.exe": only take Meld Studio
+
+            // the Meld diff tool is also called Meld.exe
+
             "meld" => ("meld", "meld studio"),
             _ => return None,
         };

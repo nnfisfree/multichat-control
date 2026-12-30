@@ -1,5 +1,4 @@
-//! Kick channel details for when Cloudflare blocks plain requests: a hidden webview makes the calls. It hands
-//! the result back by navigating to a private URL we block, so the site can't call into the app.
+// For when Cloudflare blocks plain requests: a hidden webview asks, and answers through a URL we block.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -19,7 +18,9 @@ pub async fn kick_via_page(app: AppHandle, slug: String) -> Result<serde_json::V
     }
     let (tx, rx) = tokio::sync::oneshot::channel::<String>();
     let tx = Mutex::new(Some(tx));
-    // only send back what we need, keeps the hand-off small
+
+    // only what we need
+
     let script = format!(
         r#"(async () => {{
   if (location.hostname !== 'kick.com' || window.__nnfKick) return;
@@ -47,7 +48,9 @@ pub async fn kick_via_page(app: AppHandle, slug: String) -> Result<serde_json::V
                 }
                 return false;
             }
-            // Cloudflare's challenge can bounce between kick.com hosts; nothing else is allowed
+
+            // Cloudflare's check can jump between kick.com hosts
+
             u.scheme() == "https" && u.host_str().is_some_and(|h| h == "kick.com" || h.ends_with(".kick.com") || h.ends_with("cloudflare.com"))
         })
         .on_page_load(move |w, payload| {
@@ -65,10 +68,13 @@ pub async fn kick_via_page(app: AppHandle, slug: String) -> Result<serde_json::V
 }
 
 const JSON_LABEL: &str = "kick-json";
-/// One hidden JSON window at a time, a second request waits for the first.
+
+// one hidden window at a time
+
 static JSON_TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// The only kick.com paths read this way: a single clip, or a channel's clips from the last day.
+// a single clip, or a channel's clips from the last day
+
 fn allowed_json_path(path: &str) -> bool {
     let name = |s: &str| !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
     if let Some(id) = path.strip_prefix("/api/v2/clips/") {
@@ -77,7 +83,8 @@ fn allowed_json_path(path: &str) -> bool {
     path.strip_prefix("/api/v2/channels/").and_then(|rest| rest.strip_suffix("/clips?sort=date&time=day")).is_some_and(name)
 }
 
-/// Clip details when Cloudflare blocks plain requests. Opens the JSON URL itself, so no live player loads.
+// opens the JSON itself, so no live player loads
+
 #[tauri::command]
 pub async fn kick_json_via_page(app: AppHandle, path: String) -> Result<serde_json::Value, String> {
     if !allowed_json_path(&path) {
@@ -89,7 +96,9 @@ pub async fn kick_json_via_page(app: AppHandle, path: String) -> Result<serde_js
     }
     let (tx, rx) = tokio::sync::oneshot::channel::<String>();
     let tx = Mutex::new(Some(tx));
-    // the challenge page isn't JSON, so wait for the page load after it
+
+    // Cloudflare's check page isn't JSON, wait for the next load
+
     let script = format!(
         r#"(() => {{
   if (location.hostname !== 'kick.com' || window.__nnfJson) return;

@@ -11,5 +11,6 @@ import { startEngine } from '../engine'
 import { App } from './App'
 import './styles/theme.css'
 
-// the engine has to put window.nnf in place before React mounts
+// window.nnf has to be there before React starts
+
 void startEngine().finally(() => createRoot(document.getElementById('root')!).render(<App />))

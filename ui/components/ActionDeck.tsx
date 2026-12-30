@@ -22,7 +22,9 @@ export function ActionDeck({ scope, onClose, onRewards }: Props): JSX.Element {
   const load = useCallback(() => {
     window.nnf.actions(platform).then(setActions, () => setActions([]))
   }, [platform])
-  // reload when the platform says something changed, plus every 30s for the ones that can't tell us
+
+  // every 30 s too, not every platform tells us
+
   useEffect(load, [load, version])
   useEffect(() => {
     const t = setInterval(load, 30000)

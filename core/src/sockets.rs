@@ -1,5 +1,4 @@
-//! WebSockets for servers that check the Origin header, which a web page can't set. Only Kick hosts are
-//! allowed.
+// Kick checks the Origin header, and a web page can't set that.
 
 use futures_util::{SinkExt, StreamExt};
 use serde_json::json;
@@ -26,7 +25,6 @@ fn allowed(u: &url::Url) -> bool {
     u.scheme() == "wss" && u.host_str().is_some_and(|h| h == "kick.com" || h.ends_with(".kick.com"))
 }
 
-/// Opens a socket. "ws:open", "ws:message" and "ws:close" events carry the returned id.
 #[tauri::command]
 pub fn ws_open(app: AppHandle, url: String) -> Result<u64, String> {
     let u = url::Url::parse(&url).map_err(|_| "Bad address.".to_string())?;

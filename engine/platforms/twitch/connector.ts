@@ -18,26 +18,33 @@ import { heldMessage, heldRowId, heldStatus, suspiciousFlag, suspiciousMessage }
 import { asPartner, badgeTitle, chatMessage, customPowerUp, eventFromSub, fromPartner, hypeTrain, logTrain, notification, type CheerMap } from './normalize'
 
 const HELIX = 'https://api.twitch.tv/helix'
-// a channel-points reward (custom or Twitch's own) or a custom Power-up; Bits Power-ups come as
-// channel.bits.use
+
+// Bits Power-ups come as channel.bits.use
+
 const SELF_REDEEMS = new Set(['channel.channel_points_custom_reward_redemption.add', 'channel.channel_points_automatic_reward_redemption.add', 'channel.custom_power_up_redemption.add'])
-// the app may write to emote-cache/, and nothing clears it
+
+// nothing clears this folder
+
 const PINATA_EMOTES_FILE = 'emote-cache/pinata-emotes.json'
-// Scopes for AutoMod holds and suspicious-user warnings. Older logins won't have them.
+
+// older logins don't have these
+
 const MOD_SCOPES = ['moderator:manage:automod', 'moderator:read:suspicious_users']
-// How long a suspicious-user warning waits for the matching chat message before showing it on its own.
+
+// how long a warning waits for its chat message
+
 const SUSPICIOUS_WAIT_MS = 3000
-// A custom Power-up also sends a Bits event, ~100-200 ms after the Power-up event. How long a Bits
-// event waits for its Power-up (in case they ever come the other way round) before it counts as a cheer.
+
+// Custom Power-ups also send a Bits event 100-200 ms later. Wait a bit in case it comes first.
+
 const POWER_UP_PAIR_MS = 1500
-// How long a custom Power-up waits for its Bits event. With a known cost only the same amount pairs,
-// so it can wait; without one any amount would, so it only gets the same short window as above.
+
+// With a known cost only that amount fits, so this can wait longer.
+
 const POWER_UP_WAIT_MS = 10_000
 
-/**
- * Drops the entries `keep` rejects from `key`'s list, takes out the first one `pick` accepts (if
- * given) and returns it. An emptied list leaves the map.
- */
+/** Drops what `keep` refuses and returns the first one `pick` takes. */
+
 function takeFrom<T>(map: Map<string, T[]>, key: string, keep: (x: T) => boolean, pick?: (x: T) => boolean): T | undefined {
   const list = (map.get(key) ?? []).filter(keep)
   const i = pick ? list.findIndex(pick) : -1
@@ -46,14 +53,15 @@ function takeFrom<T>(map: Map<string, T[]>, key: string, keep: (x: T) => boolean
   else map.delete(key)
   return taken
 }
-// Twitch wants apps to validate tokens hourly; a bit under an hour to be safe.
+
+// Twitch wants this every hour
+
 const CHECK_MS = 55 * 60 * 1000
 
 export interface Helix {
   (method: string, path: string, query?: Record<string, string | undefined>, body?: unknown): Promise<any>
 }
 
-// Token validation. Rust injects the token and refreshes it if needed.
 const validate = (): Promise<{ login: string; user_id: string; scopes: string[]; expires_in: number }> =>
   api('twitch', 'GET', 'https://id.twitch.tv/oauth2/validate')
 
@@ -76,24 +84,35 @@ export class TwitchConnector implements Connector {
   private pronouns: Pronouns
   private cheers: CheerMap = new Map()
   private hypeLevel = 0
-  // the train on screen right now, so a Piñata can get its reward emotes once they're looked up
+
+  // so a Piñata can get its emotes later
+
   private train: HypeTrain | null = null
   private rewards: PinataRewards | undefined
-  // FeelingGoated / GloatGoat as seen in chat, kept in pinata-emotes.json (their ids aren't published)
+
+  // Twitch doesn't share their ids, so we learn them from chat
+
   private learned: LearnedEmotes = {}
   private checkTimer: ReturnType<typeof setInterval> | null = null
   private pinTimer: ReturnType<typeof setInterval> | null = null
   private pinState = ''
-  /** Set when the token is missing the mod scopes above. */
+
+  /** set when the login is missing scopes */
+
   private relogin: string | undefined
-  // suspicious-user warnings waiting for their chat message to show up
+
+  // waiting for their chat message
+
   private suspicious = new Map<string, { flag: MessageFlag; timer: ReturnType<typeof setTimeout> }>()
-  /** Message Effects waiting for their other half, by user + text (see pairEffect). */
+
+  /** waiting for their other half, see pairEffect */
+
   private effects = new Map<string, { messageId?: string; effectId?: string; at: number }>()
   private effectIds = new Set<string>()
-  /** Bits events waiting to see if they belong to a custom Power-up, by user (see onBits). */
+
+  /** see onBits */
+
   private heldBits = new Map<string, { bits: number; timer: ReturnType<typeof setTimeout> }[]>()
-  /** Custom Power-ups whose Bits event hasn't arrived yet, by user. */
   private customPowerUps = new Map<string, { bits?: number; at: number }[]>()
 
   private shared: SharedChats
@@ -107,14 +126,14 @@ export class TwitchConnector implements Connector {
     return this.login_ || undefined
   }
 
-  /** Clip card for a clip link (any channel). Needs a Twitch login. */
+  /** any channel, but it needs a Twitch login */
+
   async clipPreview(slug: string): Promise<LinkPreview | null> {
     if (!this.loggedIn) return null
     const r = await this.helix('GET', '/clips', { id: slug })
     return twitchClipPreview(r?.data?.[0])
   }
 
-  /** Rust found the token revoked or expired: stop and ask for a new login. */
   async loginEnded(): Promise<void> {
     if (!this.loggedIn) return
     this.loggedIn = false
@@ -122,7 +141,8 @@ export class TwitchConnector implements Connector {
     this.ctx.status({ status: 'needs-login', detail: 'Twitch ended this login. Please log in again.' })
   }
 
-  /** The hourly validate Twitch requires. If it fails, Rust refreshes the token. */
+  /** If it fails, Rust gets a new token. */
+
   private async check(): Promise<void> {
     if (!this.loggedIn) return
     await validate().catch((err) => log('twitch', `login check failed: ${message(err)}`))
@@ -143,7 +163,9 @@ export class TwitchConnector implements Connector {
     const who = await validate()
     this.userId = who.user_id
     this.ctx.channelIs?.(who.user_id)
-    // a fresh login might have the scopes the full chatter list needs
+
+    // a new login may have the missing scopes
+
     this.chattersBlocked = false
     this.usersCache = null
     this.login_ = who.login
@@ -155,7 +177,9 @@ export class TwitchConnector implements Connector {
     await Promise.all([this.loadBadges(), this.loadThirdParty(), this.loadManageable(), this.loadCheers()])
     this.learned = await core.readFile(PINATA_EMOTES_FILE).then((t) => (t ? JSON.parse(t) : {})).catch(() => ({}))
     void this.loadPinataRewards()
-    // logins from before AutoMod support don't have these scopes
+
+    // logins from before AutoMod don't have these
+
     const missing = MOD_SCOPES.filter((s) => !who.scopes?.includes(s))
     this.relogin = missing.length ? 'Log in to Twitch again to see messages AutoMod holds for review and warnings about suspicious users.' : undefined
     if (this.relogin) {
@@ -170,19 +194,21 @@ export class TwitchConnector implements Connector {
     this.sub.start()
     if (this.checkTimer) clearInterval(this.checkTimer)
     this.checkTimer = setInterval(() => void this.check(), CHECK_MS)
-    // There's no EventSub topic for pinned messages, so poll every 20s.
+
+    // Twitch doesn't tell us about pins, so ask every 20 s
+
     if (this.pinTimer) clearInterval(this.pinTimer)
     this.pinTimer = setInterval(() => void this.refreshPin(), 20000)
     void this.refreshPin()
-    // warm the emote list before the picker is first opened
+
+    // so the picker opens fast
+
     void this.refreshList()
     void this.loadHistory()
   }
 
-  /**
-   * Backfills Events with what Twitch keeps dates for: follows, streams, polls, predictions, Hype Trains. Subs,
-   * gifts, Bits, raids and redemptions have no dated history.
-   */
+  /** Subs, gifts, Bits, raids and redemptions have no dates at Twitch. */
+
   private async loadHistory(): Promise<void> {
     const b = this.userId
     const get = (path: string, q: Record<string, string>): Promise<any[]> => this.helix('GET', path, q).then((r) => r?.data ?? [], () => [])
@@ -204,7 +230,9 @@ export class TwitchConnector implements Connector {
       const start = Date.parse(v.created_at)
       add({ id: `stream-${v.stream_id ?? v.id}-on`, ts: start, type: 'stream', text: 'Stream went live', subject: v.title || undefined })
       const secs = durationSeconds(v.duration)
-      // the VOD of a stream that's still running has no end yet
+
+      // a running stream has no end yet
+
       if (secs && start + secs * 1000 < Date.now() - 5 * 60000) {
         add({ id: `stream-${v.stream_id ?? v.id}-off`, ts: start + secs * 1000, type: 'stream', text: 'Stream went offline', details: { Length: v.duration, Views: String(v.view_count ?? '') } })
       }
@@ -235,10 +263,12 @@ export class TwitchConnector implements Connector {
   private usersCache: { at: number; info: UsersInfo } | null = null
   private roles: { at: number; mods: Set<string>; vips: Set<string> } | null = null
 
-  // chat colour per user, cached 30 min. Empty string = they never picked one.
+  // empty means they never picked one
+
   private colors = new Map<string, { color: string; at: number }>()
 
-  /** Fetches users' chosen name colours (Helix takes 100 ids per call). */
+  /** 100 ids per call */
+
   private async paintNames(ids: string[]): Promise<void> {
     const stale = ids.filter((id) => (Date.now() - (this.colors.get(id)?.at ?? 0)) > 30 * 60000)
     for (let i = 0; i < stale.length; i += 100) {
@@ -249,7 +279,6 @@ export class TwitchConnector implements Connector {
     }
   }
 
-  /** Account age, follow/sub/ban state for the user card. */
   async profile(user: UserEntry): Promise<UserProfile> {
     const b = this.userId
     const id = user.id
@@ -259,7 +288,9 @@ export class TwitchConnector implements Connector {
       this.helix('GET', '/channels/followers', { broadcaster_id: b, user_id: id }).then((r) => r, () => undefined),
       this.helix('GET', '/subscriptions', { broadcaster_id: b, user_id: id }).then((r) => r, () => undefined),
       this.helix('GET', '/moderation/banned', { broadcaster_id: b, user_id: id }).then((r) => r, () => undefined),
-      // the "leaderboard" of one person: their all-time total here, or no rows at all
+
+      // their all-time total here, or nothing
+
       this.helix('GET', '/bits/leaderboard', { count: '1', period: 'all', user_id: id })
         .then((r) => (Array.isArray(r?.data) ? Number(r.data.find((x: any) => x.user_id === id)?.score) || 0 : null), () => null)
     ])
@@ -274,7 +305,9 @@ export class TwitchConnector implements Connector {
       about: u?.description || undefined,
       bits,
       url: u?.login ? `https://www.twitch.tv/${u.login}` : undefined,
-      // undefined = Twitch didn't say (e.g. missing scope), null = no
+
+      // undefined means Twitch didn't say
+
       followedAt: follow === undefined ? undefined : f ? Date.parse(f.followed_at) : null,
       sub: sub === undefined ? undefined : s ? { tier: tier[s.tier] ?? s.tier, gift: !!s.is_gift } : null,
       banned: ban === undefined ? undefined : x ? { until: x.expires_at ? Date.parse(x.expires_at) : undefined } : null,
@@ -299,30 +332,30 @@ export class TwitchConnector implements Connector {
     this.ctx.pinned?.(pinned)
   }
 
-  // true while our own outgoing raid is counting down
   private raiding = false
   private raidEnd: ReturnType<typeof setTimeout> | undefined
 
-  /**
-   * Shows or clears the raid bar. During the countdown Twitch's own chat page is kept open off-screen
-   * so "Raid Now" can click Twitch's button there. The API has no way to send a raid early.
-   */
+  /** The API can't send a raid early, so Twitch's own page stays open off-screen for its button. */
+
   private setRaid(r: RaidInfo | null): void {
     this.raiding = !!r
     this.ctx.raid?.(r)
     void core.raidPage(!!r, this.channelLogin()).catch(() => {})
-    // fallback in case the "raid went out" notification never arrives
+
+    // in case Twitch never tells us it went out
+
     clearTimeout(this.raidEnd)
     if (r) this.raidEnd = setTimeout(() => this.setRaid(null), Math.max(0, r.endsAt - Date.now()) + 30_000)
   }
 
-  /** Slash commands typed in chat, done through Helix. */
   async command(text: string): Promise<CommandOutcome | null> {
     if (!this.userId) return { ok: false, message: 'Log in to Twitch to use Twitch commands.' }
     if (/^\/raidnow$/i.test(text.trim())) {
       if (!this.raiding) return { ok: false, message: 'No raid is counting down. Start one with /raid channel.' }
       const r = await core.raidNow(this.channelLogin())
-      // the bar stays up until Twitch reports the raid
+
+      // the bar stays until Twitch says the raid went out
+
       return { ok: r.ok, message: r.message }
     }
     const send = async (message: string): Promise<string | undefined> => {
@@ -337,7 +370,6 @@ export class TwitchConnector implements Connector {
     return result
   }
 
-  /** Pages through a Helix list up to `limit` items. */
   private async all(path: string, query: Record<string, string>, limit: number): Promise<any[]> {
     const out: any[] = []
     let after: string | undefined
@@ -349,7 +381,8 @@ export class TwitchConnector implements Connector {
     return out
   }
 
-  /** Followers and subs. Non-affiliates can't have subs, so they just get no sub count. */
+  /** no subs unless you're an affiliate */
+
   async stats(): Promise<ChannelStats> {
     const b = this.userId
     if (!b) return {}
@@ -361,10 +394,8 @@ export class TwitchConnector implements Connector {
     return { followers: total(follows), subscribers: total(subs) }
   }
 
-  /**
-   * Twitch's own chatter list (logged-in users only), grouped by role. Without the newer scopes it
-   * returns needsRelogin instead of throwing.
-   */
+  /** Only logged-in viewers. Older logins get needsRelogin. */
+
   async users(): Promise<UsersInfo> {
     if (!this.userId) return { live: false }
     if (this.usersCache && Date.now() - this.usersCache.at < 30000) return this.usersCache.info
@@ -394,7 +425,9 @@ export class TwitchConnector implements Connector {
       return info
     } catch (err) {
       if (err instanceof HttpError && (err.status === 401 || err.status === 403)) {
-        // asking again would just refresh the token for nothing until they log in again
+
+        // asking again won't help until they log in
+
         this.chattersBlocked = true
         return { ...base, needsRelogin: true }
       }
@@ -421,7 +454,9 @@ export class TwitchConnector implements Connector {
   async login(): Promise<void> {
     const run = ++this.loginRun
     this.ctx.status({ status: 'authorizing' })
-    // cancel a device-code login that's already waiting (user asked for a new code)
+
+    // the user wants a new code
+
     await core.cancelLogin('twitch').catch(() => {})
     const unlisten = await onDeviceCode(({ service, code, url }) => {
       if (service !== 'twitch' || run !== this.loginRun) return
@@ -503,7 +538,9 @@ export class TwitchConnector implements Connector {
       ['channel.bits.use', '1', b],
       ['channel.raid', '1', { from_broadcaster_user_id: this.userId }],
       ['channel.ban', '1', b], ['channel.unban', '1', b],
-      // only shoutouts given from this channel; ones other channels give us aren't our events
+
+      // only our own shoutouts
+
       ['channel.shoutout.create', '1', mod],
       ['channel.hype_train.begin', '2', b], ['channel.hype_train.progress', '2', b], ['channel.hype_train.end', '2', b],
       ['channel.poll.begin', '1', b], ['channel.poll.end', '1', b],
@@ -512,31 +549,34 @@ export class TwitchConnector implements Connector {
       ['channel.ad_break.begin', '1', b],
       ['channel.shared_chat.begin', '1', b], ['channel.shared_chat.update', '1', b], ['channel.shared_chat.end', '1', b],
       ['stream.online', '1', b], ['stream.offline', '1', b],
-      // AutoMod holds and suspicious users. We're the moderator here (as the broadcaster).
       ['automod.message.hold', '2', mod], ['automod.message.update', '2', mod],
       ['channel.suspicious_user.message', '1', mod],
       ['channel.channel_points_custom_reward.add', '1', b], ['channel.channel_points_custom_reward.update', '1', b], ['channel.channel_points_custom_reward.remove', '1', b]
     ]
     const results = await Promise.allSettled(subs.map(([type, version, condition]) =>
       this.helix('POST', '/eventsub/subscriptions', undefined, { type, version, condition, transport: { method: 'websocket', session_id: sessionId } })))
-    // Some topics need affiliate. Only chat is essential, the rest can fail quietly.
+
+    // Some need affiliate. Only chat has to work.
+
     results.forEach((r, i) => {
       if (r.status === 'rejected') log('twitch', `${subs[i][0]}: ${message(r.reason)}`)
     })
     if (results[0].status === 'rejected') throw results[0].reason
-    // one may be running already, or have changed while we were disconnected
+
+    // one may already be running
+
     void this.shared.load({ id: this.userId, name: this.displayName, avatar: this.avatar })
   }
 
-  /**
-   * A Message Effect arrives as a chat message and a Bits event, in either order; only the Bits event names it.
-   * The first waits 30 s for the other. Returns the id, or patches the message if it's already in chat.
-   */
+  /** The effect comes as a message and a Bits event, in any order, so the first waits 30 s. */
+
   private pairEffect(user: string, text: string, half: { messageId?: string; effectId?: string }): string | undefined {
     const now = Date.now()
     for (const [k, v] of this.effects) if (now - v.at > 30_000) this.effects.delete(k)
     if (half.effectId && !this.effectIds.has(half.effectId)) {
-      // Twitch doesn't document the ids, so note each new one: it's how new effects get their own look
+
+      // not in Twitch's docs, so log every new one
+
       this.effectIds.add(half.effectId)
       log('twitch', `message effect: ${half.effectId}`)
     }
@@ -551,12 +591,12 @@ export class TwitchConnector implements Connector {
     return both.effectId
   }
 
-  /** 7TV, BTTV and FFZ emotes for this message: a partner channel's viewers use that channel's. */
+  /** a partner's viewers use their own channel's emotes */
+
   private emotesIn(e: any): EmoteLookup {
     return (fromPartner(e) && this.shared.emotes(e.source_broadcaster_user_id)) || this.third
   }
 
-  /** Marks a message from another channel in a Shared Chat. Our own stay as they are. */
   private withChannel(m: ChatMessage, e: any): ChatMessage {
     if (!fromPartner(e)) return m
     const id = String(e.source_broadcaster_user_id)
@@ -564,7 +604,9 @@ export class TwitchConnector implements Connector {
   }
 
   private onEvent(type: string, id: string, e: any): void {
-    // the streamer used one of their own rewards or Power-ups (from the Rewards & Power-ups window)
+
+    // the streamer used their own reward
+
     if (e?.user_id && e.user_id === this.userId && (SELF_REDEEMS.has(type) || (type === 'channel.bits.use' && e.type === 'power_up'))) this.ctx.selfRedeem?.()
     switch (type) {
       case 'channel.chat.message': {
@@ -576,7 +618,9 @@ export class TwitchConnector implements Connector {
           void this.loadPinataRewards()
         }
         const m = this.withChannel(chatMessage(e, this.badges, this.emotesIn(e), this.cheers), e)
-        // its suspicious-user warning may have arrived first
+
+        // its warning may have come first
+
         if (m.effect === 'message-effect') m.effectId = this.pairEffect(e.chatter_user_id, e.message.text, { messageId: m.id })
         const waiting = this.suspicious.get(m.id)
         if (waiting) {
@@ -593,14 +637,20 @@ export class TwitchConnector implements Connector {
         if (e.type !== 'power_up') return this.onBits(id, e)
         break
       case 'channel.custom_power_up_redemption.add': {
-        // this is the event to show; its Bits event (normally right behind it) gets dropped
+
+        // the Bits event right after this gets dropped
+
         const user = String(e.user_id ?? '')
         const { bits } = customPowerUp(e)
-        // held Bits events are at most POWER_UP_PAIR_MS old, so without a cost the oldest one pairs
+
+        // without a cost, the oldest one fits
+
         const held = takeFrom(this.heldBits, user, () => true, (h) => bits == null || h.bits === bits)
         if (held) {
           clearTimeout(held.timer)
-          // the Bits event knows what it cost, which the services' copy of it gets matched on
+
+          // only the Bits event knows the cost
+
           if (bits == null) e = { ...e, bits: held.bits }
         } else this.customPowerUps.set(user, [...(this.customPowerUps.get(user) ?? []), { bits, at: Date.now() }])
         break
@@ -616,7 +666,9 @@ export class TwitchConnector implements Connector {
         return this.onSuspicious(e)
       case 'channel.chat.notification': {
         const n = notification(e, this.badges, this.emotesIn(e))
-        // the single gifts of a bomb repeat what its first notice said
+
+        // the first notice already said this
+
         const gift = e.community_sub_gift ?? (e.sub_gift?.community_gift_id ? null : e.sub_gift)
         if (gift && !e.chatter_is_anonymous && !fromPartner(e)) this.ctx.giftTotal?.({ id: e.chatter_user_id, name: e.chatter_user_name }, Number(gift.cumulative_total) || 0, Number(gift.total) || 1)
         if (n.message) this.ctx.message(this.withChannel(n.message, e))
@@ -636,12 +688,16 @@ export class TwitchConnector implements Connector {
         const train = hypeTrain(e)
         if (train.type === 'pinata') {
           train.rewards = this.rewards
-          // look again each time one starts: the streamer may have changed their Piñata emote
+
+          // the streamer may have changed their Piñata emote
+
           if (type.endsWith('begin')) void this.loadPinataRewards()
         }
         this.train = train
         this.ctx.hype(train)
-        // a Piñata has no levels to announce
+
+        // Piñatas have no levels
+
         if (type.endsWith('begin') || train.level <= this.hypeLevel || train.type === 'pinata') {
           this.hypeLevel = train.level
           break
@@ -650,7 +706,9 @@ export class TwitchConnector implements Connector {
         return this.ctx.event({ id, platform: 'twitch', ts: Date.now(), type: 'hypetrain', big: true, text: `Hype Train reached level ${train.level}!`, amount: `Level ${train.level}`, details: {} })
       }
       case 'channel.raid':
-        // our own raid went out, countdown done
+
+        // our raid went out
+
         if (e.from_broadcaster_user_id === this.userId) this.setRaid(null)
         break
       case 'channel.hype_train.end':
@@ -674,10 +732,8 @@ export class TwitchConnector implements Connector {
     if (ev) this.ctx.event(ev)
   }
 
-  /**
-   * A custom Power-up also sends a Bits event that looks like a cheer. So a Bits event waits a moment for its
-   * Power-up, and is dropped if one shows up.
-   */
+  /** Custom Power-ups also send Bits that look like a cheer, so wait a moment. */
+
   private onBits(id: string, e: any): void {
     const user = String(e.user_id ?? '')
     if (e.type !== 'cheer' && !this.effectIds.has(`bits:${e.type}`)) {
@@ -696,10 +752,8 @@ export class TwitchConnector implements Connector {
     this.heldBits.set(user, [...(this.heldBits.get(user) ?? []), { bits, timer }])
   }
 
-  /**
-   * Suspicious-user warning for a chat message with the same id. Restricted users' messages only go
-   * to mods, so if the chat message never arrives the warning shows it itself.
-   */
+  /** Restricted messages may never come, so then the warning shows the text. */
+
   private onSuspicious(e: any): void {
     const flag = suspiciousFlag(e)
     const id = String(e.message?.message_id ?? '')
@@ -712,14 +766,17 @@ export class TwitchConnector implements Connector {
     this.suspicious.set(id, { flag, timer })
   }
 
-  /** Allow/Deny on a held message. The row updates right away; Twitch's notice follows. */
+  /** The row changes right away, Twitch confirms later. */
+
   async automod(rowId: string, allow: boolean): Promise<ActionResult> {
     const msgId = rowId.replace(/^held:/, '')
     try {
       await this.helix('POST', '/moderation/automod/message', undefined, { user_id: this.userId, msg_id: msgId, action: allow ? 'ALLOW' : 'DENY' })
     } catch (err) {
       if (err instanceof HttpError && err.status === 400) {
-        // already handled by another mod, or too old. Twitch's error message says which.
+
+        // another mod was faster, or it's too old
+
         return { ok: false, message: `Twitch couldn't ${allow ? 'allow' : 'deny'} it: ${message(err)}` }
       }
       if (err instanceof HttpError && (err.status === 401 || err.status === 403)) {
@@ -764,7 +821,8 @@ export class TwitchConnector implements Connector {
     return this.refreshList()
   }
 
-  /** Dedupes concurrent refreshes into one download. */
+  /** one download, however many ask */
+
   private refreshList(): Promise<Emote[]> {
     this.emoteLoad ??= this.fetchEmotes().then((list) => {
       this.emoteCache = list
@@ -788,12 +846,13 @@ export class TwitchConnector implements Connector {
       fetchOwners(this.helix, userEmotes.map((e) => e.owner_id))
     ])
     const native = buildEmoteList({ id: this.userId, avatar: this.avatar }, channel?.data ?? [], userEmotes, global?.data ?? [], owners)
-    // don't let a failed refresh wipe a good cached list
+
+    // a failed refresh must not empty a good list
+
     if (!native.length && this.emoteCache) return this.emoteCache
     return [...native, ...this.thirdList]
   }
 
-  /** The channel's Piñata emote (or Twitch's default) and the consolation one. */
   private async loadPinataRewards(): Promise<void> {
     const [channel, global] = await Promise.all([
       this.helix('GET', '/chat/emotes', { broadcaster_id: this.userId }).catch(() => null),
@@ -812,7 +871,6 @@ export class TwitchConnector implements Connector {
     this.rewards = rewards
     if (was === JSON.stringify(rewards)) return
     log('twitch', `piñata emotes: break=${rewards.win?.custom ? `custom ${rewards.win.name}` : rewards.win?.name || 'default (not found)'} time's up=${rewards.lose?.name ?? 'not found'}`)
-    // one already up gets them now
     if (this.train?.type === 'pinata') {
       this.train = { ...this.train, rewards }
       this.ctx.hype(this.train)
@@ -832,7 +890,8 @@ export class TwitchConnector implements Connector {
   }
 }
 
-// VOD durations come back like "3h2m10s".
+// like "3h2m10s"
+
 function durationSeconds(d: string | undefined): number {
   const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(d ?? '')
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0

@@ -1,4 +1,5 @@
-/** Twitch commands we run through the API. Used for the help list and autocomplete. */
+/** for the help list and the suggestions */
+
 export const TWITCH_COMMANDS: { name: string; usage: string; description: string }[] = [
   { name: '/raid', usage: '/raid channel', description: 'Raid another channel' },
   { name: '/raidnow', usage: '/raidnow', description: 'Send the raid without waiting for the countdown' },
@@ -35,7 +36,8 @@ export const TWITCH_COMMANDS: { name: string; usage: string; description: string
   { name: '/block', usage: '/block name', description: 'Block someone (/unblock)' }
 ]
 
-// every command word we handle, including the aliases listed in the help
+// with the aliases
+
 export const TWITCH_COMMAND_NAMES = new Set([
   ...TWITCH_COMMANDS.map((c) => c.name),
   '/announceblue', '/announcegreen', '/announceorange', '/announcepurple', '/so', '/slowoff', '/followersoff',

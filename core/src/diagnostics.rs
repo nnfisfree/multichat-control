@@ -1,5 +1,4 @@
-//! What "Copy diagnostics" needs from this side: Windows and WebView2 versions and the end of app.log.
-//! engine/diagnostics.ts takes the names out and turns it into text.
+// The Rust half of "Copy diagnostics". engine/diagnostics.ts takes the names out.
 
 use serde::Serialize;
 use std::io::{Read, Seek, SeekFrom};
@@ -25,7 +24,9 @@ fn windows_version() -> String {
         (status == 0).then(|| String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(buf.len())]))
     };
     let build = read("CurrentBuildNumber").unwrap_or_default();
-    // the registry still says "Windows 10" on 11, so go by the build number
+
+    // Windows 11 still says "Windows 10" in the registry, so go by the build number
+
     let name = if build.parse::<u32>().unwrap_or(0) >= 22_000 { "11" } else { "10" };
     format!("Windows {name} {} (build {build})", read("DisplayVersion").unwrap_or_default())
 }

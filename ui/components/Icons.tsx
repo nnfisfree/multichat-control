@@ -21,18 +21,16 @@ function Svg({ children, size = 18 }: { children: ReactNode; size?: number }): J
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{children}</svg>
 }
 
-/**
- * `off`: YouTube's official grey. `badge`: white, on a solid red badge. `card`: on a red-tinted event card,
- * white on dark skins and red on light ones.
- */
+/** `off` is YouTube's grey, `badge` is white on red, `card` is for event cards. */
+
 type IconLook = 'off' | 'badge' | 'card'
 
-/**
- * YouTube's own icons for API apps. Its branding rules: never recolour, stretch, fade or add effects, and never
- * show them under 12px tall.
- */
+/** YouTube's rules: never recolour or stretch it, and never under 12px tall. */
+
 function YoutubeIcon({ size = 18, look }: { size?: number; look?: IconLook }): JSX.Element {
-  // `size` is the square the other logos fill; this one is wider than tall
+
+  // this one is wider than the others
+
   const h = size >= 20 ? 20 : size >= 18 ? 14 : 12
   const img = (src: string, cls = ''): JSX.Element => <img className={`yt-icon${cls}`} src={src} height={h} alt="" draggable={false} />
   const red = h === 20 ? ytRed20 : h === 14 ? ytRed14 : ytRed12
@@ -46,12 +44,13 @@ function YoutubeIcon({ size = 18, look }: { size?: number; look?: IconLook }): J
 export const PlatformIcon = ({ platform, size, look }: { platform: Platform; size?: number; look?: IconLook }): JSX.Element => {
   if (platform === 'twitch') return <Svg size={size}><path d="M5 2 3 6v14h5v3h3l3-3h4l4-4V2H5zm15 13-3 3h-5l-3 3v-3H5V4h15v11zM16 7h-2v6h2V7zm-5 0H9v6h2V7z" /></Svg>
   if (platform === 'youtube') return <YoutubeIcon size={size} look={look} />
-  // TikTok's note (Simple Icons, CC0)
+
+  // from Simple Icons, CC0
+
   if (platform === 'tiktok') return <Svg size={size}><path d="M12.53.02C13.84 0 15.14.01 16.44 0c.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" /></Svg>
   return <Svg size={size}><path d="M3 3h7v5h2V6h2V3h7v7h-3v2h-2v0h2v2h3v7h-7v-3h-2v-2h-2v5H3V3z" /></Svg>
 }
 
-/** A platform's icon in chat. Clicking it opens that platform's own tab. */
 export const PlatformLink = ({ platform, size, look }: { platform: Platform; size?: number; look?: IconLook }): JSX.Element => (
   <button className={`pf pf-link ${platform}`} tabIndex={-1} title={`Open the ${PLATFORM_LABEL[platform]} tab`} aria-label={`${PLATFORM_LABEL[platform]}: open its tab`}
     onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('nnf:open-tab', { detail: platform })) }}>
@@ -63,12 +62,12 @@ export const ObsLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
   <img className="logo-img" src={obsLogo} width={size} height={size} alt="" draggable={false} />
 )
 
-/** Official icon of the streaming app the stats come from. */
 export const StreamAppLogo = ({ app, size = 18 }: { app: StreamApp; size?: number }): JSX.Element => (
   <img className={`logo-img app-${app}-logo`} src={app === 'meld' ? meldLogo : app === 'streamlabs' ? slLogo : obsLogo} width={size} height={size} alt="" draggable={false} />
 )
 
-/** Streamer.bot's logo in one colour, for the message bar, where every icon is grey. */
+/** one colour, for the message bar */
+
 export const StreamerbotMark = ({ size = 19 }: { size?: number }): JSX.Element => (
   <svg height={size} viewBox="127.3 47.5 366 525" fill="currentColor" aria-hidden="true">
     <path d="M290.7,55.6C290.6,55.7 290.4,55.8 290.3,55.9L135.3,210.9C124.7,221.6 124.7,238.9 135.3,249.6L135.4,249.6L135.5,249.7L290.7,404.9C296,410.2 303,412.9 309.9,412.9C317,412.9 324,410.2 329.3,404.9L329.4,404.8L329.4,404.8C329.4,404.8 359.2,375 369.6,364.6C371.6,362.7 371.6,359.5 369.6,357.5C362.3,350.2 345.4,333.3 338,325.9C336.1,324 332.9,324 330.9,325.9C327.3,329.5 321.6,335.3 317.1,339.8C315.2,341.7 312.7,342.7 310,342.7C307.3,342.7 304.8,341.7 302.9,339.8C283.2,320.1 227.4,264.3 203.9,240.8C198.1,235 198.1,225.5 203.9,219.6C224,199.5 267.7,155.8 292.3,131.2C302,121.5 317.9,121.5 327.6,131.2C352.2,155.8 396.1,199.6 416.2,219.7C419,222.6 420.6,226.4 420.6,230.3C420.6,234.3 419,238.1 416.2,241C411,246.1 405.1,252 401.5,255.7C399.5,257.6 399.5,260.8 401.5,262.7C408.8,270.1 425.7,287 433.1,294.3C435,296.3 438.2,296.3 440.2,294.3C451.3,283.2 484.8,249.7 484.8,249.7C495.5,239 495.5,221.7 484.8,211L465.5,191.7L465.5,191.7L329.3,55.5C324,50.2 317,47.5 310,47.5C303,47.5 296,50.2 290.7,55.5L290.7,55.6Z" />
@@ -80,22 +79,24 @@ export const StreamerbotLogo = ({ size = 18 }: { size?: number }): JSX.Element =
   <img className="logo-img" src={sbLogo} width={size} height={size} alt="" draggable={false} />
 )
 
-/** Official Speaker.bot icon, from speaker.bot. */
+/** from speaker.bot */
+
 export const SpeakerbotLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
   <img className="logo-img" src={spLogo} width={size} height={size} alt="" draggable={false} />
 )
 
-/** Official BMC logo from their brand kit, on its own yellow. */
+/** from their brand kit */
+
 export const BmcLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
   <img className="logo-img bmc-logo" src={bmcLogo} width={size} height={size} alt="" draggable={false} />
 )
 
-/** Fourthwall's own app icon: the white "fw" on black. */
+/** their app icon */
+
 export const FourthwallLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
   <img className="logo-img fw-logo" src={fourthwallLogo} width={size} height={size} alt="" draggable={false} />
 )
 
-/** Official SE and SL app icons, for tips that came through them. */
 export const StreamElementsLogo = ({ size = 18 }: { size?: number }): JSX.Element => (
   <img className="logo-img se-logo" src={seLogo} width={size} height={size} alt="" draggable={false} />
 )

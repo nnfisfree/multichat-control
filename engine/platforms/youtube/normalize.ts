@@ -9,7 +9,8 @@ export interface YtResult {
   ended?: boolean
 }
 
-/** gRPC sends TEXT_MESSAGE_EVENT, REST sends textMessageEvent. Normalize to the REST form. */
+/** gRPC says TEXT_MESSAGE_EVENT, REST says textMessageEvent. */
+
 export function canonicalType(t: unknown): string {
   const s = String(t ?? '')
   if (!s.includes('_')) return s
@@ -73,7 +74,9 @@ export function normalize(item: any): YtResult {
     }
     case 'giftMembershipReceivedEvent': {
       const d = s.giftMembershipReceivedDetails ?? {}
-      // goes inside the row of the gifting message it came from
+
+      // goes in the row of the gift it came from
+
       const from = d.associatedMembershipGiftingMessageId
       return { event: ev({ type: 'gift', noChat: true, text: 'received a gift membership', giftTo: name || undefined, partOf: from ? `ev-${from}` : undefined, details: { Level: d.memberLevelName ?? '' } }) }
     }

@@ -1,5 +1,4 @@
-//! Saved logins and keys in `secrets.json`, DPAPI-encrypted for this Windows user. The engine only learns
-//! whether a secret exists, never its value.
+// Logins and keys, encrypted by Windows for this user. The engine only learns if one exists.
 
 use crate::paths::data_dir;
 use crate::storage::write_atomic;
@@ -9,7 +8,6 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-/// Prefix on values written by this version.
 const PREFIX: &str = "dpapi:";
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -91,7 +89,6 @@ pub fn set(key: &str, value: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
-/// All the UI gets to know: whether each user-entered secret is saved.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SecretState {
@@ -112,11 +109,14 @@ pub fn secret_state() -> SecretState {
     }
 }
 
-/// Saves a secret typed in Settings. Only these names can be set from the webview.
+// the page can only set these names
+
 #[tauri::command]
 pub fn secret_save(key: String, value: Option<String>) -> Result<SecretState, String> {
     let name = match key.as_str() {
-        // the old own-developer-app secrets (removed in 0.7.5) can only be deleted
+
+        // left over from before 0.7.5, can only be deleted
+
         "youtubeSecret" if value.is_none() => "youtube.clientSecret",
         "kickSecret" if value.is_none() => "kick.clientSecret",
         "obsPassword" => "obs.password",

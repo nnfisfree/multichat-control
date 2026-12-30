@@ -2,10 +2,10 @@ import type { EmoteLookup } from '../../../shared/parts'
 import type { ChatMessage, HeldInfo, MessageFlag } from '../../../shared/types'
 import { fragmentsToParts, type CheerMap } from './normalize'
 
-/** Held messages get their own row id; once allowed, the real chat message arrives with its own. */
+/** the real message comes with its own id later */
+
 export const heldRowId = (messageId: string): string => `held:${messageId}`
 
-// AutoMod category names, made readable. Anything unknown gets tidied up and shown as is.
 const CATEGORY: Record<string, string> = {
   aggressive: 'Aggression', aggression: 'Aggression', bullying: 'Bullying', disability: 'Disability',
   sexuality: 'Sexuality or gender', sexuality_sex_or_gender: 'Sexuality or gender', misogyny: 'Misogyny',
@@ -18,7 +18,6 @@ const category = (c: unknown): string => {
   return CATEGORY[key] ?? (key ? key.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : 'Unknown')
 }
 
-/** Reason for the hold, from automod.message.hold v2. */
 function heldReason(e: any): string {
   if (e.reason === 'blocked_link') return 'Blocked link'
   if (e.reason === 'blocked_term') {
@@ -29,7 +28,6 @@ function heldReason(e: any): string {
   return `AutoMod: ${category(e.automod?.category ?? e.category)}${level ? ` (level ${level})` : ''}`
 }
 
-/** Held message as a mod-only chat row with Allow/Deny. */
 export function heldMessage(e: any, third: EmoteLookup, cheers: CheerMap): ChatMessage {
   return {
     id: heldRowId(String(e.message_id)),
@@ -42,7 +40,8 @@ export function heldMessage(e: any, third: EmoteLookup, cheers: CheerMap): ChatM
   }
 }
 
-/** Status from automod.message.update. Twitch writes it as both "Approved" and "approved". */
+/** Twitch writes both "Approved" and "approved". */
+
 export function heldStatus(status: unknown): HeldInfo['status'] | null {
   switch (String(status ?? '').toLowerCase()) {
     case 'approved': case 'allowed': return 'allowed'
@@ -52,7 +51,6 @@ export function heldStatus(status: unknown): HeldInfo['status'] | null {
   }
 }
 
-/** channel.suspicious_user.message -> flag for the chat row. */
 export function suspiciousFlag(e: any): MessageFlag | null {
   const types: string[] = Array.isArray(e.types) ? e.types : []
   const status = String(e.low_trust_status ?? '')
@@ -72,10 +70,8 @@ export function suspiciousFlag(e: any): MessageFlag | null {
   return { kind: 'suspicious', label: status === 'restricted' ? 'Restricted user' : 'Suspicious user', notes }
 }
 
-/**
- * Builds the chat row from the warning itself, for when the normal chat message never comes
- * (restricted users' messages only reach mods).
- */
+/** for when the chat message never comes */
+
 export function suspiciousMessage(e: any, flag: MessageFlag, third: EmoteLookup, cheers: CheerMap): ChatMessage {
   return {
     id: String(e.message?.message_id ?? `suspicious-${Date.now()}`),

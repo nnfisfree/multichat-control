@@ -1,10 +1,8 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
-/**
- * The small part of the `ws` package's API that the connectors use. Kick only accepts connections from its own
- * origin, so those are opened from Rust.
- */
+/** Works like the `ws` package. Kick checks the origin, so those are opened in Rust. */
+
 type Handler = (...args: any[]) => void
 
 interface Backend {
@@ -17,7 +15,6 @@ const CONNECTING = 0
 const OPEN = 1
 const CLOSED = 3
 
-/** Socket opened and relayed by Rust (core/src/sockets.rs). */
 class CoreBackend implements Backend {
   readyState = CONNECTING
   private id = 0
@@ -30,7 +27,9 @@ class CoreBackend implements Backend {
   }
 
   private async open(url: string): Promise<void> {
-    // events are matched by socket id; listeners go up before it opens so nothing is missed
+
+    // listen first, so nothing gets lost
+
     const early: { kind: string; p: any }[] = []
     const route = (kind: string, p: any): void => {
       if (!this.id) return void early.push({ kind, p })
@@ -79,7 +78,6 @@ class PageBackend implements Backend {
   constructor(url: string, emit: (event: string, ...args: unknown[]) => void) {
     this.ws = new WebSocket(url)
     this.ws.addEventListener('open', () => emit('open'))
-    // data is already a string here; toString() on it gives the same thing `ws` did
     this.ws.addEventListener('message', (e) => emit('message', e.data))
     this.ws.addEventListener('error', () => emit('error', new Error('Connection error.')))
     this.ws.addEventListener('close', (e) => emit('close', e.code, e.reason))
@@ -94,7 +92,11 @@ class PageBackend implements Backend {
   }
 
   close(code?: number): void {
-    try { this.ws.close(code) } catch { /* already closed */ }
+    try { this.ws.close(code) } catch {
+
+      // already closed
+
+    }
   }
 }
 
@@ -114,7 +116,8 @@ export class Socket {
   private handlers: Record<string, Handler[]> = {}
   private timer: ReturnType<typeof setTimeout> | null = null
 
-  /** Only `handshakeTimeout` is supported (closes if it hasn't opened in time). The rest is ignored. */
+  /** only `handshakeTimeout` does something */
+
   constructor(url: string, options?: { handshakeTimeout?: number; headers?: Record<string, string> }) {
     const emit = (event: string, ...args: unknown[]): void => {
       if (event === 'open' || event === 'close') this.clear()
@@ -133,7 +136,8 @@ export class Socket {
     return this
   }
 
-  /** So a socket that's being replaced can't fire anything else. */
+  /** so a replaced socket stays quiet */
+
   removeAllListeners(event?: string): this {
     if (event) delete this.handlers[event]
     else this.handlers = {}

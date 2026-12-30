@@ -50,11 +50,12 @@ h2, h3 { margin: 0; }
 ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: calc(5px * var(--round)); border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--purple-2); background-clip: content-box; }
 
-/* Window edge: one unbroken 1px gradient line, same thickness as a normal Windows border. Only the
-   colour should stand out, never the width. */
+/* The window edge is always 1px, only its colour changes. */
+
 #root { padding: 1px; background: var(--edge-dim); }
-/* Comet: only the gradient square inside a fixed 1px mask turns (transform), so nothing repaints. With "reduce
-   motion" on, the edge stays the plain gradient. */
+
+/* Only the light turns, so nothing redraws. */
+
 :root { --edge-dim: linear-gradient(135deg, color-mix(in srgb, #a22be2 62%, #090b3f), color-mix(in srgb, #5b35f0 62%, #090b3f) 50%, color-mix(in srgb, #2a7fff 62%, #090b3f)); }
 .edge-comet { position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden; padding: 1px;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
@@ -63,14 +64,15 @@ h2, h3 { margin: 0; }
   animation: edge-comet 7s linear infinite; will-change: transform; }
 @keyframes edge-comet { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #root { background: var(--edge); } .edge-comet { display: none; } }
-/* Settings > Window > Light Around the Window turned off */
 .no-edge-light #root { background: var(--edge); }
-/* --round (0-1) scales every corner in the app. --win-r is the window's own corner as Windows draws it (see
-   window.rs); a maximized window is never rounded. */
+
+/* --round scales every corner, --win-r is the window's own. A maximized window has none. */
+
 :root { --round: 0; --win-r: 0px; }
 :root.maximized { --win-r: 0px !important; }
-/* The app's corners curve inside Windows' curve. The comet then runs behind the app, or its light would be cut
-   off at the corners. */
+
+/* The app curves inside the window, so the light goes behind it. */
+
 .app { border-radius: max(0px, calc(var(--win-r) - 1px)); }
 .round-window .app { z-index: 1; overflow: hidden; }
 .round-window .edge-comet { z-index: 0; -webkit-mask: none; mask: none; }
@@ -83,11 +85,13 @@ h2, h3 { margin: 0; }
   font: 400 15px/1.4 var(--ui-font), 'Segoe UI', sans-serif;
 }
 
-/* Dragging is data-tauri-drag-region only, no CSS app-region. WebView2 updates app-region areas late,
-   and a stale one ended up eating clicks on the window buttons. */
+/* No CSS app-region here, WebView2 updates it late and it ate clicks on the window buttons. */
+
 .titlebar { position: relative; z-index: 55; height: var(--titlebar-h, 38px); flex: none; display: flex; align-items: center; padding: 0 10px; }
 .title-left, .title-right, .title-tools { display: flex; align-items: center; gap: 8px; flex: none; }
-/* takes all the free room, which drags the window */
+
+/* the free room drags the window */
+
 .title-left { flex: 1; min-width: 0; align-self: stretch; overflow: hidden; }
 .title-tools { gap: 2px; padding-right: 8px; margin-right: 8px; border-right: 1px solid var(--line); }
 .title-tools .icon-btn { width: 30px; height: 28px; }
@@ -123,7 +127,6 @@ h2, h3 { margin: 0; }
 .tab { --tab: var(--purple); position: relative; display: flex; align-items: center; gap: 7px; padding: 0 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .tab > svg, .tab-events > svg { flex: none; }
 .tab:hover, .tab.active { color: var(--text); }
-/* the open chat: a line in its platform's colour */
 .tab.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: calc(3px * var(--round)) calc(3px * var(--round)) 0 0; background: var(--tab); }
 .tab.twitch { --tab: var(--twitch); }
 .tab.youtube { --tab: var(--youtube); }
@@ -134,7 +137,9 @@ h2, h3 { margin: 0; }
 .tab-events { flex: none; align-self: center; margin-left: auto; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; font-weight: 600; white-space: nowrap; border-radius: calc(8px * var(--round)); background: var(--surface-2); }
 .tab-events > svg { width: 16px; height: 16px; }
 .tab-events:hover, .tab-events.on { background: color-mix(in srgb, var(--purple) 30%, transparent); }
-/* as much squeezing as the window needs (Tabs.tsx useFit) */
+
+/* see useFit in Tabs.tsx */
+
 .tabs:not(.fit-0) .tab { padding: 0 8px; }
 .tabs:not(.fit-0) .tab:not(.active) .tab-label, .tabs.fit-2 .tab-events .tab-label, .tabs.fit-3 .tab-events .tab-label, .tabs.fit-3 .tab-viewers { display: none; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: #6d6f95; }
@@ -158,8 +163,9 @@ h2, h3 { margin: 0; }
 .line time { color: var(--muted); font-size: 0.75em; font-weight: 400; margin-right: 6px; }
 .pf { display: inline-grid; place-items: center; margin-right: 5px; }
 .pf.twitch { color: var(--twitch); }
-/* YouTube's official icon (Icons.tsx): its own colours, no effects, never faded, with at least the
-   width of its triangle kept clear around it (YouTube's branding rules) */
+
+/* YouTube's rules: its own colours, no effects, and some room around it */
+
 .yt-icon { flex: none; display: inline-block; width: auto; vertical-align: middle; border-radius: 0; box-shadow: none; filter: none; }
 .yt-icon.on-light, [data-tone='light'] .yt-icon.on-dark { display: none; }
 [data-tone='light'] .yt-icon.on-light { display: inline-block; }
@@ -173,10 +179,14 @@ h2, h3 { margin: 0; }
 .pronoun { display: inline-block; margin-right: 5px; padding: 0 6px; font-size: 0.66em; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); line-height: 1.5; }
 .name { font-weight: 700; color: var(--blue-2); }
 .name:hover { text-decoration: underline; }
-/* 7TV name paint: the paint's layers clipped to the letters, over the normal name colour */
+
+/* the paint sits on top of the normal colour */
+
 .name.painted, .uc-who h2.painted { background-color: currentColor; background-position: center; background-repeat: no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .emote { height: 1.7em; width: auto; margin: -0.3em 1px; vertical-align: middle; }
-/* zero-width emotes centred on top of the emote before them */
+
+/* zero-width emotes go on top of the one before */
+
 .emote-stack { position: relative; display: inline-grid; vertical-align: middle; margin: -0.3em 1px; }
 .emote-stack > .emote { grid-area: 1 / 1; margin: 0; justify-self: center; align-self: center; }
 .emote-stack > .emote.layer { pointer-events: none; }
@@ -191,26 +201,32 @@ h2, h3 { margin: 0; }
 .row.kind-cheer .tag { color: #d2b8ff; }
 .row.kind-highlight { background: rgba(var(--purple-rgb), 0.3); border-left: 3px solid var(--purple-2); }
 .row.kind-highlight .tag { color: #e0a8ff; }
-/* Streamer mention: soft band in the platform's colour that fades out so the skin shows through,
-   plus a solid stripe on the left. */
+
+/* Fades out, so the skin shows through. */
+
 .row.mention { --pf: var(--twitch); background: linear-gradient(90deg, color-mix(in srgb, var(--pf) 24%, transparent), color-mix(in srgb, var(--pf) 7%, transparent) 75%); border-left: 3px solid var(--pf); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pf) 18%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--pf) 18%, transparent); }
 .row.mention-youtube { --pf: var(--youtube); }
 .row.mention-kick { --pf: var(--kick); }
 .row.mention-tiktok { --pf: var(--tiktok); }
 .row.mention:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--pf) 32%, transparent), color-mix(in srgb, var(--pf) 11%, transparent) 75%); }
-/* Message Effects: a rainbow conic gradient masked to a 2px ring, so it never changes the row's size. Each
-   effect also gets an .fx-<id> class for a look of its own. */
+
+/* A ring that takes no space, so the row keeps its size. */
+
 @property --fx-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .row.effect-message-effect { position: relative; margin: 3px 8px; padding: 6px 12px; border-radius: calc(10px * var(--round)); background: linear-gradient(90deg, rgba(var(--purple-rgb), 0.16), rgba(var(--blue-rgb), 0.12)); }
 .row.effect-message-effect::before,
 .row.effect-message-effect::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: conic-gradient(from var(--fx-turn), #ff3b3b, #ffb03b, #f7f33b, #3bff6f, #3bd8ff, #4b5bff, #c23bff, #ff3b3b); animation: fx-turn 2.6s linear infinite; }
-/* both are cut down to a ring: a sharp 2px line, and a soft blurred band hugging its outside */
+
+/* a sharp line and a soft glow around it */
+
 .row.effect-message-effect::before, .row.effect-message-effect::after { -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .row.effect-message-effect::before { padding: 2px; }
 .row.effect-message-effect::after { inset: -4px; padding: 6px; border-radius: calc(14px * var(--round)); filter: blur(3px); opacity: 0.55; }
 .row.effect-message-effect:hover { background: linear-gradient(90deg, rgba(var(--purple-rgb), 0.24), rgba(var(--blue-rgb), 0.18)); }
 @keyframes fx-turn { to { --fx-turn: 360deg; } }
-/* Gigantify an Emote: the emote pops in big, like on Twitch */
+
+/* Gigantify an Emote */
+
 .emote.giant { height: 4.6em; margin: 4px 2px; vertical-align: bottom; animation: giant-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @keyframes giant-pop { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
@@ -218,15 +234,17 @@ h2, h3 { margin: 0; }
 }
 .gif { display: block; max-width: min(320px, 100%); max-height: 200px; margin: 4px 0 2px; border-radius: calc(8px * var(--round)); }
 
-/* Mod warnings: AutoMod holds are amber, suspicious users and likely spam are red. The strip above
-   the message says why and holds the buttons. */
+/* AutoMod is amber, suspicious users and spam are red. */
+
 .row.held, .row.flagged { --mc: var(--orange); background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 20%, transparent), color-mix(in srgb, var(--mc) 5%, transparent) 80%); border-left: 3px solid var(--mc); }
 .row.flagged { --mc: var(--bad); }
 .row.held:hover, .row.flagged:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 27%, transparent), color-mix(in srgb, var(--mc) 8%, transparent) 80%); }
 .row.held-allowed { --mc: var(--good); }
 .row.held-denied, .row.held-expired { --mc: var(--muted); }
 .row.held-denied .body, .row.held-expired .body { opacity: 0.55; text-decoration: line-through; text-decoration-thickness: 1px; }
-/* Twitch's AutoMod notice under a held message: green shield, purple "AutoMod", red edge, as on Twitch */
+
+/* looks like on Twitch */
+
 .automod-note { display: flex; align-items: flex-start; gap: 6px; margin: 5px 0 2px; padding: 5px 9px; background: color-mix(in srgb, var(--surface) 80%, #000); border-left: 3px solid #eb0400; border-radius: calc(4px * var(--round)); font-size: 0.92em; line-height: 1.4; color: var(--text); }
 .automod-note .am-shield { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: calc(3px * var(--round)); background: #00ad03; color: #fff; }
 .automod-note .am-shield svg { width: 14px; height: 14px; }
@@ -241,11 +259,14 @@ h2, h3 { margin: 0; }
 .modbar .btn.sm { padding: 2px 10px; font-size: 12px; line-height: 1.5; }
 .modbar-note { flex-basis: 100%; color: var(--muted); }
 
-/* the app's own notices, e.g. "log in again" */
+/* like "log in again" */
+
 .row.kind-system { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 4px 10px; padding: 7px 12px; font-size: 0.74em; font-weight: 400; color: var(--text); background: var(--surface); border: 1px dashed var(--line); border-radius: calc(10px * var(--round)); }
 .row.kind-system > svg { flex: none; }
 .row.kind-system > span { flex: 1 1 14em; }
-/* "log in again" notice that's been resolved. Removed from chat when this transition ends (RELOGIN_FADE_MS in store.ts). */
+
+/* same time as RELOGIN_FADE_MS in store.ts */
+
 .row.kind-system.relogin-done { animation: relogin-done 0.6s ease forwards; pointer-events: none; }
 @keyframes relogin-done { to { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .row.kind-system.relogin-done { animation-duration: 0.01s; } }
@@ -253,12 +274,13 @@ h2, h3 { margin: 0; }
 .row.sys-kick > svg { color: var(--kick); }
 .row.sys-tiktok > svg { color: var(--tiktok); }
 
-/* Event cards in chat */
 .row.kind-event { padding: 3px 10px; }
 .row.kind-event:hover { background: none; }
 .ev { --c: 139, 92, 246; padding: 7px 12px; border-radius: var(--radius); border: 1px solid rgba(var(--c), 0.5); border-left-width: 4px; background: linear-gradient(90deg, rgba(var(--c), 0.34), rgba(var(--c), 0.08)); box-shadow: 0 0 14px rgba(var(--c), 0.14); }
 .ev-sub, .ev-pop-sub { --c: 168, 85, 247; }
-/* On-Screen Celebration: confetti colours sweep across the card a few times, like the effect on stream */
+
+/* On-Screen Celebration, confetti runs over the card */
+
 .ev-celebration { position: relative; overflow: hidden; isolation: isolate; }
 .ev-celebration::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5; background: linear-gradient(105deg, transparent 20%, rgba(255, 59, 120, 0.35) 32%, rgba(255, 210, 59, 0.4) 40%, rgba(59, 255, 160, 0.35) 48%, rgba(59, 170, 255, 0.35) 56%, transparent 68%) no-repeat; background-size: 250% 100%; animation: celebrate 1.8s ease-in-out 3 both; }
 @keyframes celebrate { from { background-position: 130% 0; } to { background-position: -30% 0; } }
@@ -271,10 +293,10 @@ h2, h3 { margin: 0; }
 .ev-follow, .ev-pop-follow { --c: 248, 113, 113; }
 .ev-paid, .ev-pop-paid { --c: 52, 227, 159; }
 .ev-hypetrain, .ev-pop-hypetrain { --c: 255, 152, 56; }
-/* Twitch's own gifts, Power-ups and Hype Trains get Twitch purple */
 .ev-gift.on-twitch, .ev-powerup.on-twitch, .ev-hypetrain.on-twitch, .ev-pop-gift.on-twitch, .ev-pop-powerup.on-twitch, .ev-pop-hypetrain.on-twitch { --c: 145, 70, 255; }
-/* Support, raids and follows take the colour of the platform they came from. BMC, Streamlabs and StreamElements
-   keep their own (below), and Channel points their teal. */
+
+/* The platform's colour. BMC, Streamlabs and StreamElements have their own below. */
+
 .ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-twitch,
 .ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-twitch,
 .badge-tip.from-twitch { --c: 145, 70, 255; }
@@ -287,7 +309,9 @@ h2, h3 { margin: 0; }
 .ev:is(.ev-sub, .ev-gift, .ev-cheer, .ev-paid, .ev-powerup, .ev-hypetrain, .ev-raid, .ev-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-tiktok,
 .ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-tiktok,
 .badge-tip.from-tiktok { --c: 37, 244, 238; }
-/* Kick green and TikTok cyan are too bright for white text: the badges get dark text there */
+
+/* too bright for white text, so these get dark text */
+
 .ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-kick,
 .badge-tip.from-kick { color: #0b1a05; text-shadow: none; }
 .ev-badge:is(.badge-sub, .badge-gift, .badge-cheer, .badge-bits, .badge-paid, .badge-powerup, .badge-hypetrain, .badge-raid, .badge-follow):not(.from-buymeacoffee, .from-streamlabs, .from-streamelements, .from-fourthwall).on-tiktok,
@@ -295,16 +319,20 @@ h2, h3 { margin: 0; }
 .ev-badge.from-buymeacoffee, .badge-tip.from-buymeacoffee { --c: 255, 221, 0; color: #2a2100; text-shadow: none; }
 .ev-badge.from-streamlabs, .badge-tip.from-streamlabs { --c: 128, 245, 210; color: #06291f; text-shadow: none; }
 .ev-badge.from-streamelements, .badge-tip.from-streamelements { --c: 20, 20, 26; color: #fff; }
-/* Fourthwall is black and white: a white chip with black text, like its logo turned round. Doubled
-   class so it beats the per-platform badge colours (.badge-gift.on-twitch and friends) further down. */
+
+/* The class is there twice to beat the platform colours further down. */
+
 .ev-badge.ev-badge.from-fourthwall, .badge-tip.badge-tip.from-fourthwall { --c: 248, 248, 248; color: #0a0a0a; text-shadow: none; }
-/* Tips and BMC aren't tied to a platform, so they use their service's colours. SE is near-black with
-   light text and a light edge so it works on every skin, pale ones included. */
+
+/* Tips have no platform, so they get the service's colour. */
+
 .ev.from-streamlabs, .ev-pop-slot.from-streamlabs { --c: 128, 245, 210; --pc: 128, 245, 210; }
 .ev.from-buymeacoffee, .ev-pop-slot.from-buymeacoffee { --c: 255, 221, 0; --pc: 255, 221, 0; }
 .ev.from-streamelements, .ev-pop-slot.from-streamelements { --c: 225, 228, 236; --pc: 225, 228, 236; --text: #f4f5f8; --muted: #b4b8c4; }
 .ev.from-streamelements { color: var(--text); background: linear-gradient(90deg, rgba(6, 6, 9, 0.92), rgba(30, 30, 36, 0.8)); border-color: rgba(255, 255, 255, 0.45); }
-/* Fourthwall's own black (#0a0a0a) with white text and edge, so it reads the same on every skin */
+
+/* Fourthwall's own black */
+
 .ev.from-fourthwall, .ev-pop-slot.from-fourthwall { --c: 245, 245, 245; --pc: 245, 245, 245; --text: #f7f7f7; --muted: #bdbdbd; }
 .ev.from-fourthwall { color: var(--text); background: linear-gradient(90deg, rgba(10, 10, 10, 0.94), rgba(30, 30, 30, 0.82)); border-color: rgba(255, 255, 255, 0.5); }
 .pf[class*='src-'] { display: inline-flex; line-height: 0; }
@@ -313,11 +341,15 @@ h2, h3 { margin: 0; }
 .ev-top .pf { margin: 0; flex: none; }
 .ev-title { flex: 1; min-width: 0; font-weight: 400; color: color-mix(in srgb, var(--text) 88%, var(--muted)); overflow-wrap: anywhere; }
 .ev-title b { font-weight: 700; color: var(--text); }
-/* the TikTok gift that was sent, between "sent" and its name */
+
+/* the picture of a TikTok gift */
+
 .ev-img { width: 1.35em; height: 1.35em; margin: -0.2em 0 -0.2em 0.3em; vertical-align: middle; object-fit: contain; }
 .ev-amount { flex: none; font-weight: 700; white-space: nowrap; }
 .ev-badge { --c: 139, 92, 246; flex: none; min-width: 34px; height: 20px; padding: 0 7px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; line-height: 1; color: #fff; border-radius: calc(6px * var(--round)); background: linear-gradient(135deg, rgba(var(--c), 0.95), rgba(var(--c), 0.5)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 0 8px rgba(var(--c), 0.45); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
-/* channel points badge is a coin: round, with a bright inner ring */
+
+/* round like a coin */
+
 .badge-redemption { --c: 45, 212, 191; width: 24px; min-width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 10px; letter-spacing: 0; background: radial-gradient(circle at 35% 30%, #5eead4, #0f9f8c 70%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75), 0 0 9px rgba(45, 212, 191, 0.6); }
 .badge-sub { --c: 168, 85, 247; }
 .badge-gift { --c: 236, 72, 153; }
@@ -331,11 +363,11 @@ h2, h3 { margin: 0; }
 .badge-announcement { --c: 240, 150, 40; }
 .badge-moderation { --c: 200, 70, 90; }
 .ev-msg { margin: 3px 0 0 24px; font-weight: 600; overflow-wrap: anywhere; }
-/* merch items (Fourthwall): a small picture of the variant bought, the name in bold, colour and size */
 .ev-items { display: grid; gap: 4px; margin: 6px 0 0 24px; }
 .ev-item { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; padding: 5px 8px 5px 5px; border-radius: calc(9px * var(--round)); background: rgba(255, 255, 255, 0.06); }
-/* soft grey, not white: shop photos often have a see-through background, and a white shirt on a
-   white tile disappears (a black one on grey still reads) */
+
+/* grey, because a white shirt disappears on white */
+
 .ev-item-img { flex: none; width: 44px; height: 44px; border-radius: calc(8px * var(--round)); object-fit: cover; background: linear-gradient(145deg, #d4d5db, #a2a4ad); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .ev-item-img.none { display: grid; place-items: center; color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.1); }
 .ev-item-text { display: grid; gap: 1px; min-width: 0; }
@@ -345,8 +377,8 @@ h2, h3 { margin: 0; }
 .ev-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
 .ev-items-more { padding: 2px 4px; font-size: 12.5px; color: var(--muted); }
 
-/* Link preview cards under messages. Fixed height so the placeholder shown while loading is exactly
-   as tall as the real card (no jump). */
+/* The height is fixed, so chat doesn't jump while it loads. */
+
 .lp { --pf: var(--twitch); display: flex; gap: 10px; box-sizing: border-box; width: min(100%, 34em); height: calc(5.4em + 14px); margin: 5px 0 2px; padding: 6px; font-size: 0.72em; font-weight: 400; line-height: 1.3; color: var(--text); text-decoration: none; overflow-wrap: normal; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--pf); border-radius: calc(10px * var(--round)); overflow: hidden; }
 .lp-youtube { --pf: var(--youtube); }
 .lp-kick { --pf: var(--kick); }
@@ -416,13 +448,14 @@ select option { background: var(--solid); }
 .event-head:hover { background: var(--surface); }
 .event-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 400; color: var(--muted); }
 .event-text b { color: var(--text); font-weight: 700; }
-/* the alert service's official logo */
 .src-tag { flex: none; line-height: 0; }
 .bmc-logo { border-radius: calc(4px * var(--round)); }
 .fw-logo { border-radius: calc(4px * var(--round)); }
 .account.bmc .pf { display: inline-flex; }
 .account.tiktok .pf { display: inline-flex; }
-/* rows with more settings open on a click anywhere empty, or on the arrow */
+
+/* a click on any empty spot opens these */
+
 .account.has-more > header { cursor: pointer; }
 .acc-more { width: 26px; height: 26px; color: var(--muted); }
 .acc-more:hover { color: var(--text); }
@@ -432,20 +465,19 @@ select option { background: var(--solid); }
 .account .advanced h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .account.tiktok .bmc-connect label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .account.tiktok .bmc-connect label .row-btns input { flex: 1; min-width: 0; }
-/* small "Read-only" tag next to a heading */
 .pill-soft { margin-left: 6px; padding: 1px 7px; border-radius: calc(20px * var(--round)); font-size: 11px; font-weight: 600; vertical-align: middle; color: var(--muted); background: color-mix(in srgb, var(--text) 9%, transparent); }
 .bmc-connect { display: flex; flex-direction: column; gap: 6px; }
 .bmc-connect ol { margin: 0; }
 .bmc-connect .row-btns { display: flex; gap: 6px; align-items: center; }
 .bmc-connect input { flex: 1; min-width: 0; }
 .bmc-connect .hint { margin: 0; font-size: 12.5px; color: var(--muted); }
-/* tips (donations + Super Chats): TIP next to the logo of whatever the money came through */
 .badge-tip { --c: 30, 190, 130; }
 .badge-tip img:not(.yt-icon) { flex: none; border-radius: calc(3px * var(--round)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .badge-tip.from-youtube { gap: 6px; padding: 0 7px 0 6px; }
 .badge-tip svg { flex: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4)); }
 
-/* Animated badge icons (BadgeIcons.tsx). Each one moves briefly, then rests. */
+/* They move for a moment, then rest. */
+
 .ev-badge.has-icon { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px 0 5px; }
 .ev-badge .bi { flex: none; overflow: visible; color: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
 .ev-badge .bi * { transform-box: fill-box; transform-origin: center; }
@@ -456,7 +488,6 @@ select option { background: var(--solid); }
 .bi-train .bi-smoke circle:nth-child(2) { animation-delay: 0.5s; }
 .bi-train .bi-smoke circle:nth-child(3) { animation-delay: 1s; }
 .bi-gift .bi-lid { transform-origin: 50% 100%; animation: bi-lid 2.4s ease-in-out infinite; }
-/* Channel points: inner arc sweeps a full turn every few seconds, the coin pulses a little, a glint flashes on the ring. */
 .bi-points { color: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); animation: bi-points-pulse 3.2s ease-in-out infinite; }
 .bi-points .bi-points-arc { animation: bi-points-sweep 3.2s cubic-bezier(0.55, 0, 0.25, 1) infinite; }
 .bi-points .bi-points-glint { opacity: 0; animation: bi-glint 3.2s ease-in-out 0.4s infinite; }
@@ -476,19 +507,18 @@ select option { background: var(--solid); }
 @keyframes bi-flicker { 0% { transform: scale(1, 1) skewX(0deg); } 50% { transform: scale(0.94, 1.06) skewX(3deg); } 100% { transform: scale(1.04, 0.95) skewX(-3deg); } }
 @keyframes bi-beat { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.22); } 20% { transform: scale(1); } 30% { transform: scale(1.14); } }
 @media (prefers-reduced-motion: reduce) { .ev-badge .bi, .ev-badge .bi * { animation: none !important; } .bi-train .bi-smoke circle { opacity: 0.8; } }
-/* compact account rows, one line each, details only when needed */
 .modal .account { padding: 6px 10px; gap: 4px; margin-bottom: 6px; }
 .modal .account header { gap: 6px; min-height: 30px; }
 .modal .account h3 { font-size: 15px; white-space: nowrap; }
 .modal .account header .state { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .modal .account header .row-btns { margin-left: auto; flex: none; }
-/* the service picker, the status and Reconnect / Log out don't fit on one line: the status and the
-   buttons move to a second line instead of the status vanishing and the buttons sticking out */
+
+/* The buttons go to a second line when there's no room. */
+
 .modal .account.alerts header { flex-wrap: wrap; row-gap: 6px; }
 .modal .account.alerts header .state { flex-basis: auto; }
 .modal .account.alerts header.wrapped .seg { margin: 0 auto; }
 .modal .account.alerts header.wrapped .state { text-align: center; padding-left: var(--btns-w, 0px); }
-/* Reconnect / Log out as small round icon buttons, each in its own colour */
 .round-act { width: 28px; height: 28px; display: grid; place-items: center; flex: none; border-radius: 50%; color: rgb(var(--c)); background: rgba(var(--c), 0.16); box-shadow: inset 0 0 0 1px rgba(var(--c), 0.35); transition: background 0.15s, color 0.15s; }
 .round-act svg { width: 16px; height: 16px; }
 .round-act:hover { color: var(--on-accent); background: rgb(var(--c)); }
@@ -500,14 +530,17 @@ select option { background: var(--solid); }
 .seg button { padding: 4px 10px; font-size: 13px; font-weight: 600; border-radius: calc(6px * var(--round)); color: var(--muted); }
 .seg button:hover { color: var(--text); }
 .seg button.on { background: var(--blue); color: var(--on-accent); }
-/* the service's own logo in front of its name */
 .seg button.with-logo { display: inline-flex; align-items: center; gap: 6px; }
 .set-text b.with-logo { display: inline-flex; align-items: center; gap: 7px; }
 .amount { font-weight: 700; color: var(--text); white-space: nowrap; }
-/* resub months in the Events tab: always on the row, never hidden behind the expand arrow */
+
+/* always visible */
+
 .sub-months { flex: none; padding: 2px 7px; font-size: 12px; white-space: nowrap; color: var(--muted); border-radius: calc(20px * var(--round)); background: rgba(168, 85, 247, 0.16); box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.45); }
 .sub-months b { color: var(--text); font-weight: 800; }
-/* "SUB ×14" on a pop-up, months in a small inset after the label */
+
+/* "SUB ×14" */
+
 .badge-months { margin-left: 3px; padding: 1px 4px; border-radius: calc(4px * var(--round)); background: rgba(0, 0, 0, 0.28); letter-spacing: 0.02em; }
 .event-time { flex: none; min-width: 46px; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .event.history .event-text { opacity: 0.85; }
@@ -553,10 +586,14 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .composer textarea { flex: 1; resize: none; border: 0; outline: 0; background: none; padding: 5px 6px; font-size: 16px; max-height: 90px; min-width: 60px; field-sizing: content; }
 .composer textarea:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .targets { display: flex; gap: 2px; padding: 3px 2px; }
-/* --clock-room is the extra height the row under the chat box adds below it. */
+
+/* extra height for the row below the chat box */
+
 :root { --clock-room: 20px; }
 :root[data-clock="off"] { --clock-room: 0px; }
-/* one thin bar: stream stats left, clock and support icons right. The bar has the background, its parts don't */
+
+/* only the bar has a background, not its parts */
+
 .clock-row { display: flex; align-items: center; height: 24px; margin-top: 5px; padding-right: 3px; border-radius: calc(20px * var(--round)); background: rgba(var(--purple-rgb), 0.12); container-type: inline-size; }
 .clock-row .dock-pill, .clock-row .clock { background: none; }
 .clock-row .dock-pill:hover, .clock-row .dock-pill[aria-expanded="true"], .clock-row .clock:hover, .clock-row .clock:focus-visible { background: rgba(var(--purple-rgb), 0.18); }
@@ -564,23 +601,27 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .clock-row .support-icons { flex: none; gap: 2px; margin-left: 4px; }
 .clock-row .support-ico { width: 22px; height: 22px; }
 .clock-row .support-ico:not(:hover) { background: none; box-shadow: none; }
-/* the stats open above the left end, not centred on the pill */
+
+/* above the left end, not in the middle */
+
 .clock-row .dock-card, .clock-row .obs-details { left: 0; right: auto; transform: none; animation-name: dock-card-in-left; }
 @keyframes dock-card-in-left { from { opacity: 0; transform: translateY(6px); } }
-/* narrow: the stats and the time always fit, so first the support icons go, then AM/PM */
+
+/* when it's narrow, the support icons go first, then AM/PM */
+
 @container (max-width: 440px) { .clock-row > .support-icons, .clock-row > .dock-sep { display: none; } }
 @container (max-width: 390px) { .clock-half { display: none; } }
 .stats-cell { flex: 1; display: flex; min-width: 0; }
 
-/* "Support the project": same capsule as the clock, tinted with the skin's two accents, with a soft
-   shine every few seconds. Hover fills it with the accents. */
 .support-pill { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 22px; padding: 0 11px 0 4px; border-radius: calc(20px * var(--round)); overflow: hidden; isolation: isolate; white-space: nowrap;
   font: 700 12px/1 var(--ui-font), 'Segoe UI', sans-serif; letter-spacing: 0.03em; color: var(--text);
   background: linear-gradient(90deg, rgba(var(--purple-rgb), 0.2), rgba(var(--blue-rgb), 0.14));
   box-shadow: 0 0 10px rgba(var(--purple-rgb), 0.18);
   transition: box-shadow 0.25s, transform 0.2s, color 0.2s; }
 .support-pill::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(90deg, var(--purple), var(--blue)); opacity: 0; transition: opacity 0.25s; }
-/* the shine is a moving background inside the pill's own box, not a moving element, so it can't escape it */
+
+/* moves inside the button, so it can't leave it */
+
 .support-pill::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
   background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.32) 50%, transparent 60%) no-repeat;
   background-size: 250% 100%; background-position: 150% 0; animation: support-shine 7s ease-in-out 2s infinite; }
@@ -591,10 +632,13 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .support-pill:hover::before, .support-pill:focus-visible::before { opacity: 1; }
 .support-pill:hover .support-cup { animation: support-wiggle 0.6s ease-in-out infinite; }
 .support-pill:active { transform: translateY(0) scale(0.97); }
-/* shine crosses once then rests; the cup tilts as it passes */
-/* confetti from the support pill (ui/lib/confetti.ts): above everything, never catches the mouse */
-/* wider grab zones for resizing the window (ResizeEdges.tsx). Top stays thin and its corners small so
-   the title bar buttons keep working; right is narrower so chat's scrollbar can still be grabbed. */
+
+/* crosses once, then rests */
+
+/* never catches the mouse */
+
+/* Thin at the top for the buttons, narrow on the right for the scrollbar. */
+
 .resize-edge { position: fixed; z-index: 10000; }
 .resize-edge.n { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
 .resize-edge.s { bottom: 0; left: 18px; right: 18px; height: 8px; cursor: ns-resize; }
@@ -605,8 +649,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .resize-edge.sw { bottom: 0; left: 0; width: 18px; height: 18px; cursor: nesw-resize; }
 .resize-edge.se { bottom: 0; right: 0; width: 18px; height: 18px; cursor: nwse-resize; }
 .confetti-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
-/* Twitch Bits / gift drops (ui/lib/drops.ts): the whole chat stage, clipped to start at the chat list
-   so the raid / Hype Train / pinned bars cover the pieces; under the pop-ups (19) and drawers (20) */
+
+/* Under the pop-ups (19) and drawers (20), and below the bars. */
+
 .drop-layer { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
 .drop-layer.off { visibility: hidden; }
 .anim-note { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
@@ -616,7 +661,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @keyframes support-shine { 0% { background-position: 150% 0; } 18%, 100% { background-position: -50% 0; } }
 @keyframes support-cup { 0%, 4%, 18%, 100% { transform: none; } 8% { transform: rotate(-14deg) scale(1.15); } 12% { transform: rotate(10deg) scale(1.15); } }
 @keyframes support-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
-/* under the message box: two round animated icons (GitHub Sponsors, Buy Me a Coffee) */
 .support-icons { display: inline-flex; align-items: center; gap: 6px; }
 .support-ico { position: relative; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: calc(50% * var(--round)); overflow: hidden; isolation: isolate; color: var(--text);
   background: linear-gradient(135deg, rgba(var(--purple-rgb), 0.24), rgba(var(--blue-rgb), 0.16)); box-shadow: 0 0 10px rgba(var(--purple-rgb), 0.2);
@@ -630,18 +674,22 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .support-ico.heart:hover { color: #fff; background: linear-gradient(135deg, #ff4d6d, #ff8fa3); box-shadow: 0 0 16px rgba(255, 77, 109, 0.6); }
 @keyframes gh-float { 0%, 100% { transform: translateY(0); filter: none; } 40% { transform: translateY(-1.5px) rotate(-6deg); filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.7)); } 60% { transform: translateY(0) rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .support-ico.gh svg, .support-ico.heart svg { animation: none; } }
-/* tight row: drop the text and keep just the cup, so the OBS stats and clock keep their room */
+
+/* no room, so only the cup stays */
+
 @container (max-width: 600px) { .support-pill { padding: 0 4px; } .support-text { display: none; } }
 
-/* Support page version: bigger, centred, with a beating heart */
+/* for the Support page */
+
 .support-pill.big { display: flex; height: 46px; margin: 20px auto 6px; padding: 0 22px 0 12px; gap: 12px; font-size: 16px; letter-spacing: 0.02em;
   box-shadow: inset 0 0 0 1.5px rgba(var(--purple-rgb), 0.7), 0 0 22px rgba(var(--purple-rgb), 0.3), 0 0 36px rgba(var(--blue-rgb), 0.15); }
 .support-pill.big:hover, .support-pill.big:focus-visible { transform: scale(1.03); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3), 0 0 26px rgba(var(--purple-rgb), 0.65), 0 0 40px rgba(var(--blue-rgb), 0.35); }
 .support-pill.big .support-cup .sponsor-heart { animation: support-beat 1.4s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(219, 97, 162, 0.7)); }
 .support-pill:hover .sponsor-heart path { fill: currentColor; }
-/* one line under the big button: how sponsoring works */
 .support-how { margin: 0 auto 4px; text-align: center; font-size: 12.5px; color: var(--muted); }
-/* the one rule people need to know before supporting: bold, in a soft pink box */
+
+/* what people should know before they support */
+
 .support-wall-note, .about-body .support-wall-note { width: fit-content; max-width: 560px; margin: 10px auto 14px; padding: 7px 14px; border-radius: calc(10px * var(--round)); text-align: center; font-size: 12.5px; font-weight: 700; line-height: 1.45;
   color: var(--text); background: rgba(219, 97, 162, 0.12); border: 1px solid rgba(219, 97, 162, 0.45); }
 @keyframes support-beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(1.1); } }
@@ -649,24 +697,27 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .support-pill::after, .support-cup, .support-pill:hover .support-cup { animation: none; }
   .support-pill::after { display: none; }
 }
-/* Follower/sub pills, centred in the title bar. Colours follow the skin; the heart and star keep
-   their own. */
-/* pills that don't fit wrap onto a hidden second line, so you only ever see whole pills */
+
+/* a pill that doesn't fit goes to a hidden second line */
+
 .stat b { font-weight: 600; }
 .stat { display: inline-flex; align-items: center; gap: 3px; }
 .stat-icon.star { color: #ffc83d; }
 .stat-icon.heart { color: #ff4d6d; }
 .clock { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: calc(20px * var(--round)); font: 600 12px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: var(--text); background: rgba(var(--purple-rgb), 0.12); cursor: default; outline: none; transition: background 0.2s; }
 .clock:hover, .clock:focus-visible { background: rgba(var(--purple-rgb), 0.22); }
-/* Braille minute (npm's spinner dots): 8 dots light up round the cell over each minute, the next one
-   pulses. Fixed box, contained, so nothing it does can move the time beside it. */
+
+/* The box is fixed, so the time next to it never moves. */
+
 .clock-icon { flex: none; display: block; width: 12px; height: 17px; contain: size layout; }
 .clock-icon svg { display: block; overflow: visible; }
 .clock-icon circle { fill-opacity: 0.16; transition: fill-opacity 0.3s ease-out; }
 .clock-icon circle.on { fill-opacity: 1; }
 .clock-icon circle.next { animation: clock-dot 1.1s ease-in-out infinite; }
 @keyframes clock-dot { 50% { fill-opacity: 0.9; } }
-/* the time: a digit that changes rolls up into place, the colons stay put */
+
+/* only digits that change roll */
+
 .clock-time { display: inline-flex; font-weight: 600; color: var(--text); }
 .clock-digit { display: inline-block; width: 0.62em; height: 1.1em; overflow: hidden; text-align: center; line-height: 1.1; }
 .clock-digit > span { display: block; }
@@ -674,7 +725,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @keyframes clock-roll { from { transform: translateY(100%); opacity: 0; } }
 .clock-colon { line-height: 1.1; }
 @media (prefers-reduced-motion: reduce) { .clock-icon circle { transition: none; } .clock-icon circle.next { animation: none; } .clock-digit > span.roll { animation: none; } }
-/* AM/PM: same size as the time, a touch lighter */
 .clock-half { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--text); opacity: 0.85; }
 .clock-date { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 31; white-space: nowrap; padding: 6px 10px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--text); background: var(--solid); border: 1px solid var(--purple); border-radius: calc(8px * var(--round)); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 12px rgba(var(--purple-rgb), 0.25); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
 .clock:hover .clock-date, .clock:focus-visible .clock-date { opacity: 1; transform: none; }
@@ -728,28 +778,34 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .toast.good { color: var(--good); }
 .toast.bad { color: var(--bad); }
 
-/* Settings: section title, then rows with text on the left and a control on the right */
 .modal-back { position: absolute; inset: var(--titlebar-h, 38px) 0 0; display: flex; z-index: 50; background: var(--window); }
-/* Settings is a card over the chat: the chat stays visible, dimmed, around it, so it's clear
-   where chat went. Clicking that dimmed chat closes Settings. */
+
+/* The chat stays visible around it, and a click there closes Settings. */
+
 .modal-back.settings-back { padding: clamp(6px, 2.2vw, 22px); background: rgba(4, 4, 14, 0.55); animation: settings-back-in 0.18s ease-out; }
 .settings-back > .modal.settings { background: var(--window); border-radius: calc(16px * var(--round)); box-shadow: 0 0 0 1px rgba(var(--purple-rgb), 0.55), 0 18px 50px rgba(0, 0, 0, 0.6); animation: settings-in 0.2s ease-out; }
 @keyframes settings-back-in { from { opacity: 0; } }
 @keyframes settings-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
-/* grips to resize the Settings card (CardGrips in Settings.tsx), on its rim, above its contents */
+
+/* see CardGrips in Settings.tsx */
+
 .set-grip { position: absolute; z-index: 8; touch-action: none; }
 .set-grip.n { top: 0; left: 16px; right: 16px; height: 7px; cursor: ns-resize; }
 .set-grip.s { bottom: 0; left: 16px; right: 16px; height: 7px; cursor: ns-resize; }
 .set-grip.w { left: 0; top: 16px; bottom: 16px; width: 7px; cursor: ew-resize; }
 .set-grip.e { right: 0; top: 16px; bottom: 16px; width: 6px; cursor: ew-resize; }
-/* keep the page's scrollbar clear of the right grip */
+
+/* keeps the scrollbar away from the grip */
+
 .settings-back .modal-scroll, .settings-back .about-body { margin-right: 6px; }
 .set-grip.nw, .set-grip.ne, .set-grip.sw, .set-grip.se { width: 16px; height: 16px; }
 .set-grip.nw { top: 0; left: 0; cursor: nwse-resize; }
 .set-grip.ne { top: 0; right: 0; cursor: nesw-resize; }
 .set-grip.sw { bottom: 0; left: 0; cursor: nesw-resize; }
 .set-grip.se { bottom: 0; right: 0; cursor: nwse-resize; }
-/* a small corner mark so it's clear the card can be resized */
+
+/* shows that you can resize it */
+
 .set-grip.se::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); border-radius: 0 0 calc(3px * var(--round)) 0; opacity: 0.6; }
 .set-grip.se:hover::after { opacity: 1; border-color: var(--purple-2); }
 .back-to-chat { flex: none; display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 12px 6px 8px; width: fit-content; border-radius: calc(20px * var(--round)); font-size: 13.5px; font-weight: 700; color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); transition: background 0.2s, box-shadow 0.2s; }
@@ -757,7 +813,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .back-to-chat svg { width: 16px; height: 16px; transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .modal-back.settings-back, .settings-back > .modal.settings { animation: none; } }
 
-/* first run: the welcome card at the top of chat (Welcome.tsx) */
 .welcome { position: relative; flex: none; max-height: 72%; overflow-y: auto; margin: 10px 12px 6px; padding: 14px 16px 12px; border-radius: var(--radius); background: linear-gradient(135deg, rgba(var(--purple-rgb), 0.24), rgba(var(--blue-rgb), 0.12)), var(--solid); box-shadow: inset 0 0 0 1px rgba(var(--purple-rgb), 0.6), 0 8px 24px rgba(0, 0, 0, 0.35); animation: raid-in 0.35s ease-out; }
 .welcome h2 { padding-right: 34px; font-size: 18px; font-weight: 800; }
 .welcome-lead { margin: 4px 0 10px; font-size: 14px; color: var(--muted); }
@@ -772,7 +827,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .welcome { animation: none; } }
 .modal { --light-x: 50%; --light-y: 30%; position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 
-/* one faint glow follows the mouse, and rows brighten a little on hover */
+/* a soft glow follows the mouse */
+
 .modal::after {
   content: '';
   position: absolute;
@@ -802,7 +858,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .about-body.memory .memorial > * { max-width: 680px; margin-left: auto; margin-right: auto; }
 .about-body p { margin: 0 0 10px; }
 .about-body h3 { font-size: 19px; margin: 22px 0 8px; }
-/* My Story: header card, neofetch box, pull quote, timeline, links */
+
+/* My Story */
+
 .story-hero { display: grid; grid-template-columns: 150px 1fr; gap: 22px; align-items: center; padding: 22px 24px; border-radius: calc(16px * var(--round));
   background: radial-gradient(circle at 12% 50%, rgba(var(--purple-rgb), 0.35), transparent 45%), radial-gradient(circle at 100% 0%, rgba(var(--blue-rgb), 0.18), transparent 50%), color-mix(in srgb, var(--solid) 70%, transparent);
   border: 1px solid rgba(var(--purple-rgb), 0.35); }
@@ -815,7 +873,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .story-chips .fun { background: rgba(255, 200, 80, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 200, 80, 0.35); }
 .story-two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; margin-top: 18px; }
 .story-two h3 { margin-top: 0; }
-/* the terminal stays dark on every skin, like a real one */
+
+/* dark on every skin, like a real terminal */
+
 .about-term { border-radius: var(--radius); overflow: hidden; background: #0d0a16; border: 1px solid var(--line); color: #e1e2e7; font: 12.5px/1.6 'Cascadia Code', Consolas, monospace; }
 .about-term-bar { display: flex; gap: 6px; align-items: center; padding: 7px 10px; background: rgba(255, 255, 255, 0.05); color: #a8aecb; font-size: 11.5px; }
 .about-term-bar i { width: 10px; height: 10px; border-radius: 50%; background: #f52a65; }
@@ -843,7 +903,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .about-link:hover, .about-link:focus-visible { outline: none; transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--c), 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
 .about-link-dot { width: 9px; height: 9px; border-radius: calc(50% * var(--round)); background: var(--c); }
 .about-link small { color: var(--muted); font-weight: 400; }
-/* Free & Open: numbers, data panels, callout */
+
+/* Free & Open */
+
 .free-head { text-align: center; }
 .free-head h3 { font-size: 23px; }
 .free-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 16px 0 12px; }
@@ -866,17 +928,16 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .about-card span:last-child { color: var(--muted); }
 .about-sign { margin-top: 14px; }
 
-/* Support page: supporters wall on top, the letter in a soft card, then the buttons */
+/* the Support page */
+
 .support-letter { position: relative; margin: 16px 0 4px; padding: 16px 20px 6px; border-radius: calc(14px * var(--round)); background: var(--surface); border: 1px solid var(--line); }
 .support-letter::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: calc(3px * var(--round)); background: linear-gradient(var(--purple), var(--blue)); }
 .support-letter .about-sign { text-align: right; }
 .sup-wall { margin: 10px 0 0; padding: 14px; border-radius: calc(16px * var(--round)); background: radial-gradient(120% 140% at 0% 0%, rgba(var(--purple-rgb), 0.22), transparent 60%), radial-gradient(120% 140% at 100% 100%, rgba(var(--blue-rgb), 0.18), transparent 60%), var(--surface); border: 1px solid rgba(var(--purple-rgb), 0.35); }
 .sup-wall.collab + .sup-wall { margin-top: 10px; }
-/* collaborators: a wide golden card, avatar on the left */
 .collab-list { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
 .collab-card { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 14px; border-radius: calc(14px * var(--round)); overflow: hidden;
   background: linear-gradient(110deg, rgba(255, 196, 0, 0.13), rgba(var(--purple-rgb), 0.12) 55%, rgba(0, 0, 0, 0.2)); border: 1px solid rgba(255, 200, 60, 0.5); box-shadow: 0 0 22px rgba(255, 190, 40, 0.18); }
-/* a slow golden shine passing over the card */
 .collab-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 230, 140, 0.16) 50%, transparent 60%); transform: translateX(-100%); animation: collab-shine 6s ease-in-out 1s infinite; pointer-events: none; }
 .collab-face { position: relative; flex: none; padding: 0; background: none; border: 0; }
 .collab-face .sup-avatar { width: 56px; height: 56px; margin: 0; background: conic-gradient(from 0deg, #ffd54a, #ff9f1c, #ffe68a, #ffb800, #ffd54a); box-shadow: 0 0 16px rgba(255, 196, 0, 0.45); }
@@ -899,7 +960,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .sup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .about-body .sup-head h3 { margin: 0; font-size: 16px; }
 .sup-count { font-size: 12px; font-weight: 700; color: var(--muted); }
-/* compact cards; past two rows the grid scrolls (top padding leaves room for the crown) */
+
+/* scrolls after two rows, the room on top is for the crown */
+
 .sup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; max-height: 268px; overflow-y: auto; padding: 12px 4px 4px; margin: -12px -4px 0; scrollbar-width: thin; scrollbar-color: rgba(var(--purple-rgb), 0.6) transparent; overscroll-behavior: contain; }
 .sup-grid::-webkit-scrollbar { width: 6px; }
 .sup-grid::-webkit-scrollbar-thumb { border-radius: calc(3px * var(--round)); background: rgba(var(--purple-rgb), 0.6); }
@@ -915,13 +978,17 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .sup-gh { display: inline-flex; vertical-align: -2px; margin-right: 4px; }
 .sup-gh svg { width: 11px; height: 11px; }
 .sup-msg { margin-top: 4px; max-width: 100%; font-size: 10.5px; font-style: italic; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-/* the biggest supporter: gold ring, glow and a crown */
+
+/* the biggest supporter */
+
 .sup-card.top { border-color: rgba(255, 200, 60, 0.55); box-shadow: 0 0 18px rgba(255, 190, 40, 0.22); }
 .sup-card.top .sup-avatar { background: conic-gradient(from 0deg, #ffd54a, #ff9f1c, #ffe68a, #ffb800, #ffd54a); box-shadow: 0 0 16px rgba(255, 196, 0, 0.45); }
 .sup-card.top .sup-amount { color: #3a2600; background: linear-gradient(90deg, #ffe066, #ffb800); }
 .sup-crown { position: absolute; top: 4px; left: 50%; transform: translate(-50%, -55%) rotate(-8deg); font-size: 17px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4)); animation: sup-crown 3s ease-in-out infinite; }
 @keyframes sup-crown { 0%, 100% { transform: translate(-50%, -55%) rotate(-8deg); } 50% { transform: translate(-50%, -70%) rotate(6deg); } }
-/* the open seat */
+
+/* the empty seat */
+
 .sup-card.next { border: 1.5px dashed rgba(var(--blue-rgb), 0.55); background: rgba(var(--blue-rgb), 0.06); }
 .sup-card.next:hover { border-style: solid; }
 .sup-avatar.empty { font-size: 19px; font-weight: 800; color: var(--muted); background: none; border: 2px dashed rgba(var(--purple-rgb), 0.6); animation: sup-seat 2.4s ease-in-out infinite; }
@@ -932,7 +999,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 [data-tone='light'] .sup-card { background: rgba(255, 255, 255, 0.55); }
 .support-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px auto 4px; }
 .support-btn.bmc { flex: 0 1 260px; }
-/* all three the same size, with the same skin-coloured outline and glow as the big pill above */
+
+/* all three the same size */
+
 .support-btn { flex: 1 1 0; min-width: 190px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 14px; border-radius: calc(24px * var(--round)); color: #fff; font-weight: 700; white-space: nowrap;
   box-shadow: inset 0 0 0 1.5px rgba(var(--purple-rgb), 0.7), 0 0 22px rgba(var(--purple-rgb), 0.3), 0 0 36px rgba(var(--blue-rgb), 0.15);
   transition: background 0.2s, box-shadow 0.25s, transform 0.2s; }
@@ -942,18 +1011,22 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .support-btn.bmc:hover { background: #ffe534; }
 .support-btn.bmc .bmc-logo { border-radius: 50%; }
 
-/* The dedication: quiet, centred and warm. Nothing should compete with the words.
-   Follows the active skin: a soft glow of its accents over its own panel colour. */
+/* Quiet and warm. Nothing should be louder than the words. */
+
 .memorial { --mem-title: var(--purple-2);
   margin: 26px auto 8px; padding: 34px 28px 30px; text-align: center; border-radius: calc(16px * var(--round));
   background: radial-gradient(circle at 50% 42%, rgba(255, 170, 70, 0.09), transparent 50%), radial-gradient(circle at 50% 0%, rgba(var(--purple-rgb), 0.16), transparent 62%),
     radial-gradient(circle at 50% 110%, rgba(var(--blue-rgb), 0.08), transparent 55%),
     color-mix(in srgb, var(--solid) 60%, transparent);
   border: 1px solid rgba(var(--purple-rgb), 0.22); box-shadow: inset 0 0 44px rgba(var(--purple-rgb), 0.06); }
-/* the pale accent is too faint on light skins; use the full-strength one there */
+
+/* the pale one is too weak on light skins */
+
 [data-tone='light'] .memorial { --mem-title: var(--purple); }
 .memorial-dove { display: inline-block; animation: memorial-breathe 6s ease-in-out infinite; }
-/* one candle each, flickering slightly out of step */
+
+/* two candles, a little out of step */
+
 .memorial-pair { display: flex; justify-content: center; gap: 56px; margin: 10px 0 14px; }
 .memorial-person { width: 150px; }
 .memorial-person b { display: block; font-size: 19px; letter-spacing: 0.02em; color: var(--text); }
@@ -1002,7 +1075,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .code { font-size: 20px; font-weight: 700; letter-spacing: 0.1em; color: var(--text); }
 .account ol { margin: 6px 0; padding-left: 20px; font-size: 14px; }
 .account summary { cursor: pointer; color: var(--blue-2); }
-/* Fourthwall: what it brings and needs, open before logging in */
 .fw-help { font-size: 13px; line-height: 1.45; color: var(--muted); }
 .fw-help summary { font-size: 13px; }
 .fw-help-list { margin: 4px 0 2px; padding-left: 18px; display: grid; gap: 6px; }
@@ -1035,20 +1107,20 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .sort-arrow { display: inline-grid; transition: transform 0.15s; }
 .sort-arrow.up { transform: rotate(180deg); }
 
-/* connection line: a dim 1px line on the tab bar's bottom edge, coloured by the services in use */
 .connect-line { position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; z-index: 2; pointer-events: none; animation: line-in 0.3s ease-out; overflow-x: clip; }
 .connect-line .cl-base { position: absolute; inset: 0; opacity: 0.3; transition: background 0.5s; }
-/* the comet: a short, faint light with a fading tail. While connecting it goes back and forth,
-   flipping round at each end */
+
+/* goes back and forth while connecting */
+
 .connect-line .cl-comet { position: absolute; inset: 0 auto 0 0; width: 10%; animation: cl-sweep 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
 .connect-line .cl-comet::before { content: ''; position: absolute; inset: 0;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 55%, transparent) 85%, transparent); animation: cl-face 3.4s steps(1) infinite; }
-/* everything up: it crosses once, left to right, then rests ~10 s */
+
+/* crosses once, then rests for 10 s */
+
 .connect-line .cl-comet.idle { animation: cl-sweep-idle 14s ease-in-out 1.5s infinite backwards; }
 .connect-line .cl-comet.idle::before { animation: none; }
-/* with the animated line off, the line fades away once everything is up */
 .connect-line.done.still { animation: line-out 0.7s ease-in 1.8s forwards; }
-/* a service failed: its stretch pulses red */
 .connect-line .cl-alarm { position: absolute; top: 0; bottom: 0; background: var(--bad); animation: cl-alarm 1.6s ease-in-out infinite; }
 .connect-line.still .cl-alarm { animation: none; }
 @keyframes line-in { from { opacity: 0; } }
@@ -1061,9 +1133,10 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 
 @keyframes connect-in { from { opacity: 0; } }
 
-/* Connections menu, next to the gear */
 .conn { position: relative; flex: none; }
-/* on the icon's corner, with a ring so it reads on every skin */
+
+/* the ring keeps it visible on every skin */
+
 .conn .icon-btn { position: relative; }
 .conn .icon-btn > .conn-dot { position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--solid); }
 .conn-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #6d6f95; }
@@ -1071,7 +1144,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .conn-dot.wait { background: var(--blue); }
 .conn-dot.warn { background: var(--orange); }
 .conn-dot.bad { background: var(--bad); }
-/* tiny list: logo on the left, name with its status underneath, arrow on the right */
 .conn-menu { position: absolute; top: calc(100% + 6px); right: 0; width: 210px; max-width: calc(100vw - 24px); padding: 4px; max-height: calc(100vh - 90px); overflow-y: auto; }
 .conn-menu ul { list-style: none; margin: 0; padding: 0; }
 .conn-row { min-width: 0; }
@@ -1089,7 +1161,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .conn-icon { flex: none; display: grid; place-items: center; width: 20px; }
 .conn-icon svg, .conn-icon .logo-img { width: 15px; height: 15px; }
 .logo-img { flex: none; display: block; object-fit: contain; }
-/* StreamElements' emblem sits on a black square: show it round, like its own avatar */
+
+/* its logo is on a black square, so show it round */
+
 .logo-img.se-logo { border-radius: 50%; }
 .conn-name { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .conn-state { min-width: 0; font-size: 11px; line-height: 1.2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1098,7 +1172,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .conn-body .btn { padding: 3px 10px; font-size: 11.5px; white-space: nowrap; }
 .conn-hint { margin: 0 0 6px; font-size: 12.5px; color: var(--muted); }
 .conn-empty { padding: 8px; }
-/* "+2 waiting…": a slim bar under the connected services, opening the ones still waiting */
+
+/* "+2 waiting…" */
+
 .conn-dot.waiting, .conn-row.waiting .conn-dot { background: #facc15; }
 .conn-waiting { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 .conn-menu > .conn-empty + .conn-waiting { margin-top: 0; }
@@ -1110,7 +1186,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .conn-wait-bar .chev svg { width: 11px; height: 11px; }
 .conn-waiting ul { list-style: none; margin: 4px 0 0; padding: 0; }
 .conn-err { margin: 6px 0 0; font-size: 12.5px; color: var(--bad); }
-/* test events + clearing */
 .test-tag { flex: none; font: 700 10px/1 'Segoe UI', sans-serif; letter-spacing: 0.05em; padding: 3px 5px; border-radius: calc(4px * var(--round)); color: #1b1440; background: #ffd166; }
 .types-btn svg { width: 15px; height: 15px; }
 .clear-menu { right: 0; left: auto; width: 290px; padding: 6px; }
@@ -1121,13 +1196,11 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .clear-menu small { font-weight: 400; font-size: 12px; color: var(--muted); }
 .event-actions .btn svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
 
-/* past streams' chat history */
 .history-divider { display: flex; align-items: center; gap: 10px; padding: 10px 16px 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--blue-2); }
 .history-divider::before, .history-divider::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); }
 .history-older { display: block; margin: 10px auto 4px; padding: 6px 14px; border-radius: calc(20px * var(--round)); font-size: 13px; font-weight: 600; color: var(--blue-2); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); }
 .history-older:hover { background: var(--surface-2); color: var(--text); }
 
-/* Search in chat history (ChatSearch.tsx): a find bar under the tabs, the matches in place of chat */
 .find-bar { flex: none; padding: 6px 8px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--solid) 70%, transparent); }
 .find-row { display: flex; align-items: center; gap: 8px; }
 .users-filter.find-box { max-width: none; }
@@ -1142,18 +1215,18 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .find-results { flex: 1; min-height: 0; height: auto; }
 .find-more { padding: 6px 12px; text-align: center; font-size: 12px; color: var(--muted); }
 .find-hit { position: relative; cursor: pointer; box-shadow: inset 2px 0 0 transparent; }
-/* the rows are only for looking at here: a click anywhere picks the result */
+
+/* a click anywhere picks the result */
+
 .find-hit > * { pointer-events: none; }
 .find-hit:hover, .find-hit:focus-visible { background: rgba(var(--purple-rgb), 0.12); box-shadow: inset 2px 0 0 var(--purple-2); outline: none; }
 ::highlight(chat-search) { background-color: color-mix(in srgb, var(--orange) 50%, transparent); color: var(--text); }
-/* the message a search result jumped to */
 .row-slot.found { animation: found-flash 2.2s ease-out; }
 @keyframes found-flash {
   0%, 40% { background: rgba(var(--purple-rgb), 0.32); box-shadow: inset 3px 0 0 var(--purple-2); }
   100% { background: transparent; box-shadow: inset 3px 0 0 transparent; }
 }
 
-/* command list next to the message box */
 .popover.commands { position: absolute; left: 12px; bottom: calc(100% + 6px); width: 380px; max-width: calc(100vw - 24px); padding: 10px; }
 .popover.commands h3 { margin: 0 0 2px; }
 .commands-hint { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
@@ -1186,9 +1259,12 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .users-foot { margin: 0; padding: 6px 16px 8px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); flex: none; }
 .ctx-note { padding: 6px 12px; font-size: 13px; color: var(--muted); }
 
-/* Status dock under the message box (the pill and its hover card; .clock-row overrides below size it) */
+/* .clock-row changes the size below */
+
 .dock { position: relative; display: flex; justify-content: center; min-width: 0; max-width: 100%; }
-/* waiting for a streaming app: OBS, Streamlabs and Meld logos flip in one after another */
+
+/* the logos take turns */
+
 .app-cycle { display: inline-grid; place-items: center; width: 13px; height: 13px; perspective: 60px; }
 .app-cycle-logo { display: inline-grid; place-items: center; animation: app-cycle 1.8s ease-in-out both; }
 @keyframes app-cycle {
@@ -1209,7 +1285,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 @keyframes dock-pulse { 50% { opacity: 0.35; } }
 .obs-details { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 690px; max-width: calc(100vw - 24px); padding: 12px 14px; font-size: 13px; z-index: 45; }
 .obs-details dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; flex: 1 1 300px; min-width: 0; align-content: start; }
-/* stats on the left, the live graph on the right; wraps under the stats instead of ever overlapping them */
+
+/* the graph goes under the numbers when it's narrow */
+
 .obs-details .obs-top { display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 0 0 10px; }
 .obs-details dd { overflow-wrap: anywhere; }
 .obs-graph { --g: var(--blue-2); flex: 0 0 250px; min-height: 180px; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: rgba(0, 0, 0, 0.18); }
@@ -1235,14 +1313,14 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .obs-graph-plot .lbl.top { top: 3px; right: 4px; }
 .obs-graph-plot .lbl.bl { bottom: 3px; left: 4px; }
 .obs-graph-plot .lbl.br { bottom: 3px; right: 4px; }
-/* Streamlabs and Meld panels: only what those apps share */
 .obs-details .obs-note { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); }
 .obs-details.meld { width: 360px; }
 .obs-setup .obs-note { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
 .seg.stream-apps button { display: inline-flex; align-items: center; gap: 6px; }
 .seg.stream-apps .logo-img { border-radius: calc(4px * var(--round)); }
 
-/* The streaming app's icon celebrates once when the stream goes live: OBS spins, Streamlabs hops, Meld wobbles. */
+/* Plays once when the stream goes live. */
+
 .app-logo { position: relative; display: inline-flex; flex: none; }
 .app-logo .logo-img { display: block; }
 .app-logo.app-obs .logo-img { border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 0 6px rgba(255, 255, 255, 0.18); }
@@ -1255,7 +1333,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .app-logo.launch.app-streamlabs .logo-img { animation: launch-hop 1.3s ease-out; transform-origin: 50% 100%; }
 .app-logo.launch.app-meld .logo-img { animation: launch-jelly 1.2s ease-out; }
 .app-logo.launch.app-meld::after { content: ''; position: absolute; inset: 0; border-radius: calc(4px * var(--round)); box-shadow: 0 0 0 0 rgba(90, 160, 255, 0.85); animation: launch-ripple 1.1s ease-out 2; pointer-events: none; }
-/* while live: calm loops that pick up exactly where the go-live burst ends */
+
+/* goes on right where the first animation ends */
+
 @keyframes live-spin { to { transform: rotate(360deg); } }
 @keyframes live-hop {
   0%, 45%, 100% { transform: translateY(0) scale(1, 1); }
@@ -1302,7 +1382,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
   .app-logo.launch .logo-img, .app-logo.launch::after, .app-logo.on-air .logo-img, .app-logo.on-air::after { animation: none !important; }
 }
 
-/* graph-only preview while hovering the OBS pill */
 @keyframes dock-card-in { from { opacity: 0; transform: translateX(-50%) translateY(6px); } }
 [data-tone='light'] .obs-graph { background: rgba(255, 255, 255, 0.45); }
 [data-tone='light'] .obs-graph-tabs { background: rgba(0, 0, 0, 0.05); }
@@ -1313,8 +1392,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .obs-details td { padding: 4px 6px 4px 0; color: var(--text); }
 .obs-fields { display: grid; gap: 8px; margin-top: 6px; }
 .obs-fields input[type="number"] { width: 110px; }
-/* Status dock under the message box: the streaming app's state and the platforms' logos in one pill,
-   same size and look as the clock in every skin. Hover opens .dock-card upward, click the full stats. */
+
+/* Same size and look as the clock. */
+
 .dock-pill { display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 10px; max-width: 100%; overflow: hidden; border-radius: calc(20px * var(--round)); font: 600 12px/1 var(--ui-font), 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; white-space: nowrap; color: var(--text); background: rgba(var(--purple-rgb), 0.12); transition: background 0.2s; animation: connect-in 0.3s ease-out; }
 .dock-pill:hover, .dock-pill[aria-expanded="true"] { background: rgba(var(--purple-rgb), 0.22); }
 .dock-pill .logo-img { flex: none; display: block; }
@@ -1333,7 +1413,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .dock-card { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 360px; max-width: calc(100vw - 24px); padding: 10px 12px 12px; z-index: 45; font-size: 12.5px; animation: dock-card-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .dock-section + .dock-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .dock-section h4 { margin: 0 0 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
-/* the channels table: one table, so the number columns always line up whatever the numbers are */
+
+/* one table, so the numbers line up */
+
 .dock-channels { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .dock-channels thead th { padding: 0 4px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); text-align: right; white-space: nowrap; }
 .dock-channels thead th:first-child { text-align: left; }
@@ -1360,7 +1442,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 
 .obs-setup .row-btns input { flex: 1; min-width: 0; }
 
-/* User card: who someone is and what they've said in this channel */
 .user-card { position: fixed; max-width: calc(100vw - 24px); display: flex; flex-direction: column; padding: 0; z-index: 60; overflow: hidden; }
 .uc-body { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
 .uc-head { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex: none; cursor: move; user-select: none; touch-action: none; }
@@ -1389,7 +1470,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .uc-summary b { color: var(--text); }
 .uc-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; border-bottom: 1px solid var(--line); flex: none; }
 .uc-actions .danger { color: var(--bad); }
-/* the list is a fixed box that scrolls, so the card is the same height for quiet and busy chatters */
+
+/* a fixed height, so the card is the same for everyone */
+
 .uc-history { display: flex; flex-direction: column; flex: 0 1 290px; min-height: 210px; padding: 10px 14px 12px; }
 .uc-search { max-width: none; margin-bottom: 8px; flex: none; }
 .uc-history ul { list-style: none; margin: 0; padding: 0 6px 0 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 80px; }
@@ -1401,7 +1484,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .uc-text { flex: 1; }
 .uc-text .gif { width: 140px; max-width: 140px; max-height: 80px; object-fit: cover; }
 
-/* Twitch Shared Chat. Colours and sizes measured from Twitch's own bar and "started" card, the same in every skin. */
+/* In the skin's own colours. */
+
 .channel-pic { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; font-size: 11px; font-weight: 800; line-height: 1; color: #fff; background: #5c3a8f; }
 .line .channel-pic { width: 1.1em; height: 1.1em; margin-right: 6px; font-size: 1em; vertical-align: middle; }
 .line span.channel-pic { width: 1.7em; height: 1.7em; font-size: 0.65em; }
@@ -1409,7 +1493,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .from-channel b { font-weight: 600; color: var(--text); }
 .shared-chat, .shared-card-fold { flex: none; display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s; }
 .shared-chat.open, .shared-chat.open .shared-card-fold.open { grid-template-rows: 1fr; visibility: visible; }
-/* a raid, Piñata or Hype Train takes its place, and it comes back once they're gone */
+
+/* hidden while one of those shows */
+
 .raid-bar ~ .shared-chat.open, .pinata-slot:not(.leaving) ~ .shared-chat.open, .hype ~ .shared-chat.open,
 .raid-bar ~ .shared-chat .shared-card-fold.open, .pinata-slot:not(.leaving) ~ .shared-chat .shared-card-fold.open, .hype ~ .shared-chat .shared-card-fold.open { grid-template-rows: 0fr; visibility: hidden; }
 .shared-fold { min-height: 0; overflow: hidden; }
@@ -1425,7 +1511,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .shared-card i + i { left: auto; right: 22px; top: 8px; bottom: auto; width: 20px; height: 20px; animation-delay: -0.8s; }
 @keyframes shared-twinkle { from { opacity: 0.25; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .shared-chat, .shared-card-fold { transition: none; } .shared-card i { animation: none; } }
-/* Twitch pinned message, top of chat */
 .pinned-bar { display: flex; align-items: center; gap: 10px; margin: 8px 12px 4px; padding: 8px 12px; border-radius: var(--radius); background: linear-gradient(135deg, rgba(var(--purple-rgb), 0.28), rgba(var(--blue-rgb), 0.16)); box-shadow: inset 0 0 0 1px rgba(var(--purple-rgb), 0.5); flex: none; }
 .pinned-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: calc(50% * var(--round)); background: rgba(var(--purple-rgb), 0.45); }
 .pinned-icon svg { width: 15px; height: 15px; }
@@ -1433,7 +1518,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .pinned-head { display: flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--blue-2); }
 .pinned-left { text-transform: none; font-weight: 600; color: var(--muted); }
 .pinned-text { font-size: calc(15px * var(--chat-scale, 1)); color: var(--text); overflow-wrap: anywhere; }
-/* Our outgoing raid during Twitch's countdown, above the pinned message. Skin accents plus a filling bar. */
 .raid-bar { position: relative; flex: none; margin: 8px 12px 4px; border-radius: var(--radius); overflow: hidden; background: linear-gradient(135deg, rgba(var(--purple-rgb), 0.42), rgba(var(--purple-rgb), 0.2) 60%, rgba(var(--blue-rgb), 0.14)); box-shadow: inset 0 0 0 1px rgba(var(--purple-rgb), 0.7), 0 0 18px rgba(var(--purple-rgb), 0.22); animation: raid-in 0.35s ease-out; }
 .raid-bar + .pinned-bar { margin-top: 4px; }
 .raid-main { display: flex; align-items: center; gap: 12px; padding: 10px 12px 9px; }
@@ -1448,7 +1532,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .raid-now { min-width: 104px; font-variant-numeric: tabular-nums; background: linear-gradient(135deg, var(--purple), var(--blue)); box-shadow: 0 0 12px rgba(var(--purple-rgb), 0.45); }
 .raid-now:hover:not(:disabled) { background: linear-gradient(135deg, var(--purple-2), var(--blue-2)); }
 .raid-now:disabled { background: var(--surface-2); box-shadow: none; color: var(--muted); opacity: 0.85; }
-/* Cancel is red in every skin */
+
+/* red on every skin */
+
 .raid-cancel { color: #fff; background: #d6313f; box-shadow: 0 0 10px rgba(214, 49, 63, 0.4); }
 .raid-cancel:hover:not(:disabled) { background: #ec4250; }
 .raid-cancel:disabled { box-shadow: none; }
@@ -1479,8 +1565,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .cmd-group-note { margin: 2px 10px 6px; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 .chip.bad { white-space: normal; }
 
-/* Settings: a header with search and the page tabs on top, then one centred column of labelled
-   sections. Everything comes from the skin's variables, so every skin restyles it. */
 .modal.settings { flex-direction: column; }
 .set-top { position: relative; z-index: 4; flex: none; padding: 14px 22px 0; border-bottom: 1px solid var(--line); background: rgba(0, 0, 0, 0.18); }
 .set-top-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -1493,7 +1577,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .set-search-clear { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: calc(6px * var(--round)); color: var(--muted); }
 .set-search-clear:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 .set-search-clear svg { width: 12px; height: 12px; }
-/* centred; "safe" falls back to starting at the left when the row is too wide and scrolls */
+
+/* "safe" starts at the left when it doesn't fit */
+
 .set-tabs { position: relative; display: flex; justify-content: safe center; gap: 2px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 .set-tabs::-webkit-scrollbar { display: none; }
 .set-tabs button { flex: none; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 13px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--muted); transition: color 0.15s, border-color 0.15s; }
@@ -1503,14 +1589,20 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .set-tabs button.on svg { color: var(--purple-2); }
 .set-tab-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: calc(9px * var(--round)); font-size: 11px; font-weight: 700; color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .set-main { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
-/* As many columns as the card is wide enough for. A section never splits across columns. */
+
+/* A section never splits over two columns. */
+
 .set-page { max-width: 1560px; margin: 0 auto; column-width: 460px; column-gap: 28px; }
 .set-page > .set-page-desc, .set-page > .lead, .set-page > .fine { column-span: all; }
 .set-page > .set-section { break-inside: avoid; }
 .set-page.results { column-width: auto; max-width: 760px; }
-/* a lone switch or button needs no half of the row: the text gets the room, and fewer lines */
+
+/* a single switch doesn't need half the row */
+
 .set-control:has(> .toggle:only-child), .set-control:has(> .btn:only-child) { width: auto; }
-/* the two big sections take the full width when open, and lay their own parts side by side */
+
+/* these two take the full width when open */
+
 .set-page > #platform-settings.open, .set-page > #animation-settings.open { column-span: all; }
 .pf-cols, .anim-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 0 28px; align-items: start; }
 .pf-col, .anim-kind { min-width: 0; }
@@ -1524,7 +1616,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .sec-body > .set-row + .set-row { border-top: 1px solid rgba(255, 255, 255, 0.06); border-radius: 0; }
 .sec-body > .account:first-child { margin-top: 6px; }
 .modal.settings .fine { margin-top: 18px; }
-/* the section a search result or a link jumped to glows for a moment */
+
+/* glows for a moment after a jump */
+
 .set-flash { animation: set-flash 1.6s ease-out; border-radius: calc(12px * var(--round)); }
 @keyframes set-flash { 0%, 30% { box-shadow: 0 0 0 2px rgba(var(--purple-rgb), 0.75), 0 0 22px rgba(var(--purple-rgb), 0.35); } 100% { box-shadow: 0 0 0 2px transparent; } }
 .set-results { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
@@ -1536,8 +1630,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .set-result-where { flex: none; padding: 2px 9px; border-radius: calc(20px * var(--round)); font-size: 12px; font-weight: 600; color: var(--blue-2); background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .set-flash { animation: none; } }
 
-/* Skin picker: one big preview (a mini version of the app, framed by the edge every skin shares)
-   and a compact chip per skin, split into dark and light. */
 .skin-picker { display: flex; flex-direction: column; gap: 12px; padding: 10px 0; }
 .skin-hero { display: flex; align-items: center; gap: 16px; padding: 10px; border-radius: calc(13px * var(--round)); background: rgba(0, 0, 0, 0.2); border: 1px solid var(--line); }
 .skin-hero .skin-shot { flex: 0 1 190px; min-width: 84px; transition: background 0.2s; }
@@ -1553,7 +1645,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .skin-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .skin-chip { display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 10px 0 6px; border-radius: calc(20px * var(--round)); text-align: left; font-size: 13px; font-weight: 600; color: var(--text); background: rgba(0, 0, 0, 0.2); border: 1px solid var(--line); transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; }
 .skin-chip:hover, .skin-chip:focus-visible { border-color: rgba(var(--blue-rgb), 0.6); background: rgba(var(--blue-rgb), 0.08); }
-/* the skin in use: a ring in its own colours that keeps turning, and a glow that breathes */
+
+/* the skin you're using */
+
 @property --skin-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .skin-chip.on { position: relative; border-color: transparent; }
 .skin-chip.on::before, .skin-chip.on::after { content: ''; position: absolute; inset: -2px; border-radius: calc(21px * var(--round)); pointer-events: none; }
@@ -1582,12 +1676,13 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
   .set-search { order: 3; width: 100%; }
   .back-to-chat span { display: none; }
   .set-tabs button { padding: 0 10px; }
-  /* a soft fade on the right says the tabs go on */
+
+  /* shows that there are more tabs */
+
   .set-tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .skin-chip, .skin-hero .skin-shot { transition: none; } .skin-chip.on::before, .skin-chip.on::after { animation: none; } }
 
-/* close prompt, when closing is set to "Ask every time" */
 .close-back { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.45); }
 .close-prompt { width: 440px; max-width: 100%; padding: 18px 20px 16px; }
 .close-prompt h2 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
@@ -1596,7 +1691,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .close-remember input { accent-color: var(--purple); width: 16px; height: 16px; }
 .close-buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
-/* What's New, shown once after an update. Colours from the skin. */
 .whats-new { width: 500px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; padding: 18px 20px 16px; box-shadow: 0 0 0 1px rgba(var(--purple-rgb), 0.5), 0 0 40px rgba(var(--purple-rgb), 0.35), 0 18px 48px rgba(0, 0, 0, 0.5); }
 .whats-new header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .whats-new h2 { margin: 0; font-size: 18px; font-weight: 700; }
@@ -1611,12 +1705,16 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .wn-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
 .wn-foot .btn { min-width: 110px; font-size: 15px; padding: 8px 20px; }
 .wn-foot { gap: 10px; }
-/* the one-time OBS tip reuses the What's New card, so it follows every skin */
+
+/* looks like What's New */
+
 .obs-tip { width: 460px; }
 .obs-tip-logo { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: calc(10px * var(--round)); background: linear-gradient(135deg, rgba(var(--purple-rgb), 0.85), rgba(var(--blue-rgb), 0.85)); box-shadow: 0 0 12px rgba(var(--purple-rgb), 0.45); }
 .obs-tip p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
 .obs-tip ol { margin: 0; padding: 10px 12px 10px 30px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.4; border-radius: calc(10px * var(--round)); background: rgba(var(--purple-rgb), 0.12); box-shadow: inset 0 0 0 1px rgba(var(--blue-rgb), 0.25); }
-/* Note before the YouTube login about Google's "unverified app" warning. Reuses the What's New card. */
+
+/* Looks like What's New. */
+
 .yt-notice-back { z-index: 90; }
 .yt-notice { width: 560px; overflow-y: auto; }
 .yt-notice header .pf { display: grid; place-items: center; flex: none; margin: 0 4px 0 2px; }
@@ -1625,13 +1723,17 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .yt-why p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .yt-why p b { color: var(--text); }
 .yt-why .linkish { font-size: inherit; }
-/* where to click on Google's page, drawn like Google's own links and buttons */
+
+/* looks like Google's own links and buttons */
+
 .yt-steps { list-style: none; margin: 12px 0 0; padding: 10px 12px; display: grid; gap: 8px; font-size: 13.5px; border-radius: calc(10px * var(--round)); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .yt-notice .yt-steps li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .yt-num { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: calc(50% * var(--round)); font-size: 11.5px; font-weight: 800; color: var(--on-accent); background: linear-gradient(135deg, var(--purple), var(--blue)); }
 .yt-g { padding: 2px 8px; border-radius: calc(4px * var(--round)); font: 600 12.5px 'Segoe UI', Roboto, Arial, sans-serif; color: #1a73e8; background: #fff; box-shadow: 0 0 0 1px #dadce0; }
 .yt-g.link { text-decoration: underline; }
-/* "Verified by Google": a round green check (kept round on purpose, even in the square look) */
+
+/* always round, even in the square look */
+
 .verified { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px 2px 3px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; color: #34a853; background: rgba(52, 168, 83, 0.14); box-shadow: inset 0 0 0 1px rgba(52, 168, 83, 0.35); }
 .verified-dot { display: grid; place-items: center; width: 16px; height: 16px; flex: none; border-radius: 50%; color: #fff; background: #34a853; box-shadow: 0 0 8px rgba(52, 168, 83, 0.45); }
 .verified-dot svg { width: 12px; height: 12px; }
@@ -1644,24 +1746,30 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .yt-buttons .close-remember { margin: 0 auto 0 0; font-size: 13px; }
 .obs-tip li { display: list-item; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .obs-tip li::marker { color: var(--blue-2); font-weight: 700; }
-/* OBS logo always leads the row; only the LIVE dot blinks */
 
-/* Event pop-ups: the card slides down from behind the chat's top edge while the space under it opens. clip-path
-   hides it above that edge but leaves room for the glow. */
+/* Slides down from behind the top edge. clip-path hides the part above it. */
+
 .ev-pops { position: absolute; left: 18px; right: 18px; top: 6px; z-index: 19; transition: opacity 0.2s ease, visibility 0.2s; display: flex; flex-direction: column; justify-content: flex-start; pointer-events: none; clip-path: inset(-6px -60px -80px -60px); font: 600 calc(18px * var(--chat-scale))/1.4 var(--chat-font), 'Segoe UI', sans-serif; }
-/* pop-up uses the platform colour (--pc); the event-type colour (--c) stays on the icon and badge inside */
+
+/* --pc is the platform, --c the kind of event */
+
 .ev-pop-slot { --pc: 169, 112, 255; display: grid; grid-template-rows: 1fr; animation: evpop-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .ev-pop-slot.on-youtube { --pc: 255, 77, 77; }
 .ev-pop-slot.on-kick { --pc: 83, 252, 24; }
 .ev-pop-slot.on-tiktok { --pc: 37, 244, 238; }
-/* hidden with timers paused while a panel is open over chat. Also below the drawers (z-index 20), just in case. */
+
+/* waits while a panel is open */
+
 .ev-pops.covered { opacity: 0; visibility: hidden; }
 .ev-pops.covered .ev-pop { pointer-events: none; }
-/* each slot animates its own height, so the ones below glide instead of jumping */
+
+/* each one animates its height, so the ones below glide */
+
 .ev-pop-slot.leaving { animation: evpop-shrink 0.5s cubic-bezier(0.64, 0, 0.78, 0) 0.12s both; }
 .ev-pop-inner { position: relative; min-height: 0; padding-bottom: 8px; }
-/* A line in the platform colour runs once around the card as it lands, twice for big moments. @property makes
-   the conic gradient's angle animatable. */
+
+/* Runs once around the card, twice for big ones. @property makes the angle move. */
+
 @property --trace { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .ev-pop-inner::after {
   content: ''; position: absolute; inset: 0 0 8px; z-index: 3; border-radius: calc(10px * var(--round)); padding: 2px; pointer-events: none;
@@ -1670,7 +1778,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
   filter: drop-shadow(0 0 3px rgb(var(--pc))) drop-shadow(0 0 8px rgba(var(--pc), 0.6));
   animation: evpop-trace 1.5s cubic-bezier(0.45, 0.05, 0.4, 1) 0.45s both;
 }
-/* rounded card the full width of the chat; the platform glow and time bar set it apart from the event cards in chat */
 .ev-pop {
   position: relative; overflow: hidden; pointer-events: auto; cursor: pointer; border-radius: calc(10px * var(--round));
   background: linear-gradient(90deg, rgba(var(--pc), 0.42), rgba(var(--pc), 0.12)), var(--solid-2);
@@ -1679,20 +1786,26 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
   animation: evpop-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
-/* SE tips: near-black card with a light edge and glow, works on dark and pale skins alike */
+
+/* almost black with a light edge */
+
 .ev-pop-slot.from-streamelements .ev-pop { color: var(--text); background: linear-gradient(90deg, rgba(0, 0, 0, 0.94), rgba(26, 26, 32, 0.9)); }
-/* hover nudge moves the whole card with its edge trace */
 .ev-pop-inner { transition: transform 0.3s ease; }
 .ev-pop-inner:hover { transform: translateY(2px); }
 .ev-pop:hover { box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(var(--pc), 0.7), 0 0 38px rgba(var(--pc), 0.6); }
-/* text sits above the time-left fill; its colour lives on .ev-pop so the fill shows through */
+
+/* above the time bar, so that shows through */
+
 .ev-pop .ev { position: relative; z-index: 1; border: 0; border-radius: inherit; padding: 8px 22px; background: transparent; box-shadow: none; }
-/* big moments (gift bombs, raids, Hype Trains, big donations/cheers): taller card, bigger text, stronger glow */
+
+/* gift bombs, raids, Hype Trains, big tips */
+
 .ev-pop-slot.big .ev-pop .ev { padding: 13px 26px; font-size: 1.12em; }
 .ev-pop-slot.big .ev-pop { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(var(--pc), 0.65), 0 0 44px rgba(var(--pc), 0.6); }
 .ev-pop-slot.big .ev-pop-inner::after { animation-iteration-count: 2; }
-/* merged waves: the card bumps and the count badge pops every time someone joins */
-/* text fades in as the card lands, and leaves first when it goes */
+
+/* bumps every time someone joins */
+
 .ev-pop-card { position: relative; z-index: 1; animation: evpop-words 0.4s ease-out 0.3s backwards; }
 .ev-pop-slot.leaving .ev-pop-card { animation: evpop-words-out 0.15s ease-in both; }
 .ev-pop-card.bump { animation: evpop-bump 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
@@ -1703,7 +1816,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .ev-pop-slot.leaving .ev-pop-inner::after { animation: none; opacity: 0; }
 @keyframes evpop-bump { 40% { transform: scale(1.025); } }
 @keyframes evpop-count { from { transform: scale(0.4); opacity: 0; } }
-/* time left: a 30% fill that drains as the seconds run out, paused while hovered */
+
+/* stops while the mouse is on it */
+
 .ev-pop-time { position: absolute; inset: 0; z-index: 0; pointer-events: none; transform-origin: left; opacity: 0.3; background: linear-gradient(90deg, rgb(var(--pc)), rgba(255, 255, 255, 0.85)); animation: evpop-time var(--pop-ms, 6s) linear both; }
 .ev-pop-time.held { animation-play-state: paused; }
 .ev-pop-slot.leaving .ev-pop { pointer-events: none; animation: evpop-out 0.5s cubic-bezier(0.64, 0, 0.78, 0) 0.12s both; }
@@ -1723,8 +1838,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 }
 @keyframes evpop-fade { from { opacity: 0; } }
 
-/* Light skins (Catppuccin Latte, Nord Light...): the app was designed for dark windows, so the dark translucent fills, white
-   hairlines and white slider get swapped for ones that work on a pale window. */
+/* The app was made for dark windows, so light skins need these changed. */
+
 :root[data-tone='light'] { color-scheme: light; }
 [data-tone='light'] select, [data-tone='light'] input[type='text'], [data-tone='light'] input[type='number'], [data-tone='light'] input[type='password'],
 [data-tone='light'] input:not([type]), [data-tone='light'] textarea, [data-tone='light'] .composer, [data-tone='light'] .seg, [data-tone='light'] .types-btn,
@@ -1743,9 +1858,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 [data-tone='light'] .pf-toggle { color: var(--muted); }
 [data-tone='light'] .popover, [data-tone='light'] .drawer, [data-tone='light'] .clock-date { box-shadow: 0 10px 28px rgba(110, 40, 95, 0.22); }
 [data-tone='light'] .close-back { background: rgba(80, 30, 70, 0.3); }
-/* Pale names on light skins (and dark ones on dark skins) are fixed per colour by readable() in nameColor.ts. */
 
-/* Reply / Copy / ⋮ while hovering a message */
+/* Names are fixed by readable() in nameColor.ts. */
+
 .row-slot:hover, .row-slot:has(.quick-open) { z-index: 2; }
 .hover-actions { position: absolute; top: 3px; right: 10px; z-index: 3; display: none; gap: 2px; padding: 2px; font-size: 14px; background: var(--solid); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .row:hover > .hover-actions, .hover-actions.open { display: flex; }
@@ -1755,7 +1870,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .ha-btn.done { color: var(--good); }
 .row.quick-open:not(.mention, .user-hl, .held, .flagged) { background: var(--surface); }
 
-/* the ⋮ quick-actions menu */
 .ctx.quick-menu { width: 220px; }
 .quick-menu button { display: flex; align-items: center; gap: 10px; }
 .quick-menu .qm-icon { display: grid; place-items: center; flex: none; color: var(--muted); }
@@ -1764,18 +1878,15 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .quick-menu button:disabled { opacity: 0.45; cursor: default; }
 .quick-menu hr { margin: 3px 6px; border: 0; border-top: 1px solid var(--line); }
 
-/* highlighted chatters (⋮ > Highlight user) */
 .row.user-hl { background: linear-gradient(90deg, rgba(255, 197, 61, 0.2), rgba(255, 197, 61, 0.05) 75%); border-left: 3px solid #ffc53d; }
 .row.user-hl:hover { background: linear-gradient(90deg, rgba(255, 197, 61, 0.28), rgba(255, 197, 61, 0.08) 75%); }
 
-/* Settings > Chat > Ignored and Highlighted */
 .marked-head { margin: 12px 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .marked-empty { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
 .marked-users { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .marked-users li { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; background: var(--surface); border-radius: calc(8px * var(--round)); }
 .marked-users li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Settings > Chat: sections that fold away */
 .set-section.fold { padding-bottom: 0; }
 .fold-head { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 6px 10px 6px 12px; text-align: left; background: none; border: 0; border-left: 3px solid var(--purple-2); border-radius: 0 calc(10px * var(--round)) calc(10px * var(--round)) 0; cursor: pointer; color: inherit; transition: background 0.15s; }
 .fold-head:hover { background: rgba(255, 255, 255, 0.04); }
@@ -1785,7 +1896,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 .fold.open > .sec-body { margin-top: 10px; animation: fold-in 0.18s ease; }
 @keyframes fold-in { from { opacity: 0; transform: translateY(-4px); } }
 
-/* Platforms: one platform at a time */
 .pf-panel { padding: 8px 0 10px; }
 .pf-picker { display: flex; gap: 6px; padding: 4px; border-radius: calc(11px * var(--round)); background: rgba(0, 0, 0, 0.2); border: 1px solid var(--line); }
 .pf-pick { --pf: var(--twitch); display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; padding: 7px 10px; border-radius: calc(8px * var(--round)); font-weight: 600; color: var(--muted); background: none; border: 1px solid transparent; cursor: pointer; transition: background 0.15s, color 0.15s; }
@@ -1810,7 +1920,6 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .role-color { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .role-color > span { flex: 1; font-weight: 600; }
 
-/* Platforms: the events table */
 .ev-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .ev-search { flex: 1; max-width: 280px; }
 .ev-count { margin-left: auto; font-size: 13px; color: var(--muted); }
@@ -1827,16 +1936,19 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .ev-reset svg { width: 16px; height: 16px; }
 .ev-none { margin: 0; padding: 12px; text-align: center; color: var(--muted); }
 
-/* Skin decorations, drawn by SkinEffects.tsx. data-fx-anim: 'on' moves, 'paused' freezes (window minimized), 'off' is still. */
-/* MCC Black / MCC Light: northern lights (lib/aurora.ts) and the logo behind the chat. The gradient only shows
-   without WebGL. */
+/* 'on' moves, 'paused' waits while minimized, 'off' stands still. */
+
+/* The gradient only shows without WebGL. */
+
 [data-fx='aurora'] .app { isolation: isolate; }
 .fx-aurora { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse 80% 34% at 65% 30%, rgba(60, 190, 220, 0.22), transparent), radial-gradient(ellipse 90% 40% at 40% 12%, rgba(120, 70, 240, 0.24), transparent); --hood-a: #b84ef2; --hood-b: #5a3cf0; --face: #07081f; --eyes: #62f4ff; }
 [data-tone='light'] .fx-aurora { --hood-a: #c77df5; --hood-b: #7f68f5; --face: #2c1f78; }
 .fx-aurora canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fx-aurora canvas[hidden] { display: none; }
 .fx-sky i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #dfe4ff; }
-/* the logo: each pose is a place, and it glides from one to the next */
+
+/* every pose is a place, and it glides between them */
+
 .fx-nameless { position: absolute; bottom: 0; width: 220px; opacity: 0.78; transform: translateY(105%); transition: transform 0.9s cubic-bezier(0.34, 1.35, 0.5, 1); }
 .fx-nameless svg { display: block; width: 100%; height: auto; overflow: visible; }
 .fx-nameless.hidden { transition: transform 0.7s cubic-bezier(0.6, 0, 0.8, 0.3); }
@@ -1855,10 +1967,11 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 @keyframes fx-look { 0%, 18%, 100% { transform: translate(0, 0); } 24%, 44% { transform: translate(-2.6px, 0.6px); } 52%, 76% { transform: translate(2.6px, -0.4px); } 84% { transform: translate(0, 0); } }
 @keyframes fx-blink { 0%, 93%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(0.06); } }
 .fx-nameless.hidden :is(.fx-eyes, .fx-lids), :is([data-fx-anim='off'], [data-fx-anim='paused']) :is(.fx-eyes, .fx-lids, .fx-nameless svg) { animation-play-state: paused; }
-/* Tokyo Moonlight: moon, stars and drifting clouds behind the chat (SkinEffects.tsx NightSky) */
 [data-fx='night'] .app { isolation: isolate; }
 .fx-night { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-/* the moon is a circle of r=40 in a 100 box, so the glow sits on an inset circle of the same size */
+
+/* same size as the moon, a circle of 40 in a box of 100 */
+
 .fx-moon { position: absolute; right: 6%; top: 96px; width: 92px; height: 92px; z-index: 1; }
 .fx-moon::before { content: ''; position: absolute; inset: 10%; border-radius: 50%;
   box-shadow: 0 0 40px 10px rgba(205, 185, 255, 0.28), 0 0 120px 40px rgba(152, 84, 241, 0.22); animation: fx-moon-glow 9s ease-in-out infinite; }
@@ -1867,7 +1980,9 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .fx-stars i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #ffffff; box-shadow: 0 0 4px rgba(200, 190, 255, 0.9); opacity: 0.7;
   animation: fx-star var(--tw) ease-in-out var(--tw-delay) infinite; }
 @keyframes fx-star { 50% { opacity: 0.15; } }
-/* clouds: lavender, lit a little from above by the moon, soft edges; slow drift from left to right */
+
+/* lit a little from above */
+
 .fx-cloud { position: absolute; left: 0; height: auto; aspect-ratio: 200 / 80; overflow: visible; color: #8a7bc4;
   filter: blur(1.2px) drop-shadow(0 -2px 6px rgba(225, 215, 255, 0.35));
   animation: fx-drift var(--dur) linear var(--delay) infinite; will-change: transform; }
@@ -1876,7 +1991,6 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .fx-clouds.still .fx-cloud, [data-fx-anim='off'] .fx-moon::before, [data-fx-anim='off'] .fx-stars i { animation-play-state: paused; }
 [data-fx-anim='paused'] .fx-cloud, [data-fx-anim='paused'] .fx-moon::before, [data-fx-anim='paused'] .fx-stars i { animation-play-state: paused; }
 
-/* @-tag list above the message box: one row per person, with the platform they're on */
 .popover.mentions { position: absolute; left: 12px; bottom: calc(100% + 6px); width: 340px; max-width: calc(100vw - 24px); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
 .popover.mentions button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border-radius: calc(8px * var(--round)); text-align: left; }
 .popover.mentions button.on { background: var(--surface-2); }
@@ -1888,16 +2002,23 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .replying.tagging span { flex: 1 1 auto; }
 .popover.mentions .pf, .replying.tagging .pf { margin: 0; }
 .targets.overridden .pf-toggle:not(.youtube) { opacity: 0.35; }
-/* YouTube's icon turns grey instead of fading */
+
+/* YouTube's icon may not fade, so it turns grey */
+
 .pf-toggle.youtube:disabled { opacity: 1; }
 
-/* Twitch Piñata (PinataBanner.tsx). Sizes, colours and timings from twitch.tv. */
+/* Sizes, colours and timing are from twitch.tv. */
+
 .pinata { position: relative; z-index: 6; flex: none; margin: 8px 10px 4px; transition: padding-bottom 0.3s ease; }
-/* just enough room for the goat's hooves under the band: the pop-ups sit right under its feet */
+
+/* room for the goat's feet, pop-ups start right below */
+
 .pinata.with-goat { padding-bottom: 16px; }
-/* appears and goes like the event pop-ups: its height grows while the banner slides down from the top,
-   and the other way round when it leaves. Clipped at its top edge so it slides out from under the tabs. */
-/* above the pop-ups (19) so the goat's legs hang over the event under it; the drawers (20, later in the page) still cover it */
+
+/* Its height grows while it slides down from under the tabs. */
+
+/* above the pop-ups (19), so the legs hang over them, and below the drawers (20) */
+
 .pinata-slot { position: relative; z-index: 20; flex: none; display: grid; grid-template-rows: 1fr; clip-path: inset(0 -1000px -1000px -1000px); animation: evpop-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .pinata-slot-inner { min-height: 0; }
 .pinata-slot .pinata { animation: evpop-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
@@ -1913,7 +2034,9 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 @keyframes pinata-pulse { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 15% { opacity: var(--op); transform: translate(-50%, -50%) scale(1); } 45% { opacity: var(--op); transform: translate(-50%, -50%) scale(1.05); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
 .pinata-cracks { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: pinata-cracks 2000ms ease-out both; }
 @keyframes pinata-cracks { 0% { opacity: 0; } 8% { opacity: 1; } 55% { opacity: 1; } to { opacity: 0; } }
-/* cut at the band's top edge only: the goat hangs below it and swings past its sides */
+
+/* only cut at the top, the goat swings past the sides */
+
 .pinata-goat-clip { position: absolute; top: 0; left: 0; right: 0; height: 75px; pointer-events: none; clip-path: inset(0 -1000px -1000px -1000px); }
 .pinata-goat-lift { position: absolute; inset: 0; }
 .pinata-goat-swing { position: absolute; left: 0; right: 0; width: 180px; height: 190px; margin: 0 auto; top: -27.5px; transform-origin: top center; }
@@ -1941,7 +2064,6 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .pinata-aura { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: screen; pointer-events: none; }
 .pinata-ending-body { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; font-family: var(--chat-font), 'Segoe UI', sans-serif; }
 .pinata-ending-body > * { animation: pinata-up 0.45s ease-out both; }
-/* the reward emote, left of the words, popping in like the words rise */
 .pinata-reward { position: relative; flex: none; width: 52px; height: 52px; margin-right: 12px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)); animation: pinata-reward-in 0.6s cubic-bezier(0.2, 1.6, 0.3, 1) 0.1s both; }
 .pinata-reward + .pinata-ending-body { width: auto; flex: 0 1 auto; }
 @keyframes pinata-reward-in { from { opacity: 0; transform: scale(0.3) rotate(-12deg); } }
@@ -1962,7 +2084,8 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .diag-more pre { margin: 6px 0 0; padding: 8px 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; font: 11.5px/1.5 Consolas, 'Cascadia Mono', monospace; color: var(--text); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
 .diag-more p { margin: 8px 0 0; }
 
-/* Saved messages: same frame as the Commands list; a row is the message (click to use) plus Send / Edit / Delete on hover */
+/* Looks like the Commands list. */
+
 .popover.saved { position: absolute; left: 12px; bottom: calc(100% + 6px); width: 380px; max-width: calc(100vw - 24px); padding: 10px; }
 .popover.saved h3 { margin: 0 0 2px; }
 .popover.saved kbd, .saved-editor kbd { font: 600 11px Consolas, 'Cascadia Mono', monospace; color: var(--text); border: 1px solid var(--line); border-radius: calc(4px * var(--round)); padding: 0 4px; }
@@ -1973,7 +2096,9 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .saved-num { grid-row: 1 / 3; font: 700 12px Consolas, 'Cascadia Mono', monospace; color: var(--muted); text-align: center; }
 .saved-name-line { font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .saved-pick small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* drag handle: sits over the number and takes its place while the row is hovered */
+
+/* takes the place of the number while you point at it */
+
 .saved-grip { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 22px; height: 30px; display: none; place-items: center; color: var(--muted); cursor: grab; border-radius: calc(5px * var(--round)); touch-action: none; }
 .saved-grip:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
 .saved-grip svg { width: 14px; height: 14px; }
@@ -1991,7 +2116,9 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .saved-item.lifted { background: var(--surface-2); outline: 1px solid var(--purple); }
 .saved-acts { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: none; gap: 2px; }
 .saved-item:hover .saved-acts, .saved-item:focus-within .saved-acts { display: flex; }
-/* the text makes room for the buttons instead of running under them */
+
+/* the text makes room for the buttons */
+
 .saved-item:hover .saved-pick, .saved-item:focus-within .saved-pick { padding-right: 104px; }
 .saved-act { height: 26px; min-width: 26px; padding: 0 5px; display: grid; place-items: center; color: var(--muted); border-radius: calc(6px * var(--round)); font-size: 12px; font-weight: 700; }
 .saved-act:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
@@ -2007,10 +2134,11 @@ input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid
 .saved-editor-row { display: flex; align-items: center; gap: 6px; }
 .saved-editor-row small { flex: 1; font-size: 12px; color: var(--muted); }
 
-/* Streamer.bot actions: button in the message bar, and its list */
 .sb-btn { position: relative; }
 .sb-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--good); opacity: 0; transition: opacity 0.5s ease 0.5s; }
-/* lights up at once and lingers, or most actions would be over before anyone saw it */
+
+/* stays on for a bit, or nobody would see it */
+
 .sb-dot.on { opacity: 1; transition: none; }
 .popover.sb-actions { position: absolute; left: 12px; bottom: calc(100% + 6px); width: 470px; max-width: calc(100vw - 24px); padding: 10px; outline: 0; }
 .sb-actions header { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 6px; }

@@ -34,19 +34,20 @@ import { SbLog } from './streamerbot-log'
 import { SpeakerbotLink } from './speakerbot'
 import { speakable } from '../shared/parts'
 
-/** Events Speaker.bot reads aloud when "Read events aloud" is on. */
+/** what "Read events aloud" reads */
+
 const SPOKEN_EVENTS: EventType[] = ['follow', 'sub', 'gift', 'cheer', 'bits', 'redemption', 'powerup', 'raid', 'paid', 'donation']
 
-/** Passed in from Rust on startup. */
+/** from Rust, at the start */
+
 interface AppInfo { demo: boolean; demoHype: boolean; version: string; dataDir: string; store?: boolean }
 
-/** The UI listens for this to show the close / keep-in-tray prompt. */
+/** shows the "close or keep in tray" question */
+
 export const CLOSE_ASK_EVENT = 'nnf:close-ask'
 
-/**
- * Builds the engine and hangs it on window.nnf. Chat, alerts and OBS run here in the webview;
- * Rust owns logins, files and the window itself.
- */
+/** Chat, alerts and OBS run here in the webview. Rust has the logins, files and the window. */
+
 export async function startEngine(): Promise<void> {
   const info = await invoke<AppInfo>('app_info')
   const demo = info.demo
@@ -65,7 +66,8 @@ export async function startEngine(): Promise<void> {
   const tell = <T>(set: Set<(v: T) => void>, v: T): void => { for (const cb of set) cb(v) }
   hub.attach((batch) => tell(batchListeners, batch))
 
-  // Demo mode never touches the real history files.
+  // the demo never touches the real history
+
   const chatLog = new ChatLog(() => store.settings.keepChatHistory)
   const viewers = new ViewerBook(demo ? null : {
     read: () => core.readFile('viewers.json'),
@@ -96,18 +98,24 @@ export async function startEngine(): Promise<void> {
     hub.register(c)
   }
 
-  // Link preview cards. Demo mode fakes them so nothing goes out over the network.
+  // the demo fakes these, nothing goes out
+
   const previews = new Previews((id) => twitch?.clipPreview(id) ?? Promise.resolve(null), demo ? demoPreview : undefined)
 
-  // Only the alert service the user picked gets started.
+  // only the picked one starts
+
   const alerts = {
     streamelements: new StreamElements(hub.alertContext('streamelements')),
     streamlabs: new Streamlabs(hub.alertContext('streamlabs'))
   }
-  // BMC runs next to whichever service is picked, as long as a token is saved
+
+  // BMC runs next to the picked service
+
   const bmc = new BuyMeACoffee(hub.alertContext('buymeacoffee'), demo)
   void bmc.start().catch(() => {})
-  // Fourthwall too: a shop, not an alert service, so it runs alongside once logged in
+
+  // so does Fourthwall, it's a shop
+
   const fourthwall = new Fourthwall(hub.alertContext('fourthwall'), demo)
   void fourthwall.start().catch(() => {})
   const startAlerts = async (): Promise<void> => {
@@ -120,7 +128,6 @@ export async function startEngine(): Promise<void> {
     }
   }
 
-  // Rust noticed a token got revoked or expired.
   await onAuthChanged(({ service, loggedIn }) => {
     if (service === 'buymeacoffee' || service === 'fourthwall') {
       if (!loggedIn) (service === 'buymeacoffee' ? bmc : fourthwall).stop()
@@ -132,16 +139,19 @@ export async function startEngine(): Promise<void> {
     else if (service === store.settings.alertService) alerts[service as PickedAlertSource].stop()
   })
 
-  // OBS (fake stats in demo mode)
   let obsState: ObsState = { status: 'off' } as ObsState
   const sendObs = (s: ObsState): void => {
-    // YouTube looks for the new broadcast right away when it goes live, and rarely while it's idle
+
+    // look for the YouTube broadcast right away when it goes live
+
     ;(connectors.get('youtube') as YouTubeConnector | undefined)?.streamAppIs?.(s.status !== 'connected' || !s.stats ? 'none' : s.stats.stream.active ? 'live' : 'idle')
     if (!demo) sbLog.setLive(!!s.stats?.stream.active)
     obsState = s
     tell(obsListeners, s)
   }
-  // one link per streaming app; only the picked one runs
+
+  // only the picked app's link runs
+
   const links = { obs: new ObsLink(sendObs), streamlabs: new StreamlabsLink(sendObs), meld: new MeldLink(sendObs) }
   const obs = {
     start: (): void => {
@@ -151,7 +161,6 @@ export async function startEngine(): Promise<void> {
     stop: (): void => { for (const l of Object.values(links)) l.stop() }
   }
 
-  // Streamer.bot actions and commands, kept in sync with whatever is set up there
   let sbState: StreamerbotState = { status: 'off', actions: [], commands: [] }
   const sendSb = (s: StreamerbotState): void => { sbState = s; tell(sbListeners, s) }
   const sbRuns = new SbRuns((r) => tell(runListeners, r), (r) => { if (!demo) sbLog.add(r) })
@@ -162,33 +171,43 @@ export async function startEngine(): Promise<void> {
     startDemoSbRuns(sbRuns, store.settings.sbEnabled)
   }
 
-  // Speaker.bot text-to-speech: /tts, "Read aloud" on a message, and (if turned on) new chat and events
   let spState: SpeakerbotState = { status: 'off' }
   const sendSp = (s: SpeakerbotState): void => { spState = s; tell(spListeners, s) }
-  // found on another port than the one in Settings: save it, without restarting the connection
+
+  // found on another port, so save that one
+
   const sp = new SpeakerbotLink(sendSp, (port) => { saveSettings({ spPort: port }); log('speakerbot', `port set to ${port}`) })
-  // the real Speaker.bot even in demo mode: it's on this PC and only says what it's sent, so the
-  // demo chat can be used to try the voices
+
+  // the real one, even in the demo, so people can try the voices
+
   const startSp = (): void => sp.start()
-  // only what just happened: never past streams, restored events or anything older than a minute
+
+  // only what just happened, never old events
+
   const fresh = (x: { ts: number; history?: boolean }): boolean => !x.history && Date.now() - x.ts < 60000
   batchListeners.add((batch) => {
     const st = store.settings
     if (!st.spEnabled || spState.status !== 'connected' || (!st.spReadChat && !st.spReadEvents)) return
     if (st.spReadChat) {
       for (const m of batch.messages) {
-        // not your own messages: you know what you wrote
+
+        // you know what you wrote yourself
+
         if (m.event || m.divider || m.held || m.deleted || m.flag || m.author.isBroadcaster || !fresh(m)) continue
         if (!['chat', 'action', 'announcement', 'highlight'].includes(m.kind)) continue
         const said = speakable(m.parts)
-        // commands for bots aren't worth hearing
+
+        // nobody wants to hear bot commands
+
         if (!said || said.startsWith('!')) continue
         void sp.speak(`${m.author.name}: ${said}`)
       }
     }
     if (st.spReadEvents) {
       for (const e of batch.events) {
-        // supporter moments only: no ads, polls, moderation or "went live"
+
+        // no ads, polls or moderation
+
         if (!fresh(e) || !SPOKEN_EVENTS.includes(e.type)) continue
         const line = [e.actor, e.text, e.subject].filter(Boolean).join(' ') + (e.amount ? `, ${e.amount}` : '')
         void sp.speak(e.message ? `${line}. ${e.message}` : line)
@@ -196,7 +215,6 @@ export async function startEngine(): Promise<void> {
     }
   })
 
-  // Updater, Twitch panel sign-in and window state all live on the Rust side.
   let update: UpdateState = await invoke<UpdateState>('update_state').catch(() => ({ status: 'idle' } as UpdateState))
   let panelSignedIn = await invoke<boolean | null>('panel_signed_in').catch(() => null)
   await listen<UpdateState>('update:state', (e) => { update = e.payload; tell(updateListeners, e.payload) })
@@ -214,19 +232,23 @@ export async function startEngine(): Promise<void> {
     return next
   }
 
-  // YouTube's 30-day rule, for an app that stays open for weeks too (chat history has its own timer)
+  // YouTube's 30 days, for apps that never close
+
   if (!demo) {
     const tidyYoutube = async (): Promise<void> => {
       hub.expireYoutube()
       const change = await refreshMarks(store.settings, connectors.get('youtube') as YouTubeConnector)
       if (change) saveSettings(change(store.settings))
     }
-    setTimeout(() => void tidyYoutube(), 60_000) // connected by then
+
+    // connected by then
+
+    setTimeout(() => void tidyYoutube(), 60_000)
     setInterval(() => void tidyYoutube(), 24 * 60 * 60 * 1000)
   }
 
-  // Flush whatever is pending before quitting. A failing step is skipped; Rust force-closes after
-  // a few seconds anyway.
+  // Save everything before quitting. Rust ends the app after a few seconds anyway.
+
   let quitting: Promise<void> | null = null
   const quit = (): Promise<void> => (quitting ??= (async () => {
     log('app', 'closing')
@@ -259,7 +281,9 @@ export async function startEngine(): Promise<void> {
   }
   await listen('app:close-requested', () => void closeAsked())
   await listen('app:quit', () => void quit())
-  // Launching it a second time resets the opacity, in case someone faded the window to nothing.
+
+  // a second launch resets the opacity, in case the window is too faded to find
+
   await listen('app:second-instance', () => { saveSettings({ windowOpacity: 1 }); void applyOpacity() })
 
   const win = getCurrentWindow()
@@ -304,7 +328,9 @@ export async function startEngine(): Promise<void> {
     login: (p) => hub.get(p).login(),
     logout: async (p) => {
       await hub.get(p).logout()
-      // YouTube's API policy: once access is taken back, everything stored through it has to go too
+
+      // YouTube wants everything gone after a logout
+
       if (p === 'youtube' && !demo) {
         hub.forget(p)
         chatLog.forget(p)
@@ -320,7 +346,6 @@ export async function startEngine(): Promise<void> {
       if (patch.cornerRounding !== undefined) await applyCorners()
       if (patch.alwaysOnTop !== undefined) await applyOnTop()
       if (patch.emoteProviders) await hub.refreshEmotes()
-      // turning history off wipes the saved log as well
       if (patch.keepChatHistory === false && !demo) { chatLog.clear(); viewers.forgetBadges() }
       if (patch.sbKeepLogs === false && !demo) sbLog.clear()
       if (!demo && (before.obsEnabled !== next.obsEnabled || before.obsPort !== next.obsPort || before.streamApp !== next.streamApp || before.slPort !== next.slPort || before.meldPort !== next.meldPort)) obs.start()
@@ -458,11 +483,12 @@ export async function startEngine(): Promise<void> {
     window: (action) => {
       if (action === 'minimize') void win.minimize()
       else if (action === 'maximize') void win.toggleMaximize()
-      // through Rust, same path as Alt+F4
+
+      // same way as Alt+F4
+
       else void invoke('window_close').catch(() => closeAsked())
     }
   }
-  // Close-prompt answers, called from the UI.
   ;(window as unknown as { nnfClose: unknown }).nnfClose = {
     tray: (remember: boolean) => { if (remember) saveSettings({ closeAction: 'tray' }); void invoke('window_to_tray') },
     exit: (remember: boolean) => { if (remember) saveSettings({ closeAction: 'exit' }); void quit() }
@@ -477,7 +503,9 @@ export async function startEngine(): Promise<void> {
   else obs.start()
   startSb()
   startSp()
-  // demo builds never self-update; the Store copy is updated by the Store
+
+  // the Store updates its own copy
+
   if (!demo && !info.store) void invoke('update_start').catch(() => {})
   log('app', `started ${info.version}${demo ? ' in demo mode' : ''}`)
   void Promise.all([hub.startAll(), startAlerts()])

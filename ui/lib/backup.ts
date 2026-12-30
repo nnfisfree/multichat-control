@@ -1,18 +1,19 @@
 import { DEFAULT_SETTINGS, type Settings } from '../../shared/types'
 
-/**
- * Settings backup for another PC or a fresh install. Never logins or keys, and nothing that only makes sense on
- * this PC.
- */
+/** Never logins or keys, and nothing that only fits this PC. */
 
-/** Left out: which accounts are connected, what's been seen or dismissed here, and the saved chat. */
+/** accounts, things already seen, and the saved chat */
+
 const SKIP = new Set<keyof Settings>([
   'tiktokUsername', 'alertService', 'seenVersion', 'setupDismissed', 'obsTipSeen', 'youtubeNoticeSeen',
-  // turning these off deletes what's saved, so a backup never does that
+
+  // turning these off deletes things, a backup must never do that
+
   'keepChatHistory', 'sbKeepLogs'
 ])
 
-/** Lists of people: a backup's list replaces the one here instead of being mixed in. */
+/** the backup's list replaces this one */
+
 const REPLACE = new Set<keyof Settings>(['ignoredUsers', 'highlightedUsers', 'savedMessages'])
 
 const KIND = 'MultichatControl settings backup'
@@ -30,10 +31,8 @@ export interface ReadBackup { patch: Partial<Settings>; count: number; savedAt: 
 
 const kindOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)
 
-/**
- * Checks a backup file and turns it into settings to apply. Only settings this version knows, each
- * with the right kind of value; anything else is quietly left out, so an older or newer backup works.
- */
+/** Skips what this version doesn't know, so old and new backups both work. */
+
 export function readBackup(text: string): ReadBackup {
   let file: Partial<BackupFile>
   try {
@@ -49,7 +48,9 @@ export function readBackup(text: string): ReadBackup {
     const def = DEFAULT_SETTINGS[k]
     if (kindOf(value) !== kindOf(def)) continue
     if (typeof value === 'number' && !Number.isFinite(value)) continue
-    // groups of switches: start from the defaults, so a switch the backup doesn't have yet still works
+
+    // start from the defaults, the backup may miss some switches
+
     patch[k] = kindOf(value) === 'object' && !REPLACE.has(k) ? { ...(def as object), ...(value as object) } : value
   }
   const count = Object.keys(patch).length
@@ -61,7 +62,8 @@ export function readBackup(text: string): ReadBackup {
 type Picker = { suggestedName?: string; types?: { description: string; accept: Record<string, string[]> }[] }
 const TYPES = [{ description: 'Settings backup', accept: { 'application/json': ['.json'] } }]
 
-/** Windows' own Save dialog. False when it was closed without saving. */
+/** false when they closed it */
+
 export async function saveFile(name: string, text: string): Promise<boolean> {
   const w = window as unknown as { showSaveFilePicker(o: Picker): Promise<FileSystemFileHandle> }
   let handle: FileSystemFileHandle
@@ -77,7 +79,8 @@ export async function saveFile(name: string, text: string): Promise<boolean> {
   return true
 }
 
-/** Windows' own Open dialog. Null when it was closed without picking a file. */
+/** null when they closed it */
+
 export async function openFile(): Promise<string | null> {
   const w = window as unknown as { showOpenFilePicker(o: Picker): Promise<FileSystemFileHandle[]> }
   try {

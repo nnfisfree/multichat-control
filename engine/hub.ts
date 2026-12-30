@@ -20,50 +20,53 @@ import { bombFor, foldGifts, idsOf, singlesOf, withGifts } from './gifts'
 const MAX_MESSAGES = 3000
 const MAX_EVENTS = 1500
 const FLUSH_MS = 60
-// Twitch and SE/SL can both report the same sub or raid. Anything within 2 minutes counts as a duplicate.
+
+// Twitch and SE/SL can both report the same sub.
+
 const TWIN_MS = 120000
 
-// SE / SL report within seconds. Without a Bits cost to compare, only a cheer this close counts.
+// without a Bits cost to compare, only a cheer this close counts
+
 const NO_COST_MS = 15_000
 
 const sameKind = (t: string): string => (t === 'bits' ? 'cheer' : t)
-/** Older saved events have no `bits` field, only "100 bits" in `amount`. */
+
+/** older events only have "100 bits" in `amount` */
+
 const bitsOf = (e: StreamEvent): number | undefined => {
   if (e.bits != null) return e.bits
   const m = /^(\d+)\s*bits\b/i.exec(e.amount ?? '')
   return m ? Number(m[1]) : undefined
 }
-/**
- * SE / SL report a Twitch Power-up as a plain cheer: same person, same number of Bits. Without a known cost, it
- * has to come within NO_COST_MS.
- */
+
+/** SE and SL call a Power-up a plain cheer */
+
 const isPowerUpsCheer = (powerUp: StreamEvent, cheer: StreamEvent): boolean => {
   if (!cheer.source || powerUp.source || powerUp.type !== 'powerup' || sameKind(cheer.type) !== 'cheer') return false
   const cost = bitsOf(powerUp)
   return cost != null ? cost === bitsOf(cheer) : Math.abs(powerUp.ts - cheer.ts) < NO_COST_MS
 }
 
-/**
- * The same thing reported twice: by the platform itself (Twitch, YouTube, Kick, TikTok) and by
- * StreamElements / Streamlabs, or by both services. Never two reports from the same source.
- */
+/** The same thing from two sources, never twice from one. */
+
 function twins(o: StreamEvent, e: StreamEvent): boolean {
-  // BMC money doesn't go through anyone else, and every test alert is its own thing
+
+  // BMC and tests have no second source
+
   if ((o.source ?? '') === (e.source ?? '') || o.source === 'buymeacoffee' || e.source === 'buymeacoffee' || o.test || e.test) return false
   if (o.platform !== e.platform || Math.abs(o.ts - e.ts) >= TWIN_MS) return false
   if (sameKind(o.type) !== sameKind(e.type) && !isPowerUpsCheer(o, e) && !isPowerUpsCheer(e, o)) return false
   const a = o.actor?.toLowerCase()
   const b = e.actor?.toLowerCase()
-  // nobody to compare (Hype Train start/end): the same kind and wording is the same moment
+
+  // no name to compare, so go by kind and wording
+
   if (!a && !b) return o.type === e.type && o.text.toLowerCase() === e.text.toLowerCase()
   return !!a && a === b
 }
 
-/**
- * The same thing reported twice by one source under two ids. Twitch's live follow has milliseconds, its follower
- * list only whole seconds. A stream going live or offline comes live and again from the VOD (Twitch's VOD end is
- * off by seconds), and Kick sometimes sends "live" twice.
- */
+/** One source can report a thing twice too, with other ids and times a few seconds apart. */
+
 function sameReport(o: StreamEvent, e: StreamEvent): boolean {
   if (o.type !== e.type || o.test || e.test || o.platform !== e.platform || (o.source ?? '') !== (e.source ?? '')) return false
   if (e.type === 'follow') return !!o.actor && o.actor.toLowerCase() === e.actor?.toLowerCase() && Math.abs(o.ts - e.ts) < 2000
@@ -71,11 +74,10 @@ function sameReport(o: StreamEvent, e: StreamEvent): boolean {
   return false
 }
 
-// a live alert and the same thing in the 30-day history are seconds apart; two real gift bombs from
-// one person can be just minutes apart, so this stays tight
+// tight, because two real gift bombs can be minutes apart
+
 const SAME_MS = 90_000
 
-/** Chat history persistence (ChatLog implements this). */
 interface Recorder {
   add(m: ChatMessage): void
   deleted(id: string): void
@@ -84,7 +86,8 @@ interface Recorder {
   sessions?(): { id: string }[]
 }
 
-/** Fan-in for every connector. Updates go out in batches so a busy chat doesn't re-render React on every message. */
+/** Updates go out in batches, so a busy chat doesn't redraw on every message. */
+
 export class Hub {
   private connectors = new Map<Platform, Connector>()
   private statuses = new Map<Platform, ConnectionState>()
@@ -95,7 +98,9 @@ export class Hub {
   private cosmetics: Record<string, SevenTvLook> = {}
   private seventv = new SevenTvCosmetics((key, look) => this.setCosmetic(key, look))
   private hype: HypeTrain | null = null
-  // Twitch Piñatas arrive as a kind of Hype Train; this turns them into the Piñata banner's state
+
+  // Twitch sends Piñatas as a kind of Hype Train
+
   private pinata = new PinataTracker((p) => {
     this.pending.pinata = p
     this.schedule()
@@ -107,7 +112,9 @@ export class Hub {
   private timer: ReturnType<typeof setTimeout> | null = null
   private sendBatch: ((batch: HubBatch) => void) | null = null
   private eventIds = new Set<string>()
-  // Who has talked this stream, per platform. The Users drawer falls back to this when there's no chatter list.
+
+  // for the Users list when a platform doesn't give us one
+
   private seen = new Map<Platform, Map<string, { entry: UserEntry; role: keyof UserGroups }>>()
   private recorder: Recorder | null = null
   private viewers: ViewerBook | null = null
@@ -131,24 +138,28 @@ export class Hub {
     this.sendBatch = send
   }
 
-  /** Loaded before the window opens, so the first snapshot already has them. */
+  /** before the window opens */
+
   restoreEvents(events: StreamEvent[], persist: (events: StreamEvent[]) => void): void {
     this.persist = persist
-    // older lists can still hold the same follow or stream start twice, and gift bombs with their singles as rows of their own
+
+    // older saves can have doubles and loose gifts
+
     const sorted = foldGifts([...events].filter((e) => !youtubeExpired(e)).sort((a, b) => a.ts - b.ts))
       .filter((e, i, all) => !all.slice(Math.max(0, i - 50), i).some((o) => sameReport(o, e)))
-    // older lists can still hold SE / SL copies of what the platform reported
     const own = sorted.filter((e) => !e.source)
     const isServiceCopy = (e: StreamEvent): boolean => !!e.source && e.source !== 'buymeacoffee' && own.some((o) => twins(o, e))
     this.events = sorted.filter((e) => !isServiceCopy(e)).slice(-MAX_EVENTS)
     this.eventIds = new Set(idsOf(this.events))
-    // remembered as removed, so the service's 30-day history doesn't bring them back
+
+    // remember these, or the service's history brings them back
+
     for (const e of sorted) if (isServiceCopy(e)) this.removed.add(e.id)
   }
 
-  /** IDs the user deleted. Kept around so a history reload doesn't bring them back. */
+  /** or a history reload brings them back */
+
   restoreRemoved(ids: string[], persist: (ids: string[]) => void): void {
-    // restoreEvents may already have added copies it dropped
     const before = this.removed.size
     this.removed = new Set([...ids, ...this.removed])
     this.persistRemoved = persist
@@ -160,9 +171,13 @@ export class Hub {
   removeEvents(ids: string[]): void {
     const gone = new Set(ids.filter((id) => typeof id === 'string'))
     if (!gone.size) return
-    // test alerts are never persisted, so there's nothing to remember about removing them
+
+    // tests are never saved
+
     const tests = new Set(this.events.filter((e) => e.test).map((e) => e.id))
-    // a removed gift bomb takes its singles with it, or the service's history would list them again
+
+    // take the singles along, or the history lists them again
+
     for (const e of this.events) if (gone.has(e.id)) for (const g of e.gifts ?? []) gone.add(g.id)
     for (const id of gone) {
       if (!tests.has(id)) this.removed.add(id)
@@ -177,12 +192,15 @@ export class Hub {
     if (!this.persist) return
     this.persistTimer ??= setTimeout(() => {
       this.persistTimer = null
-      // the app can stay open for days: YouTube events still age out on the way to disk
+
+      // the app can stay open for days, YouTube events still have to go
+
       this.persist?.(this.events.filter((e) => !youtubeExpired(e)))
     }, 3000)
   }
 
-  /** Once a day: YouTube events past their 30 days go, even if the app never closes. */
+  /** YouTube's 30 days, even if the app never closes */
+
   expireYoutube(): void {
     if (!this.events.some((e) => youtubeExpired(e))) return
     this.events = this.events.filter((e) => !youtubeExpired(e))
@@ -198,15 +216,12 @@ export class Hub {
     this.viewers = viewers
   }
 
-  /** Part of "clear history". */
   clearMessages(): void {
     this.messages = []
   }
 
-  /**
-   * Drops a logged-out platform's chat, events and chatters. Events that SE / SL reported stay. Not remembered
-   * as removed, so logging in again can show the platform's own history.
-   */
+  /** Not marked as removed, so logging in again can show the history. */
+
   forget(platform: Platform): void {
     this.messages = this.messages.filter((m) => m.platform !== platform)
     this.events = this.events.filter((e) => e.platform !== platform || e.source)
@@ -227,17 +242,17 @@ export class Hub {
     const role: keyof UserGroups = a.isBroadcaster ? 'broadcaster' : a.isMod ? 'moderators' : a.isVip ? 'vips' : a.isMember ? 'members' : 'users'
     list.delete(a.id)
     list.set(a.id, { entry: { id: a.id, name: a.name, login: a.login, color: a.color }, role })
-    // cap it, oldest chatter goes first
     if (list.size > 5000) list.delete(list.keys().next().value!)
   }
 
-  /** User card: profile plus this channel's history (current stream + saved log). */
   async userCard(platform: Platform, user: UserEntry): Promise<UserCard> {
     const c = this.connectors.get(platform)
     const profile: UserProfile = c?.profile ? await c.profile(user).catch((): UserProfile => ({})) : {}
     const live = this.messages.filter((m) => m.platform === platform && m.author.id === user.id && m.kind !== 'event' && m.kind !== 'system' && !m.divider && !m.held)
     const saved = this.recorder?.messagesBy?.(platform, user.id)
-    // this stream's messages are in the log file too, dedupe by id
+
+    // this stream is in the log file too
+
     const seen = new Set<string>()
     const all = [...(saved?.messages ?? []), ...live].filter((m) => !seen.has(m.id) && seen.add(m.id)).sort((a, b) => b.ts - a.ts)
     const ofStreams = Math.max(1, this.recorder?.sessions?.().length ?? 0)
@@ -245,7 +260,9 @@ export class Hub {
     const mod = this.events.filter((e) => e.platform === platform && e.type === 'moderation' && e.text.toLowerCase().endsWith(` ${name}`))
     const latest = all[0]?.author
     const own = all.filter((m) => !m.shared && m.author.badges.length)
-    // their newest message says what they wear now, even if that's nothing
+
+    // their newest message shows what they wear now
+
     const worn = (all.find((m) => !m.shared)?.author.badges ?? [])
     const badges = badgesFor(worn, [...own.flatMap((m) => m.author.badges), ...(this.viewers?.badges(user.id) ?? [])])
     return {
@@ -269,7 +286,8 @@ export class Hub {
     return c?.stats ? c.stats().catch(() => null) : null
   }
 
-  /** The platform's own chatter list when it has one, otherwise whoever has talked. */
+  /** whoever has talked, if the platform has no list */
+
   async users(platform: Platform): Promise<PlatformUsers> {
     const seen = this.seen.get(platform) ?? new Map<string, { entry: UserEntry; role: keyof UserGroups }>()
     const groups: UserGroups = { broadcaster: [], moderators: [], vips: [], members: [], users: [] }
@@ -278,7 +296,9 @@ export class Hub {
     const offline: UsersInfo = { live: false }
     const info: UsersInfo = c?.users ? await c.users().catch(() => offline) : offline
     if (info.groups) {
-      // reuse the colour we saw them chat with
+
+      // the colour we saw in chat
+
       for (const g of Object.values(info.groups) as UserEntry[][]) for (const u of g) u.color ??= seen.get(u.id)?.entry.color
     }
     const sort = (g: UserGroups): UserGroups => {
@@ -291,14 +311,17 @@ export class Hub {
 
   private addMessage(m: ChatMessage): void {
     this.markSpam(m)
-    // AutoMod-held messages, system notices and test alerts don't belong in the log
+
+    // none of these belong in the log
+
     if (!m.held && m.kind !== 'system' && !m.event?.test) {
       this.noteChatter(m)
       this.recorder?.add(m)
-      // a Shared Chat partner's badges belong to their channel
+
+      // a partner's badges are from their own channel
+
       if (m.platform === 'twitch' && !m.event && !m.history && !m.shared) this.viewers?.wore(m.author.id, m.author.badges)
     }
-    // 7TV name paint and badge, same switch as the 7TV emotes
     if ((m.kind === 'chat' || m.kind === 'action' || m.kind === 'highlight' || m.kind === 'paid' || m.kind === 'cheer') && store.settings.emoteProviders.seventv) this.seventv.request(m.platform, m.author.id)
     this.messages.push(m)
     if (this.messages.length > MAX_MESSAGES) this.messages.splice(0, this.messages.length - MAX_MESSAGES)
@@ -306,10 +329,8 @@ export class Hub {
     this.schedule()
   }
 
-  /**
-   * Flags "buy followers" spam for mods. Broadcaster, mods and VIPs are exempt, and if Twitch
-   * already flagged the message its warning wins.
-   */
+  /** Twitch's own warning wins. */
+
   private markSpam(m: ChatMessage): void {
     if (!store.settings.spamWarnings || m.flag || m.history || (m.kind !== 'chat' && m.kind !== 'action')) return
     const a = m.author
@@ -318,7 +339,8 @@ export class Hub {
     if (notes) m.flag = { kind: 'spam', label: 'Looks like spam', notes }
   }
 
-  /** Swaps in an updated copy. Has to be a new object or React won't notice. */
+  /** a new object, or React won't notice */
+
   private patchMessage(id: string, change: (m: ChatMessage) => Partial<ChatMessage>): boolean {
     for (let i = this.messages.length - 1; i >= 0; i--) {
       if (this.messages[i].id !== id) continue
@@ -331,7 +353,6 @@ export class Hub {
     return false
   }
 
-  /** The event already listed that `e` is a second report of (see twins), if any. */
   private twinOf(e: StreamEvent): StreamEvent | undefined {
     for (let i = this.events.length - 1, n = 0; i >= 0 && n < 800; i--, n++) {
       if (twins(this.events[i], e)) return this.events[i]
@@ -339,10 +360,8 @@ export class Hub {
     return undefined
   }
 
-  /**
-   * The platform's late report takes the place of SE / SL's. `replaces` stops a second pop-up. The old one
-   * counts as removed, so the service's history can't bring it back.
-   */
+  /** The platform's report replaces SE's or SL's, without a second pop-up. */
+
   private replaceEvent(old: StreamEvent, e: StreamEvent): void {
     const next: StreamEvent = { ...withGifts(e, old.gifts ?? []), history: old.history || e.history || undefined, replaces: old.id }
     this.events = this.events.map((x) => (x === old ? next : x))
@@ -355,10 +374,8 @@ export class Hub {
     this.schedule()
   }
 
-  /**
-   * A live event comes back in the service's 30-day history, sometimes under another id (Streamlabs). Same
-   * service, kind, person, text and amount within 90 s means it's the same event.
-   */
+  /** Streamlabs lists live events again under other ids. */
+
   private seenBefore(e: StreamEvent): boolean {
     if (e.type === 'follow' || e.type === 'stream') {
       for (let i = this.events.length - 1, n = 0; i >= 0 && n < 800; i--, n++) if (sameReport(this.events[i], e)) return true
@@ -372,13 +389,16 @@ export class Hub {
     return false
   }
 
-  /** Puts `singles` inside `bomb`'s row. Their ids count as seen, so a history reload can't list them again. */
+  /** their ids count as seen */
+
   private addGifts(bomb: StreamEvent, singles: StreamEvent[]): void {
     for (const s of singles) this.eventIds.add(s.id)
     const next = withGifts(bomb, singles)
     if (next === bomb) return
     this.events = this.events.map((x) => (x === bomb ? next : x))
-    // still waiting to go out: the new copy goes instead
+
+    // not sent yet, so swap it here
+
     const i = this.pending.events.findIndex((x) => x.id === bomb.id)
     if (i >= 0) this.pending.events[i] = next
     else this.pending.updatedEvents = [...(this.pending.updatedEvents ?? []).filter((x) => x.id !== next.id), next]
@@ -387,7 +407,6 @@ export class Hub {
     this.schedule()
   }
 
-  /** Singles listed before their gift bomb came in: they leave the list and the bomb takes them. */
   private takeSingles(bomb: StreamEvent): StreamEvent[] {
     const taken = singlesOf(this.events.slice(-800), bomb)
     if (!taken.length) return []
@@ -399,22 +418,24 @@ export class Hub {
   }
 
   private addEvent(e: StreamEvent): void {
-    // history can overlap with what's already loaded
     if (this.eventIds.has(e.id) || this.removed.has(e.id) || youtubeExpired(e) || this.seenBefore(e)) return
-    // one gifted sub of a gift bomb: it goes inside the bomb's row
     const bomb = bombFor(this.events, e)
     if (bomb && !this.removed.has(bomb.id)) return this.addGifts(bomb, [e])
     const taken = this.takeSingles(e)
     const twin = this.twinOf(e)
     if (twin) {
-      // the platform's own report wins over an alert service's
+
+      // the platform's own report wins
+
       if (!e.source && twin.source && !this.removed.has(twin.id)) this.replaceEvent(twin, withGifts(e, taken))
       else this.addGifts(twin, taken)
       return
     }
     e = withGifts(e, taken)
     this.eventIds.add(e.id)
-    // new stream, start the chatter list over
+
+    // new stream, new list of chatters
+
     if (e.type === 'stream' && !e.history && /went live/i.test(e.text)) this.seen.delete(e.platform)
     this.events.push(e)
     if (this.events.length > MAX_EVENTS) for (const id of idsOf(this.events.splice(0, this.events.length - MAX_EVENTS))) this.eventIds.delete(id)
@@ -426,12 +447,10 @@ export class Hub {
     this.pinata.event(e)
   }
 
-  /** Test alert from Streamer.bot. */
   testEvent(e: StreamEvent): void {
     this.addEvent({ ...e, test: true })
   }
 
-  /** Callbacks handed to the SE / SL / BMC integrations. */
   alertContext(source: AlertSource): AlertContext {
     return {
       event: (e) => this.addEvent(e),
@@ -457,7 +476,9 @@ export class Hub {
       event: (e) => this.addEvent(e),
       deleted: (id) => {
         this.recorder?.deleted(id)
-        // replace, never mutate: the UI holds these same objects and redraws a row only for a new one
+
+        // a new object, the UI only redraws the row for that
+
         this.messages = this.messages.map((m) => (m.id === id && !m.deleted ? { ...m, deleted: true } : m))
         this.pending.deleted.push(id)
         this.schedule()
@@ -510,7 +531,9 @@ export class Hub {
         const before = this.statuses.get(platform)
         if (before?.status !== state.status || before?.detail !== state.detail) log(platform, `${state.status}${state.detail ? `: ${state.detail}` : ''}`)
         this.statuses.set(platform, state)
-        // logged in again with the right scopes: drop the "log in again" notices (the UI fades its own copies)
+
+        // logged in again, so the notices can go
+
         if (reloginDone(state)) this.messages = this.messages.filter((m) => !(m.platform === platform && isReloginNotice(m)))
         this.pending.statuses.push(state)
         this.schedule()
@@ -527,10 +550,8 @@ export class Hub {
     }, FLUSH_MS)
   }
 
-  /**
-   * Initial state for the UI. Has to be copies: the engine shares the page with React, so handing over our own
-   * arrays would show later messages twice.
-   */
+  /** Copies, because React shares this page and would show later messages twice. */
+
   snapshot() {
     return {
       statuses: PLATFORMS.map((p) => this.statuses.get(p) ?? ({ platform: p, status: 'disabled' } as ConnectionState)),
@@ -555,7 +576,9 @@ export class Hub {
 
   async startAll(): Promise<void> {
     await Promise.all([...this.connectors.values()].map((c) => c.start().catch((err) => {
-      // needs-login already explains it better, don't overwrite it
+
+      // needs-login already says it better
+
       if (this.statuses.get(c.platform)?.status === 'needs-login') return
       this.context(c.platform).status({ status: 'error', detail: message(err) })
     })))
@@ -571,7 +594,8 @@ export class Hub {
     await Promise.allSettled([...this.connectors.values()].map((c) => c.stop()))
   }
 
-  /** One send per platform, so one failing doesn't block the others. */
+  /** one platform failing doesn't stop the others */
+
   async send(targets: Platform[], text: string, replyTo?: { platform: Platform; messageId: string }): Promise<SendResult[]> {
     return Promise.all(targets.map(async (platform): Promise<SendResult> => {
       try {
@@ -598,8 +622,9 @@ export class Hub {
 
   async moderate(platform: Platform, req: ModerationRequest): Promise<ActionResult> {
     try {
-      // Kick timeouts are whole minutes only. A short timeout really means "clear their messages",
-      // so delete those one by one instead.
+
+      // Kick only has whole minutes. A short timeout means "clear their messages", so do that.
+
       if (platform === 'kick' && req.kind === 'timeout' && req.seconds < 60) {
         const theirs = this.messages.filter((m) => m.platform === 'kick' && m.author.id === req.userId && m.kind !== 'event' && !m.deleted).slice(-50)
         const c = this.get(platform)
@@ -613,7 +638,6 @@ export class Hub {
     }
   }
 
-  /** Allow/Deny on an AutoMod-held message. */
   async automod(messageId: string, allow: boolean): Promise<ActionResult> {
     const c = this.connectors.get('twitch')
     if (!c?.automod) return { ok: false, message: 'Log in to Twitch to review held messages.' }

@@ -1,13 +1,15 @@
 import { chatEventGroup, standaloneSource } from './events'
 import type { EventShow, EventType, Platform, Settings, StreamEvent } from './types'
 
-/** Platforms with their own options in Settings > Chat. TikTok is read-only and keeps the defaults. */
+/** TikTok is read-only and keeps the defaults. */
+
 export const PREF_PLATFORMS = ['twitch', 'youtube', 'kick'] as const
 export type PrefPlatform = (typeof PREF_PLATFORMS)[number]
 
 export interface EventRowInfo { type: EventType; label: string; desc?: string }
 
-/** The kinds of events each platform really sends us, in the order Settings lists them. */
+/** in the order Settings shows them */
+
 export const PLATFORM_EVENTS: Record<PrefPlatform, EventRowInfo[]> = {
   twitch: [
     { type: 'follow', label: 'Follows' },
@@ -49,18 +51,14 @@ export const PLATFORM_EVENTS: Record<PrefPlatform, EventRowInfo[]> = {
 
 export const isPrefPlatform = (p: Platform): p is PrefPlatform => (PREF_PLATFORMS as readonly string[]).includes(p)
 
-/** Out of the box: the kinds that always had chat cards get one, everything goes to the Events tab. */
 export const defaultShow = (type: EventType): EventShow => ({ chat: !!chatEventGroup(type), feed: true })
 
-/** Where events of this kind show on this platform, defaults plus what the user changed. */
 export function eventShow(s: Pick<Settings, 'platformPrefs'>, platform: PrefPlatform, type: EventType): EventShow {
   return { ...defaultShow(type), ...s.platformPrefs?.[platform]?.events?.[type] }
 }
 
-/**
- * Whether an event shows in chat or the Events tab. Tips and shops follow the "Tips and Supporters" switch (the
- * donations group); TikTok has its own.
- */
+/** Tips and shops follow "Tips and Supporters", TikTok has its own switch. */
+
 export function eventShown(s: Pick<Settings, 'platformPrefs' | 'chatEvents'>, e: Pick<StreamEvent, 'type' | 'platform' | 'source'>, where: keyof EventShow): boolean {
   const standalone = standaloneSource(e)
   if (standalone || !isPrefPlatform(e.platform)) {
@@ -71,10 +69,8 @@ export function eventShown(s: Pick<Settings, 'platformPrefs' | 'chatEvents'>, e:
   return eventShow(s, e.platform, e.type)[where]
 }
 
-/**
- * Whether an event shows in the Events tab right now. Everything is still recorded, so switching a kind back on
- * shows what came in meanwhile.
- */
+/** Everything is still saved, so switching one back on shows what came in. */
+
 export function inEventsTab(s: Pick<Settings, 'platformPrefs' | 'chatEvents' | 'eventFilter'>, e: Pick<StreamEvent, 'type' | 'platform' | 'source'>): boolean {
   const f = s.eventFilter
   return (!!standaloneSource(e) || f.platforms[e.platform] !== false) && !f.hiddenTypes.includes(e.type) && eventShown(s, e, 'feed')

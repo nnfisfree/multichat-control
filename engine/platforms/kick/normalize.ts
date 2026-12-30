@@ -21,7 +21,8 @@ const ev = (over: Omit<StreamEvent, 'id' | 'platform' | 'ts' | 'details'> & { de
   id: `kick-${Date.now()}-${++eventSeq}`, platform: 'kick', ts: Date.now(), details: {}, ...over
 })
 
-/** One socket event. These payloads are undocumented, so treat every field as optional. */
+/** Not documented, so any field can be missing. */
+
 export function normalize(rawName: string, d: any, third: EmoteLookup): KickResult {
   const name = clean(rawName)
   switch (name) {
@@ -64,7 +65,9 @@ export function normalize(rawName: string, d: any, third: EmoteLookup): KickResu
     case 'GiftedSubscriptionsEvent': {
       const list: string[] = d?.gifted_usernames ?? []
       const bomb = ev({ type: 'gift', big: list.length >= 5, actor: d?.gifter_username, text: `gifted ${list.length} sub${list.length === 1 ? '' : 's'}`, amount: String(list.length), details: { 'Total gifted': String(d?.gifter_total ?? '') } })
-      // Kick names every recipient in the one event: they show inside its row, like the other platforms' singles
+
+      // Kick names everyone in one event, so they all go in its row
+
       const gifts = list.map((to, i): StreamEvent => ({ id: `${bomb.id}-${i}`, platform: 'kick', ts: bomb.ts, type: 'gift', actor: bomb.actor, text: 'gifted a sub to', subject: to, giftTo: to, details: {} }))
       return { event: list.length > 1 ? { ...bomb, gifts } : { ...bomb, text: list[0] ? 'gifted a sub to' : bomb.text, subject: list[0] } }
     }

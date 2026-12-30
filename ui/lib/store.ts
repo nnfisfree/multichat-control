@@ -7,7 +7,9 @@ import type { SbRun, AlertSource, HistorySession, ObsState, StreamerbotState, Sp
 
 const MAX_MESSAGES = 3000
 const MAX_EVENTS = 1500
-// hard cap even while paused, in case someone pauses and forgets
+
+// in case someone pauses and forgets
+
 const MAX_HELD = 20000
 
 export interface State {
@@ -27,31 +29,42 @@ export interface State {
   update: UpdateState | null
   integrations: Partial<Record<AlertSource, IntegrationState>>
   panelSignedIn: boolean | null
-  /** Past streams' chat, oldest first, with a divider before each stream. */
+
+  /** oldest first, with a line before each stream */
+
   history: ChatMessage[]
   historySessions: HistorySession[]
-  /** How many saved streams are loaded, counting back from the newest. */
+
+  /** counted from the newest */
+
   historyShown: number
-  /** A message chat should scroll to and flash (from the search). n changes on every jump. */
+
+  /** n changes on every jump */
+
   focus: { id: string; n: number } | null
-  /** Refreshed every minute, and more often while the Users drawer is open. */
+
+  /** every minute, more often while the list is open */
+
   users: Partial<Record<Platform, PlatformUsers>>
   obs: ObsState
   streamerbot: StreamerbotState
-  /** Streamer.bot's running and finished actions, newest first. */
+
+  /** newest first */
+
   sbRuns: SbRun[]
   speakerbot: SpeakerbotState
   pinned: PinnedMessage | null
   raid: RaidInfo | null
   sharedChat: SharedChat | null
-  /** When the streamer last triggered one of their own rewards or Power-ups. */
   selfRedeemAt: number
 }
 
 let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, focus: null, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, sbRuns: [], speakerbot: { status: 'off' }, pinned: null, raid: null, sharedChat: null, selfRedeemAt: 0 }
 const listeners = new Set<() => void>()
 let eventsOpen = false
-// while the user is scrolled up reading, keep old rows so their scroll position doesn't jump
+
+// keep old rows while someone reads up there, or it jumps
+
 let holdHistory = false
 
 function set(next: Partial<State>): void {
@@ -59,7 +72,8 @@ function set(next: Partial<State>): void {
   listeners.forEach((l) => l())
 }
 
-// stuff in the startup snapshot can show up again in the first live batch
+// the first live batch can have these again
+
 let snapshotIds = new Set<string>()
 
 function apply(b: HubBatch): void {
@@ -77,11 +91,14 @@ function apply(b: HubBatch): void {
   let history = state.history
   if (b.deleted.length || b.purged.length) {
     const ids = new Set(b.deleted)
-    // No `!m.deleted` check here: the engine runs in this page and sets `deleted` on the same objects
-    // before the batch arrives, so the flag is already true. A new object is what makes the row redraw.
+
+    // The engine sets `deleted` on the same objects before we get here. Only a new object redraws the row.
+
     const hit = (m: ChatMessage): boolean => ids.has(m.id) || b.purged.some((p) => p.platform === m.platform && (!p.userId || p.userId === m.author?.id))
     messages = messages.map((m) => (hit(m) ? { ...m, deleted: true } : m))
-    // earlier messages of the same stream, loaded back after a restart, get removed too
+
+    // the ones loaded back after a restart too
+
     if (history.some(hit)) history = history.map((m) => (hit(m) ? { ...m, deleted: true } : m))
   }
   if (b.forgotten?.length) {
@@ -121,14 +138,13 @@ function apply(b: HubBatch): void {
   set({ messages, history, events, statuses, pronouns, cosmetics, hype, pinata, actionsVersion, integrations, pinned, raid, sharedChat, selfRedeemAt, unreadEvents: eventsOpen ? 0 : state.unreadEvents + incoming.events.filter((e) => !e.history && (!state.settings || inEventsTab(state.settings, e))).length })
 }
 
-// must match the .relogin-done transition in theme.css
+// same time as .relogin-done in theme.css
+
 const RELOGIN_FADE_MS = 600
 let reloginTimer: ReturnType<typeof setTimeout> | null = null
 
-/**
- * Fades out and removes a platform's "log in again" notices once it has every scope. The timer is here and not
- * in the row, so notices scrolled out of view go away too.
- */
+/** Not in the row, so notices out of view go away too. */
+
 function retireRelogin(platforms: Platform[]): void {
   if (!platforms.length || reloginTimer) return
   reloginTimer = setTimeout(() => {
@@ -162,11 +178,15 @@ async function init(): Promise<void> {
     raid: boot.raid,
     sharedChat: boot.sharedChat ?? null
   })
-  // only the latest past stream up front, older ones load on request
+
+  // only the latest stream, older ones when asked
+
   const sessions = await window.nnf.history.sessions().catch((): HistorySession[] => [])
   set({ historySessions: sessions })
   if (sessions.length) await loadOlderHistory()
-  // keep the viewer count next to the Users button fresh even with the drawer closed
+
+  // also while the list is closed
+
   setTimeout(() => void refreshUsers(), 8000)
   setInterval(() => void refreshUsers(), 60000)
 }
@@ -176,7 +196,6 @@ const divider = (id: string, ts: number, text: string): ChatMessage => ({
   id: `divider-${id}`, platform: 'twitch', ts, kind: 'system', divider: text, author: { id: '', name: '', badges: [] }, parts: []
 })
 
-/** Loads one more past stream above the ones already shown. */
 export async function loadOlderHistory(): Promise<void> {
   const sessions = state.historySessions
   const next = sessions[sessions.length - 1 - state.historyShown]
@@ -185,15 +204,15 @@ export async function loadOlderHistory(): Promise<void> {
   const msgs = (await window.nnf.history.load(next.id)).filter((m) => !live.has(m.id))
   const count = `${next.count.toLocaleString()} message${next.count === 1 ? '' : 's'}`
   const rows = [divider(next.id, next.start, `Stream of ${when(next.start)} · ${count}`), ...msgs]
-  // first time: also add a divider marking where this session starts
+
+  // the first time, also add a line where this session starts
+
   const now = state.historyShown === 0 ? [divider('now', Date.now(), 'This session')] : []
   set({ history: [...rows, ...state.history, ...now], historyShown: state.historyShown + 1 })
 }
 
-/**
- * Everything the search looks through: every saved stream plus this session's chat, oldest first,
- * each with the stream it belongs to. Saved streams are read from the engine's memory, not disk.
- */
+/** From the engine's memory, not from disk. */
+
 export async function searchable(): Promise<{ m: ChatMessage; stream: string }[]> {
   const sessions = await window.nnf.history.sessions().catch((): HistorySession[] => [])
   const byId = new Map<string, { m: ChatMessage; stream: string }>()
@@ -201,12 +220,15 @@ export async function searchable(): Promise<{ m: ChatMessage; stream: string }[]
     const label = `Stream of ${when(s.start)}`
     for (const m of await window.nnf.history.load(s.id).catch((): ChatMessage[] => [])) byId.set(m.id, { m, stream: label })
   }
-  // live copies are newer (deletions), but keep the stream they were saved under
+
+  // the live ones are newer, but keep their stream
+
   for (const m of state.messages) byId.set(m.id, { m, stream: byId.get(m.id)?.stream ?? 'This session' })
   return [...byId.values()].filter(({ m }) => !m.divider && !m.deleted).sort((a, b) => a.m.ts - b.m.ts)
 }
 
-/** Scrolls chat to a message, first loading older streams until it's in the list. */
+/** Loads older streams until it finds the message. */
+
 export async function jumpTo(id: string): Promise<boolean> {
   const has = (): boolean => state.messages.some((m) => m.id === id) || state.history.some((m) => m.id === id)
   while (!has() && state.historyShown < state.historySessions.length) await loadOlderHistory()
@@ -230,13 +252,13 @@ export async function refreshUsers(): Promise<void> {
   }
 }
 
-/** Clears chat in the app and deletes saved history. Doesn't touch the actual platform chat. */
+/** Only here, not on the platforms. */
+
 export async function clearHistory(): Promise<void> {
   await window.nnf.history.clear()
   set({ history: [], historySessions: [], historyShown: 0, messages: [], focus: null })
 }
 
-/** Removes events for good, in the UI and in the saved list. */
 export async function removeEvents(ids: string[]): Promise<void> {
   if (!ids.length) return
   await window.nnf.removeEvents(ids)
@@ -258,7 +280,8 @@ export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   set({ settings: await window.nnf.saveSettings(patch) })
 }
 
-/** Current state, for code outside React components. */
+/** for code outside React */
+
 export const getState = (): State => state
 
 export const setSecrets = (secrets: SecretState): void => set({ secrets })
@@ -283,7 +306,9 @@ export function useFiltered(items: ChatMessage[], tab: Platform | 'all', s: Pick
     if (m.divider) return true
     if (m.shared && platformPrefs?.twitch?.showShared === false) return false
     if (tab !== 'all' && m.platform !== tab && !(m.event && standaloneSource(m.event))) return false
-    // ignored chatters: their messages leave chat, their events (subs, gifts...) still show
+
+    // ignored people still get their events shown
+
     if (!m.event && m.kind !== 'system' && m.author.id && `${m.platform}:${m.author.id}` in ignored) return false
     return !m.event || eventShown({ chatEvents, platformPrefs }, m.event, 'chat')
   }), [items, tab, chatEvents, platformPrefs, ignored])

@@ -7,10 +7,8 @@ const left = (ms: number): string => {
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`
 }
 
-/**
- * Twitch's pinned message, at the top of chat. Steps aside while a Hype Train banner is up and
- * comes back after, and the same for a Piñata. During a raid it always shows, under the raid bar.
- */
+/** Makes room for a Hype Train or Piñata, but always shows during a raid. */
+
 export function PinnedBar(): JSX.Element | null {
   const pinned = useStore((s) => s.pinned)
   const hype = useStore((s) => s.hype)

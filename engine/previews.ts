@@ -10,7 +10,6 @@ const num = (v: unknown): number | undefined => {
   return Number.isFinite(n) && n > 0 ? n : undefined
 }
 
-/** Twitch Get Clips response -> card. */
 export function twitchClipPreview(c: any): LinkPreview | null {
   if (!c?.id) return null
   return {
@@ -21,7 +20,6 @@ export function twitchClipPreview(c: any): LinkPreview | null {
   }
 }
 
-/** Kick's internal clip data -> card. */
 export function kickClipPreview(c: any): LinkPreview | null {
   if (!c?.id) return null
   const slug = /^[\w-]+$/.test(c.channel?.slug ?? '') ? c.channel.slug : ''
@@ -33,7 +31,8 @@ export function kickClipPreview(c: any): LinkPreview | null {
   }
 }
 
-/** YouTube's public oEmbed. Title, channel and thumbnail with no login and no quota cost. */
+/** no login, no quota */
+
 async function youtube(t: Extract<PreviewTarget, { kind: 'youtube' | 'youtube-clip' }>, link: string): Promise<LinkPreview | null> {
   const page = t.kind === 'youtube-clip' ? link : `https://www.youtube.com/watch?v=${t.id}`
   const d = await fetchJson(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(page)}`)
@@ -43,19 +42,21 @@ async function youtube(t: Extract<PreviewTarget, { kind: 'youtube' | 'youtube-cl
     url: t.kind === 'youtube-clip' ? link : short ? `https://www.youtube.com/shorts/${t.id}` : page,
     platform: 'youtube', kind: t.kind === 'youtube-clip' ? 'clip' : short ? 'short' : 'video',
     title: String(d.title), channel: d.author_name || undefined,
-    // use the 16:9 thumbnail, oEmbed's own has black bars
+
+    // oEmbed's own picture has black bars
+
     thumbnail: t.kind === 'youtube' ? `https://i.ytimg.com/vi/${t.id}/mqdefault.jpg` : d.thumbnail_url || undefined
   }
 }
 
 const MAX_CACHED = 500
-// retry failed lookups after a while (e.g. the user has since logged in to Twitch)
+
+// the user may have logged in since
+
 const RETRY_MS = 5 * 60 * 1000
 
-/**
- * Fetches preview cards for links in chat. Each video/clip is looked up once no matter how many
- * messages link it, and results are kept for the session.
- */
+/** Each link is only looked up once per session. */
+
 export class Previews {
   private cache = new Map<string, Promise<LinkPreview | null>>()
 

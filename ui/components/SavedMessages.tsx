@@ -4,32 +4,32 @@ import { Icon } from './Icons'
 import { updateSettings, useStore } from '../lib/store'
 
 interface Props {
-  /** What's in the message box now, for "Save what's in the box". */
   boxText: string
-  /** Puts a saved message in the message box. */
   onInsert(text: string): void
-  /** Sends a saved message straight away, leaving the message box as it is. */
+
+  /** the box keeps its text */
+
   onSend(text: string): void
-  /** Closes the list and gives the message box its focus back. */
   onClose(): void
 }
 
 const NAME_MAX = 40
 const TEXT_MAX = 500
 
-/** The first few words of the message, for one saved without a name. */
+/** for one saved without a name */
+
 const nameFrom = (text: string): string => {
   const words = text.trim().split(/\s+/).slice(0, 3).join(' ')
   return words.length > NAME_MAX ? `${words.slice(0, NAME_MAX - 1)}…` : words
 }
 
-// Digit1-9 and Numpad1-9, read from the key's position so Shift+1 still counts as 1 (not "!")
+// by the key's place, so Shift+1 is still 1 and not "!"
+
 const digitOf = (e: KeyboardEvent): number => {
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
   return m ? Number(m[1]) : 0
 }
 
-/** The list with one message moved to another place. */
 const moved = (list: SavedMessage[], id: string, to: number): SavedMessage[] => {
   const item = list.find((m) => m.id === id)
   if (!item) return list
@@ -37,18 +37,20 @@ const moved = (list: SavedMessage[], id: string, to: number): SavedMessage[] => 
   return [...rest.slice(0, to), item, ...rest.slice(to)]
 }
 
-/**
- * The streamer's ready-made lines. Click or 1-9 puts one in the box, Shift sends it right away. Dragging or
- * Alt+Up / Down reorders them. Kept in settings, so they're in backups.
- */
+/** Click or 1-9 puts one in the box, Shift sends it. Saved in the settings, so backups have them. */
+
 export function SavedMessages({ boxText, onInsert, onSend, onClose }: Props): JSX.Element {
   const saved = savedMessages(useStore((s) => s.settings!.savedMessages))
-  // while a message is being dragged, the list shows it at the place it would land
+
+  // shows where it would land
+
   const [drag, setDrag] = useState<{ id: string; to: number } | null>(null)
   const list = drag ? moved(saved, drag.id, drag.to) : saved
   const listBox = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
-  // the message being written or changed: an id for an existing one, null for a new one
+
+  // null is a new one
+
   const [editing, setEditing] = useState<{ id: string | null; name: string; text: string } | null>(null)
   const [armed, setArmed] = useState<string | null>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -77,7 +79,9 @@ export function SavedMessages({ boxText, onInsert, onSend, onClose }: Props): JS
   }
 
   const remove = (id: string): void => {
-    // first click arms the button, the second one deletes, so a stray click can't lose a message
+
+    // the second click deletes, so one wrong click loses nothing
+
     if (armed !== id) return setArmed(id)
     setArmed(null)
     void updateSettings({ savedMessages: list.filter((m) => m.id !== id) })
@@ -91,7 +95,9 @@ export function SavedMessages({ boxText, onInsert, onSend, onClose }: Props): JS
   }
   const dragMove = (e: PointerEvent<HTMLSpanElement>): void => {
     if (!drag) return
-    // the new place = how many of the other rows have their middle above the pointer
+
+    // count the rows above the mouse
+
     const others = [...(listBox.current?.querySelectorAll<HTMLElement>('.saved-item') ?? [])].filter((r) => r.dataset.id !== drag.id)
     const to = others.filter((r) => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < e.clientY }).length
     if (to !== drag.to) setDrag({ id: drag.id, to })
@@ -101,7 +107,9 @@ export function SavedMessages({ boxText, onInsert, onSend, onClose }: Props): JS
     if (saved.findIndex((m) => m.id === drag.id) !== drag.to) void updateSettings({ savedMessages: list })
     setDrag(null)
   }
-  // Alt+Up / Down on a focused row moves it one place, for anyone not using the mouse
+
+  // Alt+Up and Down, for people without a mouse
+
   const nudge = (e: KeyboardEvent<HTMLButtonElement>, m: SavedMessage): void => {
     if (!e.altKey || query || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
     e.preventDefault()
@@ -114,14 +122,19 @@ export function SavedMessages({ boxText, onInsert, onSend, onClose }: Props): JS
   }
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>): void => {
-    // Escape steps back one level here (editor, then search, then the list), so the app-wide
-    // Escape that closes every pop-up mustn't see it
+
+    // Escape goes back one step here, so the app must not see it
+
     if (e.key === 'Escape') e.stopPropagation()
-    // Escape mid-drag puts the message back where it was
+
+    // Escape puts it back
+
     if (drag) { if (e.key === 'Escape') setDrag(null); return }
     if (editing) {
       if (e.key === 'Escape') { e.preventDefault(); setEditing(null) }
-      // Ctrl+Enter saves from the message field, where Enter makes a new line
+
+      // Enter makes a new line here
+
       else if (e.key === 'Enter' && (e.ctrlKey || !(e.target instanceof HTMLTextAreaElement))) { e.preventDefault(); save() }
       return
     }
@@ -136,7 +149,9 @@ export function SavedMessages({ boxText, onInsert, onSend, onClose }: Props): JS
       use(shown[0], e.shiftKey)
       return
     }
-    // 1-9 pick from the list while the search is empty; once something's typed there, digits search
+
+    // once something is typed, digits belong to the search
+
     const n = digitOf(e)
     if (n && !query && !e.ctrlKey && !e.altKey && !e.metaKey && shown[n - 1]) {
       e.preventDefault()

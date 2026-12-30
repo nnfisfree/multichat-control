@@ -7,18 +7,19 @@ import type { Connector, ConnectorContext } from '../connector'
 import { GiftStreaks, LikeTally } from './gifts'
 import { tiktokEvent, toEvent, toMessage, type TikTokItem } from './normalize'
 
-/** How often we look whether the streamer went live. Uses TikTok's own page, not the Euler key. */
+/** TikTok's own page, this doesn't use the Euler key */
+
 const OFFLINE_POLL_MS = 60_000
-/** Euler's per-key limit was hit: don't spend more attempts for a while. */
+
+/** the key's limit is used up, so wait */
+
 const LIMIT_WAIT_MS = 15 * 60_000
 const LIKE_FLUSH_MS = 30_000
 
 export const READ_ONLY_TEXT = 'TikTok is read-only for now: its chat and gifts show here, but messages can only be sent to the other platforms.'
 
-/**
- * TikTok LIVE, read-only. There's no login: the user gives their @username and a free Euler Stream key. While
- * they're offline, we check every minute whether they went live.
- */
+/** Read-only. The user gives a @username and a free Euler Stream key. */
+
 export class TikTokConnector implements Connector {
   readonly platform = 'tiktok' as const
   private run = 0
@@ -30,7 +31,9 @@ export class TikTokConnector implements Connector {
   private timer: ReturnType<typeof setTimeout> | null = null
   private likeTimer: ReturnType<typeof setInterval> | null = null
   private failures = 0
-  // items that arrive before Rust has told us the id of the connection they belong to
+
+  // these can come before Rust tells us the connection's id
+
   private early: { id: number; items: TikTokItem[] }[] = []
   private connecting = false
   private stops: (() => void)[] = []
@@ -72,7 +75,6 @@ export class TikTokConnector implements Connector {
     await this.check(run)
   }
 
-  /** Is the streamer live? If so join, if not look again in a minute. */
   private async check(run: number): Promise<void> {
     if (run !== this.run) return
     this.status('connecting', `Looking for @${this.handle}`)
@@ -81,7 +83,9 @@ export class TikTokConnector implements Connector {
       room = await core.tiktokRoom(this.handle)
     } catch (err) {
       if (run !== this.run) return
-      // a wrong username won't fix itself, everything else is worth retrying
+
+      // a wrong name won't fix itself
+
       if (/no TikTok account/i.test(message(err))) return this.status('needs-setup', message(err))
       this.status('reconnecting', `${message(err)} Trying again in a minute.`)
       return this.later(run, OFFLINE_POLL_MS)
@@ -143,7 +147,9 @@ export class TikTokConnector implements Connector {
         this.status('error', `${text} Trying again in 15 minutes.`)
         return this.later(run, LIMIT_WAIT_MS)
       default: {
-        // each attempt costs one Euler request, so back off: 10 s, 20 s, 40 s, then every minute
+
+        // every try costs an Euler request, so wait longer each time
+
         const wait = Math.min(OFFLINE_POLL_MS, 10_000 * 2 ** this.failures++)
         this.status('reconnecting', `${text || 'Connection lost.'} Reconnecting in ${Math.round(wait / 1000)} s.`)
         return this.later(run, wait)
@@ -153,7 +159,9 @@ export class TikTokConnector implements Connector {
 
   private onItems(items: TikTokItem[]): void {
     for (const it of items) {
-      // replays after a reconnect: same message ids again
+
+      // reconnecting sends the last messages again
+
       if (it.id && it.kind !== 'gift' && it.kind !== 'like') {
         if (this.seen.has(it.id)) continue
         this.seen.add(it.id)
@@ -193,7 +201,8 @@ export class TikTokConnector implements Connector {
     this.conn = null
   }
 
-  /** There's no TikTok login; Settings → TikTok saves the username and key, then this reconnects. */
+  /** No login here, Settings saves the name and key. */
+
   async login(): Promise<void> {
     await this.stop()
     await this.start()
@@ -224,7 +233,6 @@ export class TikTokConnector implements Connector {
     return { live: this.conn !== null, viewers: this.conn !== null ? this.viewers : undefined }
   }
 
-  /** Followers come with the live check; re-read every few minutes while connected. */
   async stats(): Promise<ChannelStats> {
     if (this.handle && Date.now() - this.roomAt > 5 * 60_000) {
       this.roomAt = Date.now()

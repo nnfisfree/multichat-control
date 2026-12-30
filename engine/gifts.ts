@@ -1,18 +1,22 @@
 import type { StreamEvent } from '../shared/types'
 
-/* A gift bomb is one row; its single gifts ("gifted a sub to X") go inside it instead of being rows of their
-   own. Every platform and alert service reports them a bit differently, so these work from what any of them
-   sends. */
+// A gift bomb is one row with its single gifts inside. Every service words them differently.
 
-// singles: "gifted a sub to X" (SE / SL), "gifted a Tier 1 sub to" + subject (Twitch)
+// "gifted a sub to X" from SE and SL, "gifted a Tier 1 sub to" from Twitch
+
 const SINGLE_GIFT = /^gifted an? (tier \S+ )?(sub|membership) to\b/i
-// bombs: "gifted 5 subs to the community", "gifted 10 memberships", Kick's "gifted 3 subs"
+
+// "gifted 5 subs to the community", "gifted 10 memberships", "gifted 3 subs"
+
 const GIFT_BOMB = /^gifted (\d+|some) (subs?|memberships?)\b/i
-// the singles come within seconds of the bomb; two bombs from one person can be a minute apart
+
+// singles follow within seconds, the next bomb can be a minute away
+
 const BOMB_MS = 2 * 60_000
 const LOOK_BACK = 800
 
-/** Who got this single gifted sub or membership, or undefined if `e` isn't one. */
+/** undefined if it isn't a single gift */
+
 export function giftRecipient(e: StreamEvent): string | undefined {
   if (e.type !== 'gift' || e.test) return undefined
   if (e.giftTo) return e.giftTo
@@ -20,7 +24,8 @@ export function giftRecipient(e: StreamEvent): string | undefined {
   return e.subject ?? /\bto (.+)$/i.exec(e.text)?.[1]?.trim()
 }
 
-/** How many subs a gift bomb gave (Infinity for "some"), 0 if `e` isn't one. */
+/** Infinity for "some", 0 if it isn't a bomb */
+
 export function bombSize(e: StreamEvent): number {
   if (e.type !== 'gift' || e.test || e.giftTo) return 0
   const m = GIFT_BOMB.exec(e.text)
@@ -35,10 +40,8 @@ function belongs(bomb: StreamEvent, single: StreamEvent): boolean {
 
 const sameRecipient = (a: StreamEvent, b: StreamEvent): boolean => giftRecipient(a)?.toLowerCase() === giftRecipient(b)?.toLowerCase()
 
-/**
- * The bomb in `list` that `single` belongs to: one that already has this recipient (a second report of the same
- * gift), else the newest one with room left.
- */
+/** The bomb that already has this name, or else the newest with room left. */
+
 export function bombFor(list: StreamEvent[], single: StreamEvent): StreamEvent | undefined {
   if (!giftRecipient(single)) return undefined
   let open: StreamEvent | undefined
@@ -51,7 +54,6 @@ export function bombFor(list: StreamEvent[], single: StreamEvent): StreamEvent |
   return open
 }
 
-/** Listed singles that belong to `bomb`, up to its size. A second report of a recipient it has counts too. */
 export function singlesOf(list: StreamEvent[], bomb: StreamEvent): StreamEvent[] {
   const size = bombSize(bomb)
   if (!size) return []
@@ -67,7 +69,8 @@ export function singlesOf(list: StreamEvent[], bomb: StreamEvent): StreamEvent[]
   return out
 }
 
-/** `bomb` with `singles` added to its gifts, each recipient once, oldest first. */
+/** each name once, oldest first */
+
 export function withGifts(bomb: StreamEvent, singles: StreamEvent[]): StreamEvent {
   const gifts = [...(bomb.gifts ?? [])]
   for (const s of singles) {
@@ -79,7 +82,8 @@ export function withGifts(bomb: StreamEvent, singles: StreamEvent[]): StreamEven
   return { ...bomb, gifts: gifts.sort((a, b) => a.ts - b.ts) }
 }
 
-/** Saved lists from older versions still have the singles as rows: folds them into their bombs. */
+/** older saves still have the singles as rows */
+
 export function foldGifts(sorted: StreamEvent[]): StreamEvent[] {
   const out = sorted.filter((e) => !giftRecipient(e))
   const loose: StreamEvent[] = []
@@ -91,7 +95,8 @@ export function foldGifts(sorted: StreamEvent[]): StreamEvent[] {
   return out.concat(loose).sort((a, b) => a.ts - b.ts)
 }
 
-/** Every id a list covers, the singles inside its bombs included. */
+/** with the singles inside bombs */
+
 export function idsOf(events: StreamEvent[]): string[] {
   return events.flatMap((e) => [e.id, ...(e.gifts ?? []).map((g) => g.id)])
 }

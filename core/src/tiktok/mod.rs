@@ -1,5 +1,4 @@
-//! TikTok LIVE chat, read-only, over the unofficial "Webcast" connection (see PROTOCOL.md). The user's Euler
-//! Stream key signs it; checking whether someone is live is free.
+// TikTok has no official API for this. The user's Euler Stream key signs the connection.
 
 mod proto;
 
@@ -27,7 +26,8 @@ fn http() -> &'static reqwest::Client {
     CLIENT.get_or_init(|| reqwest::Client::builder().timeout(Duration::from_secs(15)).user_agent(UA).build().expect("http client"))
 }
 
-/// "@Name", "tiktok.com/@name/live" or "name" -> "name". None if it can't be a TikTok handle.
+// None if it can't be a TikTok name
+
 pub fn clean_handle(input: &str) -> Option<String> {
     let mut s = input.trim();
     if let Some(i) = s.find("tiktok.com/") {
@@ -51,7 +51,8 @@ pub struct Room {
     followers: Option<i64>,
 }
 
-/// Reads TikTok's api-live endpoint (no signing, no Euler quota). liveRoom.status 2 = live, 4 = ended.
+// Free, no Euler quota. Status 2 is live, 4 is ended.
+
 #[tauri::command]
 pub async fn tiktok_room(username: String) -> Result<Room, String> {
     let handle = clean_handle(&username).ok_or("That doesn't look like a TikTok username.")?;
@@ -86,8 +87,8 @@ pub async fn tiktok_room(username: String) -> Result<Room, String> {
     })
 }
 
-/// Saves the key after one free test call (rate limits, which costs nothing). None forgets it.
-/// Returns how many connections a day the key allows, for the Settings line.
+// The test call is free. Returns the connections a day this key allows.
+
 #[tauri::command]
 pub async fn tiktok_key(key: Option<String>) -> Result<Option<i64>, String> {
     let Some(key) = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty()) else {
@@ -121,11 +122,11 @@ fn running() -> &'static Mutex<HashMap<u64, tauri::async_runtime::JoinHandle<()>
     R.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Why a connection ended. The engine decides what to do from `code`.
+// the engine decides by `code`
+
 struct End { code: &'static str, message: String }
 fn end(code: &'static str, message: impl Into<String>) -> End { End { code, message: message.into() } }
 
-/// Opens the room. "tiktok:open", "tiktok:items" and "tiktok:end" carry the returned id.
 #[tauri::command]
 pub fn tiktok_connect(app: AppHandle, room_id: String) -> u64 {
     let id = NEXT.fetch_add(1, Ordering::SeqCst);
@@ -147,8 +148,8 @@ pub fn tiktok_disconnect(id: u64) {
     }
 }
 
-/// Euler signs the connection: first batch of messages, push server, and a cookie to send along.
-/// `key` None is Euler's anonymous tier, only used by the live test below.
+// No key means Euler's free tier, only for the live test below.
+
 async fn sign(room_id: &str, key: Option<&str>) -> Result<(FetchResult, String, String), End> {
     let mut u = url::Url::parse(&format!("{EULER}/webcast/rooms/{room_id}/connect")).map_err(|_| end("error", "Bad room id."))?;
     u.query_pairs_mut()
@@ -174,7 +175,9 @@ async fn sign(room_id: &str, key: Option<&str>) -> Result<(FetchResult, String, 
         _ => return Err(end("error", format!("Euler Stream error (HTTP {status}). {}", server_says()))),
     }
     let cookie = cookie.ok_or_else(|| end("error", "Euler Stream didn't send the TikTok cookie. Try again in a minute."))?;
-    // Set-Cookie style: only the first name=value counts
+
+    // only the first name=value counts
+
     let cookie = cookie.split(';').next().unwrap_or_default().trim().to_string();
     let first = FetchResult::decode(bytes.as_ref()).map_err(|e| end("error", format!("Couldn't read Euler's reply ({e}).")))?;
     if first.push_server.is_empty() || first.cursor.is_empty() {
@@ -183,7 +186,8 @@ async fn sign(room_id: &str, key: Option<&str>) -> Result<(FetchResult, String, 
     Ok((first, cookie, real_room))
 }
 
-/// The push server address with the parameters tiktok.com's own player sends.
+// what tiktok.com's own player sends
+
 fn socket_url(first: &FetchResult, room_id: &str) -> String {
     let mut q = url::form_urlencoded::Serializer::new(String::new());
     let mut params: Vec<(String, String)> = [
@@ -230,10 +234,11 @@ async fn session(app: &AppHandle, id: u64, room_id: &str) -> Result<(), End> {
     }, || { let _ = app.emit("tiktok:open", json!({ "id": id })); }).await
 }
 
-/// Holds the socket until it ends: enter the room, heartbeat, ack, decode, hand items over.
 async fn pump(first: FetchResult, cookie: String, room_id: String, id: u64, mut items_out: impl FnMut(Vec<Value>, bool), opened: impl FnOnce()) -> Result<(), End> {
     let room_num: i64 = room_id.parse().map_err(|_| end("error", "Bad room id."))?;
-    // the first batch has the last few comments, so chat isn't empty on connect
+
+    // has the last few comments, so chat isn't empty at first
+
     let (items, ended) = decode_batch(&first);
     if !items.is_empty() { items_out(items, true); }
     if ended { return Err(end("offline", "The stream ended.")); }
@@ -294,7 +299,7 @@ async fn pump(first: FetchResult, cookie: String, room_id: String, id: u64, mut 
     }
 }
 
-// Into the JSON that engine/platforms/tiktok/normalize.ts reads.
+// engine/platforms/tiktok/normalize.ts reads this
 
 fn img(i: &Option<Image>) -> Option<String> {
     i.as_ref().and_then(|i| i.url_list.iter().find(|u| u.starts_with("https://")).or(i.url_list.first()).cloned())
@@ -317,7 +322,8 @@ fn identity(i: &Option<Identity>) -> Value {
     json!({ "mod": i.moderator, "sub": i.subscriber, "anchor": i.anchor, "gifter": i.gift_giver, "follower": i.follower })
 }
 
-/// Message id and time. TikTok's times are ms, sometimes seconds.
+// TikTok sends ms, but sometimes seconds
+
 fn head(c: &Option<Common>, fallback_id: i64) -> (String, i64) {
     let c = c.clone().unwrap_or_default();
     let id = if c.msg_id != 0 { c.msg_id } else { fallback_id };
@@ -329,7 +335,8 @@ fn chrono_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
-/// Items for the engine, and whether the stream ended.
+// the bool is true when the stream ended
+
 fn decode_batch(b: &FetchResult) -> (Vec<Value>, bool) {
     let mut items = Vec::new();
     let mut ended = false;
@@ -449,8 +456,8 @@ mod tests {
         assert!(back.need_ack);
     }
 
-    /// Real end-to-end check against a live stream, on Euler's anonymous tier (5 a minute, so it's
-    /// opt-in): TIKTOK_LIVE_USER=lofigirl cargo test live_room -- --ignored --nocapture
+    // Needs a real live stream: TIKTOK_LIVE_USER=lofigirl cargo test live_room -- --ignored --nocapture
+
     #[test]
     #[ignore]
     fn live_room() {

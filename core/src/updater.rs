@@ -1,5 +1,4 @@
-//! Updates from GitHub releases. An exe must match GitHub's SHA-256 and carry a release-key signature. The key
-//! is never on GitHub, so a hijacked account can't push a fake update.
+// An update must match GitHub's checksum and our signature, so a hacked GitHub account can't push a fake one.
 
 use crate::paths::{data_dir, exe_dir};
 use crate::storage::log;
@@ -13,21 +12,22 @@ use tauri_plugin_opener::OpenerExt;
 
 const UPDATE_REPO: &str = "nnfisfree/multichat-control";
 const FIRST_CHECK: Duration = Duration::from_secs(20);
-/// 12 requests an hour, well under the 60 GitHub allows per IP without a login (a 304 counts too).
+
+// GitHub allows 60 an hour without a login
+
 const CHECK_EVERY: Duration = Duration::from_secs(5 * 60);
 const EXE: &str = "Multichat-Control.exe";
 
-/// Public halves of the Ed25519 keys that sign releases (scripts/update-key.mjs). More than one so a
-/// new key can be added a release before the old one is retired.
+// The public keys that sign releases. A new one goes in a release before the old one leaves.
+
 const UPDATE_KEYS: &[&str] = &["s0Dc6htv+xFvTVQSrwwdHXDJTuvoWpSHueWIODv3iSQ="];
 
-/// What a release signature covers: the version and the exe's SHA-256. Signing the version too
-/// means an old signed exe can't be passed off as a newer release.
+// With the version in it, an old signed exe can't pass as a new one.
+
 fn signed_message(version: &str, sha256: &str) -> String {
     format!("MultichatControl update\n{version}\n{sha256}")
 }
 
-/// Checks a base64 signature (the release's .sig asset) against the built-in keys.
 fn signature_ok(version: &str, sha256: &str, sig_b64: &str) -> bool {
     use aws_lc_rs::signature::{UnparsedPublicKey, ED25519};
     use base64::Engine;
@@ -74,7 +74,8 @@ fn setting_bool(name: &str, default: bool) -> bool {
         .unwrap_or(default)
 }
 
-/// "0.2.1" or "v0.3.0-beta.1" split into comparable parts. A full release beats its pre-releases.
+// a full release beats its pre-releases
+
 fn version_key(v: &str) -> (Vec<u64>, Option<String>) {
     let v = v.trim().trim_start_matches(['v', 'V']);
     let (main, pre) = match v.split_once('-') { Some((m, p)) => (m, Some(p.to_string())), None => (v, None) };
@@ -95,13 +96,15 @@ fn newer(a: &str, b: &str) -> bool {
     }
 }
 
-/// The last release list GitHub sent, with its ETag, so an unchanged list doesn't have to be sent again.
+// GitHub answers 304 when nothing changed
+
 fn cached() -> &'static Mutex<Option<(String, Vec<Value>)>> {
     static C: std::sync::OnceLock<Mutex<Option<(String, Vec<Value>)>>> = std::sync::OnceLock::new();
     C.get_or_init(|| Mutex::new(None))
 }
 
-/// The project's releases, newest first. Uses the cached copy when GitHub says nothing changed.
+// newest first
+
 async fn releases() -> Result<Vec<Value>, String> {
     let etag = cached().lock().unwrap().as_ref().map(|(e, _)| e.clone());
     let mut req = http().get(format!("https://api.github.com/repos/{UPDATE_REPO}/releases?per_page=15"))
@@ -137,7 +140,9 @@ async fn check(app: &AppHandle, manual: bool) -> Value {
         let status = u.state["status"].as_str().unwrap_or("");
         if status == "downloading" || status == "ready" { return u.state.clone(); }
     }
-    // background checks run every few minutes, so only a manual check shows "checking"
+
+    // the automatic checks stay quiet
+
     if manual { set(app, json!({ "status": "checking", "error": null })); }
     let result: Result<Option<(Value, Found)>, String> = async {
         let releases = releases().await?;
@@ -151,7 +156,6 @@ async fn check(app: &AppHandle, manual: bool) -> Value {
         let asset = r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"].as_str().is_some_and(|n| n.to_ascii_lowercase().ends_with("-portable.exe")))).cloned();
         let sha = asset.as_ref().and_then(|a| a["digest"].as_str()).and_then(|d| d.strip_prefix("sha256:")).map(str::to_ascii_lowercase).filter(|s| s.len() == 64);
         let url = asset.as_ref().and_then(|a| a["browser_download_url"].as_str()).map(String::from);
-        // the signature sits next to the exe as <exe name>.sig
         let sig_name = asset.as_ref().and_then(|a| a["name"].as_str()).map(|n| format!("{n}.sig").to_ascii_lowercase());
         let sig_url = r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"].as_str().map(str::to_ascii_lowercase) == sig_name))
             .and_then(|x| x["browser_download_url"].as_str()).map(String::from);
@@ -160,7 +164,9 @@ async fn check(app: &AppHandle, manual: bool) -> Value {
             "version": version,
             "notes": r["body"].as_str().unwrap_or("").chars().take(20000).collect::<String>(),
             "page": r["html_url"],
-            // only signed assets with a GitHub checksum are allowed to auto-install
+
+            // no signature or checksum, no install
+
             "canInstall": url.is_some() && sha.is_some() && sig_url.is_some(),
             "size": asset.as_ref().map(|a| a["size"].clone()).unwrap_or(Value::Null),
         });
@@ -175,7 +181,9 @@ async fn check(app: &AppHandle, manual: bool) -> Value {
         }
         Err(e) => {
             log("update", &format!("check failed: {e}"));
-            // background checks stay quiet (and keep a found update showing), only a manual check shows the error
+
+            // only a manual check shows errors
+
             if manual { set(app, json!({ "status": "error", "error": e })) } else { updater().lock().unwrap().state.clone() }
         }
     }
@@ -195,7 +203,6 @@ pub async fn update_check(app: AppHandle, manual: Option<bool>) -> Value {
     check(&app, manual.unwrap_or(true)).await
 }
 
-/// Checks shortly after start, then every few minutes, if auto-checks are on.
 #[tauri::command]
 pub fn update_start(app: AppHandle) {
     static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -217,8 +224,6 @@ fn fail(app: &AppHandle, msg: &str) -> Result<(), String> {
     Err(msg.to_string())
 }
 
-/// Downloads the new exe next to the current one and verifies it against GitHub's checksum and the
-/// release signature.
 #[tauri::command]
 pub async fn update_download(app: AppHandle) -> Result<(), String> {
     if crate::paths::store_package().is_some() {
@@ -234,7 +239,9 @@ pub async fn update_download(app: AppHandle) -> Result<(), String> {
     }
     set(&app, json!({ "status": "downloading", "progress": 0 }));
     let result: Result<(), String> = async {
-        // the signature first: it's tiny, and without a good one there's no point downloading
+
+        // it's tiny, and without a good one there's no point in downloading
+
         let sig = http().get(&sig_url).timeout(Duration::from_secs(60)).send().await.map_err(|e| e.to_string())?;
         if !sig.status().is_success() { return Err(format!("Download failed ({}).", sig.status().as_u16())); }
         let sig = sig.text().await.map_err(|e| e.to_string())?;
@@ -271,7 +278,8 @@ pub async fn update_download(app: AppHandle) -> Result<(), String> {
     }
 }
 
-/// Swaps in the new exe, starts it and exits. The engine flushes pending writes first.
+// the engine saves everything first
+
 #[tauri::command]
 pub fn update_install(app: AppHandle) -> Result<(), String> {
     if crate::paths::store_package().is_some() {
@@ -283,7 +291,9 @@ pub fn update_install(app: AppHandle) -> Result<(), String> {
     let _ = std::fs::remove_file(&old);
     std::fs::rename(&exe, &old).map_err(|e| e.to_string())?;
     if let Err(e) = std::fs::rename(&new, &exe) {
-        // put the current exe back so the app keeps working
+
+        // put the old exe back so the app keeps working
+
         let _ = std::fs::rename(&old, &exe);
         return Err(e.to_string());
     }
@@ -302,8 +312,8 @@ pub fn update_open_page(app: AppHandle) {
     }
 }
 
-/// After an update the old copy may still be closing, and the one-copy rule would then close both. Its renamed
-/// exe only exists while it runs, so that's what we wait for.
+// The renamed old exe is only there while the old copy runs, so wait for that.
+
 pub fn wait_for_previous() {
     #[cfg(windows)]
     {
@@ -327,7 +337,9 @@ pub fn wait_for_previous() {
             let mut ok = Process32FirstW(snap, &mut e) != 0;
             while ok {
                 let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
-                // a process keeps the file name it was started with, even after the rename
+
+                // a process keeps the name it started with
+
                 if e.th32ProcessID != me && String::from_utf16_lossy(&e.szExeFile[..len]).to_lowercase() == name {
                     let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, e.th32ProcessID);
                     if !h.is_null() {
@@ -346,7 +358,6 @@ pub fn wait_for_previous() {
     }
 }
 
-/// Deletes the exe a previous update replaced.
 pub fn remove_old_exe() {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(exe.with_extension("exe.old"));
@@ -357,7 +368,8 @@ pub fn remove_old_exe() {
 mod tests {
     use super::signature_ok;
 
-    // made with the real release key (scripts/update-key.mjs) over version 1.2.3 and sha "a"×64
+    // made with the real key, over version 1.2.3 and "a"×64
+
     const SIG: &str = "QetSFWi4aTRS+TOaACTTw99KPYlNZbRZCTTaSQq/wqdVvwpyazeX+nqh5CsyUYsbHIkVxNHsXK7a0i4apzQ6Ag==";
 
     #[test]

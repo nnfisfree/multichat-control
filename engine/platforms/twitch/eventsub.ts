@@ -4,16 +4,16 @@ import { backoff, message } from '../../net'
 const URL_DEFAULT = 'wss://eventsub.wss.twitch.tv/ws'
 
 export interface EventSubHandlers {
-  /** New session, subscriptions need creating. */
+
+  /** a new session needs new subscriptions */
+
   onSession(sessionId: string): Promise<void>
   onNotification(type: string, messageId: string, event: any): void
   onState(state: 'connected' | 'reconnecting', detail?: string): void
 }
 
-/**
- * EventSub over WebSocket. `session_reconnect` keeps the subscriptions; any other drop loses them. Twitch
- * doesn't replay anything missed in between.
- */
+/** `session_reconnect` keeps the subscriptions, any other drop loses them and what came in between. */
+
 export class EventSub {
   private socket: WebSocket | null = null
   private watchdog: ReturnType<typeof setTimeout> | null = null
@@ -58,7 +58,9 @@ export class EventSub {
       const type = msg.metadata?.message_type
       const id = msg.metadata?.message_id
       if (id) {
-        // Twitch can redeliver, drop dupes
+
+        // Twitch can send things twice
+
         if (this.seen.has(id)) return
         this.seen.add(id)
         if (this.seen.size > 2000) this.seen.delete(this.seen.values().next().value!)

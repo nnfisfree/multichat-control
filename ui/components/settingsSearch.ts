@@ -2,13 +2,12 @@ import { ANIMATION_KINDS, DEFAULT_ANIMATIONS, DEFAULT_SETTINGS, animationPref, t
 
 export type Category = 'connections' | 'appearance' | 'chat' | 'events' | 'app' | 'about'
 
-/**
- * Everything the Settings search can find. `words` are extra terms that aren't in the title. Keep it in step
- * with the pages when a setting is added, moved or renamed.
- */
+/** Update this when a setting is added, moved or renamed. */
+
 export interface SearchEntry { title: string; desc: string; cat: Category; target: string; words?: string; needs?: SearchNeed }
 
-/** Sections that only show once something is connected: a support service, or TikTok set up. */
+/** only there once something is connected */
+
 export type SearchNeed = 'supporters' | 'tiktok'
 
 export const SEARCH_INDEX: SearchEntry[] = [
@@ -59,7 +58,8 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'In Memory', desc: 'The dedication', cat: 'about', target: 'memory' }
 ]
 
-/** Entries matching every word typed, best matches (title hits) first. Sections hidden right now (see `needs`) are left out. */
+/** Titles count more than the other words. */
+
 export function searchSettings(query: string, has: Record<SearchNeed, boolean>): SearchEntry[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return []
@@ -74,7 +74,8 @@ export function searchSettings(query: string, has: Record<SearchNeed, boolean>):
   return scored.sort((a, b) => b[1] - a[1]).map(([e]) => e)
 }
 
-/** Settings each page owns, for the "changed from the defaults" count on its tab. */
+/** for the "changed" number on each tab */
+
 const PAGE_KEYS: Partial<Record<Category, (keyof Settings)[]>> = {
   appearance: ['theme', 'skinEffects', 'windowOpacity', 'alwaysOnTop', 'cornerRounding', 'windowWobble', 'wobbleIntensity', 'connectionLine', 'edgeLight', 'uiFont', 'chatFont', 'fontScale'],
   chat: ['showTimestamps', 'keepChatHistory', 'linkPreviews', 'spamWarnings', 'showPronouns', 'emoteProviders'],
@@ -82,7 +83,8 @@ const PAGE_KEYS: Partial<Record<Category, (keyof Settings)[]>> = {
   app: ['closeAction', 'confirmActions', 'showClock', 'showStats', 'autoUpdate', 'updatePrereleases']
 }
 
-// key order can differ between saved files and the defaults, so compare sorted
+// the order of the keys can differ
+
 const same = (a: unknown, b: unknown): boolean => {
   if (a === b) return true
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
@@ -91,11 +93,14 @@ const same = (a: unknown, b: unknown): boolean => {
   return ka.length === kb.length && ka.every((k, i) => k === kb[i] && same((a as any)[k], (b as any)[k]))
 }
 
-/** How many of a page's settings differ from a fresh install. A missing value counts as the default. */
+/** a missing value counts as the default */
+
 export function changedCount(s: Settings, cat: Category): number {
   return (PAGE_KEYS[cat] ?? []).filter((k) => {
     if (s[k] === undefined) return false
-    // older files miss the newer animation kinds; those count as their defaults
+
+    // older files don't have every kind
+
     if (k === 'animations') return ANIMATION_KINDS.some((kind) => !same(animationPref(s, kind), DEFAULT_ANIMATIONS[kind]))
     return !same(s[k], DEFAULT_SETTINGS[k])
   }).length

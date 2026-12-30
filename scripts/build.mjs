@@ -1,5 +1,5 @@
-// Release build without the build machine's paths: Rust puts source paths, user name included, in panic
-// messages. They're worked out here and never written to a committed file.
+// Rust puts file paths, with your user name, in its error messages. This build takes them out.
+
 import { spawnSync } from 'node:child_process'
 import { availableParallelism, homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -11,8 +11,8 @@ const rustupHome = process.env.RUSTUP_HOME || join(homedir(), '.rustup')
 const remap = [[cargoHome, 'cargo'], [rustupHome, 'rustup'], [root, 'src'], [homedir(), 'home']]
 const flags = remap.map(([from, to]) => `--remap-path-prefix=${from}=${to}`).join(' ')
 
-// MSVC needs /d1trimfile to do the same for C code (aws-lc). Some files arrive by their short 8.3 path, so trim
-// that too.
+// the same for C code, and some files come by their short 8.3 path
+
 const shortPath = (p) => {
   const r = spawnSync('cmd', ['/d', '/c', `for %I in ("${p}") do @echo %~sI`], { encoding: 'utf8', windowsVerbatimArguments: true })
   return (r.stdout || '').trim()
@@ -20,7 +20,8 @@ const shortPath = (p) => {
 const cdirs = [...new Set(remap.flatMap(([from]) => [from, shortPath(from)]).filter(Boolean))]
 const cflags = cdirs.map((d) => `/d1trimfile:${d}\\`).join(' ')
 
-// every core: Rust crates in parallel, and C code built through CMake (aws-lc) too
+// use every core
+
 const cores = String(availableParallelism())
 
 const extra = process.argv.slice(2)

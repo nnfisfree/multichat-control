@@ -4,9 +4,13 @@ import { log } from '../../log'
 import type { KickRealtime } from './discovery'
 
 const SILENCE_LIMIT_MS = 90000
-// rejoin this long before the guest token expires so the swap isn't noticeable
+
+// early enough that nobody notices the switch
+
 const TOKEN_MARGIN_S = 90
-// the new connection must be subscribed within this, or the old one just carries on
+
+// or the old connection just stays
+
 const HANDOVER_TIMEOUT_MS = 20000
 const DEDUPE_MS = 30000
 
@@ -15,20 +19,22 @@ export interface KickSocketHandlers {
   onState(state: 'connected' | 'reconnecting', detail?: string): void
 }
 
-/**
- * Client for the Centrifugo socket behind kick.com. Undocumented, so this is based on what the site
- * actually sends: newline-separated JSON commands, an empty `{}` frame for ping/pong, events in `push`.
- */
+/** Kick doesn't document this. It's JSON lines, `{}` for ping and pong, and events in `push`. */
+
 export class KickSocket {
   private ws: WebSocket | null = null
-  /** Next connection while the token is renewed. Takes over once it's subscribed. */
+
+  /** takes over once it's subscribed */
+
   private standby: WebSocket | null = null
   private retry: ReturnType<typeof setTimeout> | null = null
   private watchdog: ReturnType<typeof setTimeout> | null = null
   private renew: ReturnType<typeof setTimeout> | null = null
   private attempt = 0
   private stopped = true
-  // pushes seen in the last few seconds, both sockets deliver them while they overlap
+
+  // both sockets send these while they overlap
+
   private recent = new Map<string, number>()
 
   constructor(private auth: () => Promise<KickRealtime>, private channels: string[], private h: KickSocketHandlers) {}
@@ -64,10 +70,8 @@ export class KickSocket {
     this.retry = setTimeout(() => void this.open(), wait)
   }
 
-  /**
-   * The guest token runs out every ~45 minutes. A second connection takes over before that, so no chat is lost.
-   * If it fails, the old one keeps going.
-   */
+  /** The guest token lasts about 45 minutes. A second connection takes over first, so no chat gets lost. */
+
   private async swap(): Promise<void> {
     if (this.stopped || this.standby) return
     let creds: KickRealtime
@@ -95,7 +99,9 @@ export class KickSocket {
     const ws = new WebSocket(creds.url, { headers: { Origin: 'https://kick.com' } })
     if (standby) this.standby = ws
     else this.ws = ws
-    // replies we still wait for: connect (id 1) and one per channel
+
+    // one for connecting, one per channel
+
     let pending = this.channels.length + 1
     const giveUp = standby ? setTimeout(() => {
       if (this.standby !== ws) return
@@ -165,7 +171,8 @@ export class KickSocket {
     ws.on('error', () => ws.terminate())
   }
 
-  /** False for a push the other connection already delivered. */
+  /** false if the other connection already had it */
+
   private firstTime(push: any): boolean {
     const pub = push.pub
     const key = pub.offset !== undefined ? `${push.channel}#${pub.offset}` : `${push.channel}|${typeof pub.data === 'string' ? pub.data : JSON.stringify(pub.data)}`
@@ -183,7 +190,11 @@ export class KickSocket {
     if (typeof data === 'string') {
       try {
         data = JSON.parse(data)
-      } catch { /* keep the raw string */ }
+      } catch {
+
+        // keep the raw text
+
+      }
     }
     if (payload.event) this.h.onEvent(payload.event, data)
   }

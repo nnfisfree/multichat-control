@@ -1,25 +1,32 @@
 import type { HypeTrain, Pinata, PinataHit, PinataHitLevel, StreamEvent } from '../shared/types'
 import { log } from './log'
 
-/* Twitch Piñatas arrive as a kind of Hype Train, and apps don't get the hits or the crack stage. So hits come
-   from Bits, subs and gifts, and the stage follows the train's progress. */
+// Twitch sends Piñatas as a Hype Train without the hits, so those come from Bits, subs and gifts.
 
-/** How many Hype Train points a contribution is worth: Bits 1 each, subs 500 / 1000 / 2500. */
+/** a Bit is 1 point, subs are 500, 1000 or 2500 */
+
 const SUB_POINTS: Record<string, number> = { 'Tier 1': 500, Prime: 500, 'Tier 2': 1000, 'Tier 3': 2500 }
 const COMMUNITY_GIFT = /^gifted (\d+) subs?\b/i
 const SINGLE_GIFT = /^gifted an? /i
-// a gift bomb also sends one event per recipient: those are the same swing
+
+// a bomb also sends one event per name, that's the same swing
+
 const BOMB_MS = 15_000
 const MAX_HITS = 20
-// a train that starts this soon after a break is the one the break kicked off
+
+// a train this soon was started by the break
+
 const FOLLOW_UP_MS = 30_000
-// how long the ending stays: break video, then up to four panels (the reward one 5 s) / "Time's up" for 6 s
+
+// the break video and up to four panels
+
 const BROKEN_SHOW_MS = 24_000
 const EXPIRED_SHOW_MS = 9_000
 
 export const isPinataType = (type: unknown): boolean => typeof type === 'string' && /pi(n|ñ)ata/i.test(type)
 
-/** Twitch's sizes go SMALL, MEDIUM, LARGE, XLARGE; the exact cut-offs aren't public. */
+/** Twitch doesn't say where the sizes start, so this is a guess */
+
 export function hitLevel(points: number): PinataHitLevel {
   if (points >= 5000) return 'smash'
   if (points >= 1000) return 'slam'
@@ -51,10 +58,8 @@ export class PinataTracker {
     return this.cur
   }
 
-  /**
-   * A Hype Train update from Twitch (null = it ended). true when it belonged to a Piñata, so the
-   * caller doesn't show it as a train.
-   */
+  /** null means it ended. Returns true if it was a Piñata. */
+
   train(t: HypeTrain | null): boolean {
     if (t?.type === 'pinata') {
       const stage = t.goal > 0 ? (Math.min(2, Math.floor((t.progress / t.goal) * 3)) as Pinata['stage']) : 0
@@ -80,7 +85,9 @@ export class PinataTracker {
       this.clearTimer = setTimeout(() => this.clear(), broken ? BROKEN_SHOW_MS : EXPIRED_SHOW_MS)
       return true
     }
-    // a real train right after a break: the break kicked it off
+
+    // the break started this train
+
     if (t && this.cur?.outcome === 'broken' && !this.cur.followUpTrain && Date.now() - this.endedAt < FOLLOW_UP_MS) {
       this.cur = { ...this.cur, followUpTrain: true }
       this.push(this.cur)
@@ -88,7 +95,8 @@ export class PinataTracker {
     return false
   }
 
-  /** A new event: while a Piñata is up, Bits, subs and gifts on Twitch are swings at it. */
+  /** Bits, subs and gifts are swings. */
+
   event(e: StreamEvent): void {
     const p = this.cur
     if (!p || p.outcome !== 'live' || e.platform !== p.platform || e.history || e.test || e.source) return

@@ -2,14 +2,17 @@ import type { Platform, SevenTvLook } from '../../shared/types'
 import { fetchJson, message } from '../net'
 import { log } from '../log'
 
-/**
- * 7TV name paints and badges, from its public v4 GraphQL API. The whole catalogue is loaded once, then each
- * chatter is looked up about once per session.
- */
+/** Loads all of 7TV's paints and badges once, then asks for each chatter once per session. */
 
 const GQL = 'https://7tv.io/v4/gql'
-const BATCH = 40 // 50 is about 7TV's complexity limit for this query, keep some room
-const WAIT_MS = 400 // gather the chatters of a burst into one request
+
+// 7TV refuses more than about 50
+
+const BATCH = 40
+
+// waits for a few chatters, then asks once
+
+const WAIT_MS = 400
 const MAX_CACHE = 5000
 const CATALOGUE_RETRY_MS = 5 * 60_000
 
@@ -37,7 +40,8 @@ const gql = async (query: string): Promise<any> => {
 
 const stops = (list: any[]): string => (list ?? []).map((s: any) => `${s.color.hex} ${Math.round(s.at * 1000) / 10}%`).join(', ')
 
-/** Picks the animated WebP when there is one, at 2x for crisp text. */
+/** 2x, so it looks sharp */
+
 function pickImage(images: any[], scale = 2): string | undefined {
   const webp = (images ?? []).filter((i: any) => i.mime === 'image/webp')
   const animated = webp.filter((i: any) => i.frameCount > 1)
@@ -45,11 +49,12 @@ function pickImage(images: any[], scale = 2): string | undefined {
   return (pool.find((i: any) => i.scale === scale) ?? pool[0])?.url
 }
 
-/** Turns a 7TV paint into CSS: background layers clipped to the text, shadows as drop-shadow filters. */
 function paintCss(p: any): NonNullable<SevenTvLook['paint']> | undefined {
   const images: string[] = []
   const sizes: string[] = []
-  // 7TV lists layers bottom first, CSS paints the first background on top
+
+  // 7TV lists the bottom layer first, CSS the top one
+
   for (const layer of [...(p.data?.layers ?? [])].reverse()) {
     const t = layer.ty ?? {}
     switch (t.__typename) {
@@ -78,7 +83,8 @@ export class SevenTvCosmetics {
   private queue: { key: string; service: Service; id: string }[] = []
   private timer: ReturnType<typeof setTimeout> | null = null
 
-  /** `found` gets "platform:userId" and the look; only called for chatters that have something on. */
+  /** only called for chatters who wear something */
+
   constructor(private found: (key: string, look: SevenTvLook) => void) {}
 
   request(platform: Platform, userId: string): void {
@@ -132,7 +138,9 @@ export class SevenTvCosmetics {
           if (paint || badge) this.found(u.key, { paint, badge })
         })
       } catch {
-        // temporary trouble: let these chatters be asked about again on their next message
+
+        // ask again on their next message
+
         for (const u of batch) this.known.delete(u.key)
         return
       }

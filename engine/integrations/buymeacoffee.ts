@@ -6,29 +6,38 @@ import { money, text, type AlertContext, type AlertService } from './alerts'
 const API = 'https://developers.buymeacoffee.com/api/v1'
 const STATE_FILE = 'bmc-state.json'
 
-// Tips get checked often; memberships and shop purchases change less, see below.
+// the rest changes less often
+
 const TIPS_EVERY = 15_000
-// a token is only treated as gone after this many 401/403 answers in a row
+
+// one refusal can be a hiccup
+
 const REFUSALS_BEFORE_LOGOUT = 3
 const SUBS_EVERY = 60_000
-// Full scan of every member's renewal date. Page 1 alone is checked every minute.
+
+// the first page alone is checked every minute
+
 const FULL_SCAN_EVERY = 5 * 60_000
-// safety cap on pages per list
 const MAX_PAGES = 40
 const MAX_SEEN = 3000
 
-/** A membership or monthly donation, as of the last check. */
 interface SubState {
-  /** Start of the current paid period (ms). Moves forward on renewal. */
+
+  /** moves forward when they renew */
+
   periodStart: number
   months: number
   active: boolean
-  /** Hash of the supporter, never the email itself. Lets months add up if they leave and re-join. */
+
+  /** a hash, never the email, so months add up when someone comes back */
+
   who: string
 }
 
 interface BmcState {
-  /** false until the first full scan. Whatever that finds is history, not news. */
+
+  /** what the first full scan finds is old news */
+
   synced: boolean
   tips: string[]
   extras: string[]
@@ -37,16 +46,15 @@ interface BmcState {
 
 const emptyState = (): BmcState => ({ synced: false, tips: [], extras: [], subs: {} })
 
-// REST and webhook payloads use different field names; take the first one that's there.
+// the API and the webhooks name things differently
+
 function pick(o: any, ...keys: string[]): any {
   for (const k of keys) if (o?.[k] !== undefined && o?.[k] !== null && o?.[k] !== '') return o[k]
   return undefined
 }
 
-/**
- * BMC dates show up as "2026-11-14 18:03:11" (UTC), as ISO strings, or as unix seconds.
- * Returns ms, or 0 if there's nothing usable.
- */
+/** "2026-11-14 18:03:11" (UTC), ISO or unix seconds. Returns ms, 0 if there's nothing. */
+
 export function bmcTime(v: unknown): number {
   if (typeof v === 'number') return v < 1e12 ? v * 1000 : v
   const s = typeof v === 'string' ? v.trim() : ''
@@ -57,10 +65,8 @@ export function bmcTime(v: unknown): number {
   return Number.isFinite(t) ? t : 0
 }
 
-/**
- * Billing months between a and b, rounded. Billing dates drift (a membership started Jan 31 renews
- * Feb 28, and renewals can land hours or a day late), so exact calendar comparisons don't work.
- */
+/** Rounded, because a membership from Jan 31 renews on Feb 28. */
+
 export function monthsBetween(a: number, b: number): number {
   if (!a || !b || b <= a) return 0
   return Math.round((b - a) / (30.436875 * 86_400_000))
@@ -69,7 +75,8 @@ export function monthsBetween(a: number, b: number): number {
 const isYearly = (s: any): boolean => /year|annual/i.test(String(pick(s, 'subscription_duration_type', 'duration_type') ?? ''))
 const periodMonths = (s: any): number => (isYearly(s) ? 12 : 1)
 
-/** Months paid so far on a subscription seen for the first time. A best guess: pauses aren't in the list. */
+/** a guess, BMC doesn't list pauses */
+
 export function monthsSoFar(s: any): number {
   const started = bmcTime(pick(s, 'subscription_created_on', 'started_at'))
   const period = bmcTime(pick(s, 'subscription_current_period_start', 'current_period_start'))
@@ -78,7 +85,8 @@ export function monthsSoFar(s: any): number {
   return Math.floor(monthsBetween(started, period) / step) * step + step
 }
 
-// short stable id for a supporter so we never have to store an email
+// so we never store an email
+
 async function hashOf(v: string): Promise<string> {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v.trim().toLowerCase())))
   return Array.from(bytes.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -87,7 +95,8 @@ async function hashOf(v: string): Promise<string> {
 const isPublic = (v: unknown): boolean => !(v === 0 || v === '0' || v === false || v === 'false' || v === 2 || v === '2')
 const truthy = (v: unknown): boolean => v === true || v === 1 || v === '1' || v === 'true'
 
-/** BMC has no socket and no OAuth for apps, so the streamer pastes a read-only token and we poll. */
+/** No socket and no OAuth for apps, so the streamer pastes a read-only token and we ask. */
+
 export class BuyMeACoffee implements AlertService {
   readonly source = 'buymeacoffee' as const
   private run = 0
@@ -96,9 +105,13 @@ export class BuyMeACoffee implements AlertService {
   private lastSubs = 0
   private lastFullScan = 0
   private failures = 0
-  // 401/403 in a row; BMC's servers answer these during outages too, so one isn't proof
+
+  // BMC also refuses during outages, so one isn't proof
+
   private refused = 0
-  // set after this session's first pass; anything new after that is live
+
+  // everything after the first round is live
+
   private warm = false
 
   constructor(private ctx: AlertContext, private demo = false) {}
@@ -107,7 +120,8 @@ export class BuyMeACoffee implements AlertService {
     return api('buymeacoffee', 'GET', API + path, undefined, { Accept: 'application/json' })
   }
 
-  /** Pages through a list, newest first. `stop` bails out once we hit an item we already know. */
+  /** `stop` ends it at the first one we know */
+
   private async list(path: string, stop?: (item: any) => boolean, maxPages = MAX_PAGES): Promise<any[]> {
     const out: any[] = []
     for (let page = 1; page <= maxPages; page++) {
@@ -116,7 +130,9 @@ export class BuyMeACoffee implements AlertService {
       try {
         r = await this.get(`${path}${sep}page=${page}`)
       } catch (err) {
-        // BMC returns 404 for an empty list (no supporters/members yet)
+
+        // BMC answers 404 for an empty list
+
         if (err instanceof HttpError && err.status === 404) break
         throw err
       }
@@ -127,7 +143,8 @@ export class BuyMeACoffee implements AlertService {
     return out
   }
 
-  /** No browser login for BMC, it's always a pasted token. */
+  /** BMC only has pasted tokens */
+
   async login(): Promise<void> {
     throw new Error('Paste your Buy Me a Coffee token in Settings to connect.')
   }
@@ -147,7 +164,9 @@ export class BuyMeACoffee implements AlertService {
   logout(): void {
     this.stop()
     void core.logout('buymeacoffee')
-    // a new token might be for a different page, start its history from scratch
+
+    // a new token can be another page, so start over
+
     this.state = emptyState()
     void core.removeFile(STATE_FILE).catch(() => {})
     this.ctx.status({ status: 'needs-login' })
@@ -178,7 +197,11 @@ export class BuyMeACoffee implements AlertService {
       const raw = await core.readFile(STATE_FILE)
       const s = raw ? JSON.parse(raw) : null
       if (s && typeof s === 'object') return { ...emptyState(), ...s, subs: s.subs && typeof s.subs === 'object' ? s.subs : {} }
-    } catch { /* a broken file starts fresh */ }
+    } catch {
+
+      // a broken file starts fresh
+
+    }
     return emptyState()
   }
 
@@ -188,7 +211,8 @@ export class BuyMeACoffee implements AlertService {
     await core.writeFile(STATE_FILE, JSON.stringify(this.state)).catch(() => {})
   }
 
-  /** One round of checks, then schedules the next. Rounds never overlap. */
+  /** rounds never overlap */
+
   private async poll(run: number): Promise<void> {
     try {
       const now = Date.now()
@@ -214,13 +238,15 @@ export class BuyMeACoffee implements AlertService {
       if (run !== this.run) return
       const refused = err instanceof HttpError && (err.status === 401 || err.status === 403)
       this.refused = refused ? this.refused + 1 : 0
-      // Only a token refused again and again (minutes apart) is really gone. Even then it stays
-      // saved, so pressing Reconnect is enough if BMC was just having a bad day.
+
+      // It stays saved, so Reconnect is enough if BMC just had a bad day.
+
       if (this.refused >= REFUSALS_BEFORE_LOGOUT) {
         return this.ctx.status({ status: 'error', account: 'Buy Me a Coffee', detail: "Buy Me a Coffee didn't accept the token several times in a row. Press Reconnect, or connect again with a new token." })
       }
-      // One failed check (BMC's 502s) doesn't count as a disconnect: try again soon, quietly.
-      // After that: back off, 30s doubling up to 5 min, and say so.
+
+      // BMC often fails once, so try again quietly. After that wait 30 s, doubling up to 5 min.
+
       if (this.failures++ === 0) return this.next(run, 15_000)
       const wait = Math.min(5 * 60_000, 30_000 * 2 ** Math.min(this.failures - 2, 4))
       this.ctx.status({ status: 'reconnecting', account: 'Buy Me a Coffee', detail: message(err) })
@@ -233,10 +259,8 @@ export class BuyMeACoffee implements AlertService {
     this.timer = setTimeout(() => void this.poll(run), ms)
   }
 
-  /**
-   * Whether a find becomes a chat card. On a session's first pass only the last 10 minutes count; the very
-   * first connect shows nothing, or years of supporters would flood chat.
-   */
+  /** Without this, the first connect would flood chat with years of supporters. */
+
   private live(ts: number): boolean {
     if (!this.state.synced) return false
     if (this.warm) return true
@@ -246,7 +270,9 @@ export class BuyMeACoffee implements AlertService {
   private async tips(): Promise<boolean> {
     const seen = new Set(this.state.tips)
     const known = (t: any): boolean => seen.has(String(pick(t, 'support_id', 'id')))
-    // only the newest pages: once we hit a known tip, everything older is known too
+
+    // everything older than a known tip is known too
+
     const items = await this.list('/supporters', this.state.synced ? known : undefined, this.state.synced ? 5 : MAX_PAGES)
     let changed = false
     for (const t of items.reverse()) {
@@ -276,7 +302,9 @@ export class BuyMeACoffee implements AlertService {
 
   private async subscriptions(full: boolean): Promise<boolean> {
     const items = await this.list('/subscriptions?status=all', undefined, full ? MAX_PAGES : 1)
-    // ids are numeric; reversed so renewals get counted in order
+
+    // oldest first, so renewals count in order
+
     let changed = false
     for (const s of items.reverse()) {
       const id = String(pick(s, 'subscription_id', 'id') ?? '')
@@ -291,7 +319,9 @@ export class BuyMeACoffee implements AlertService {
         const months = monthsSoFar(s)
         this.state.subs[id] = { periodStart: period, months, active, who }
         changed = true
-        // members found on the very first pass get listed quietly, once, with their total
+
+        // members from the first round go in quietly
+
         if (active) this.emitSub(s, id, period, months, false, !this.live(bmcTime(pick(s, 'subscription_created_on', 'started_at'))))
         continue
       }
@@ -302,7 +332,9 @@ export class BuyMeACoffee implements AlertService {
         changed = true
         this.emitSub(s, id, period, before.months, true, !this.live(period))
       } else if (before.active !== active) {
-        // cancelled/paused: remember it, but no card (same as unsubscribes on the platforms)
+
+        // remember it, but no card
+
         before.active = active
         changed = true
       }
@@ -310,7 +342,6 @@ export class BuyMeACoffee implements AlertService {
     return changed
   }
 
-  /** Total months across every membership this supporter has ever had here. */
   private totalMonths(who: string): number {
     let n = 0
     for (const s of Object.values(this.state.subs)) if (s.who === who) n += s.months

@@ -2,12 +2,12 @@ import type { ActionResult, RaidInfo, UserEntry } from '../../../shared/types'
 import type { Helix } from './connector'
 import { startRaid } from './raid'
 
-/** Message for the streamer, plus anything the UI should open afterwards. */
 export type CommandResult = ActionResult & { openUser?: UserEntry; pinned?: boolean; raid?: RaidInfo | null }
 
 const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400, w: 604800, mo: 2592000 }
 
-/** "90", "90s", "10m", "1h", "2d", "1w", "1mo" -> seconds. A bare number uses `bareUnit`. */
+/** "90", "10m", "1h", "2d", "1mo" in seconds. A bare number uses `bareUnit`. */
+
 export function parseDuration(text: string | undefined, bareUnit: keyof typeof UNITS = 's'): number | null {
   const m = /^(\d+)\s*(mo|s|m|h|d|w)?$/i.exec(text?.trim() ?? '')
   return m ? Number(m[1]) * UNITS[(m[2] ?? bareUnit).toLowerCase()] : null
@@ -23,10 +23,8 @@ const say = (seconds: number): string => {
 const ok = (message: string): CommandResult => ({ ok: true, message })
 const fail = (message: string): CommandResult => ({ ok: false, message })
 
-/**
- * Twitch's slash commands. Sending "/raid x" as a chat message through the API just posts the text,
- * so every command maps to its own Helix endpoint instead.
- */
+/** The API would post "/raid x" as text, so every command has its own endpoint. */
+
 export async function runTwitchCommand(helix: Helix, me: string, input: string, send: (text: string) => Promise<string | undefined>): Promise<CommandResult | null> {
   const [head, ...rest] = input.trim().split(/\s+/)
   const name = head.toLowerCase().replace(/^\//, '')
@@ -171,8 +169,9 @@ export async function runTwitchCommand(helix: Helix, me: string, input: string, 
       return { ok: true, openUser: { id: u.id, name: u.name, login: u.login } }
     }
     case 'pin': {
-      // "/pin msg" pins until the stream ends, "/pin 5m msg" pins for 30s-30m. The duration needs
-      // a unit, otherwise a message that starts with a number would get eaten.
+
+      // it needs a unit, or a message that starts with a number loses it
+
       const d = /^\d+(s|m|h)$/i.test(rest[0] ?? '') ? parseDuration(rest[0]) : null
       const text = (d ? rest.slice(1) : rest).join(' ')
       if (!text) return fail('Add the message, like /pin Welcome! or /pin 10m Giveaway at 9pm.')
@@ -194,7 +193,9 @@ export async function runTwitchCommand(helix: Helix, me: string, input: string, 
       return { ok: true, pinned: true, message: 'Unpinned.' }
     }
     case 'poll': {
-      // /poll Question | Option A | Option B [| 2m]
+
+      // /poll Question | A | B [| 2m]
+
       const parts = arg.split('|').map((p) => p.trim()).filter(Boolean)
       const last = parts.length > 3 ? parseDuration(parts.at(-1), 's') : null
       const options = last ? parts.slice(1, -1) : parts.slice(1)
@@ -209,7 +210,9 @@ export async function runTwitchCommand(helix: Helix, me: string, input: string, 
       return ok('Poll ended.')
     }
     case 'prediction': {
-      // /prediction Question | Outcome A | Outcome B [| 2m]
+
+      // /prediction Question | A | B [| 2m]
+
       const parts = arg.split('|').map((p) => p.trim()).filter(Boolean)
       const last = parts.length > 3 ? parseDuration(parts.at(-1), 's') : null
       const outcomes = last ? parts.slice(1, -1) : parts.slice(1)

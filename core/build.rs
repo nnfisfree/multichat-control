@@ -1,10 +1,11 @@
-//! Official builds bake in our own YouTube and Kick app credentials from the private `.env.local`. The names
-//! are in README.md, "Build it from source".
+// Official builds take the YouTube and Kick app keys from .env.local, see the README.
 
 fn main() {
     let env_file = std::path::Path::new("../.env.local");
     println!("cargo:rerun-if-changed=../.env.local");
-    // the exe and the window embed the icons at build time; without this a new icon needs a cargo clean
+
+    // without this a new icon needs a cargo clean
+
     println!("cargo:rerun-if-changed=icons");
     println!("cargo:rerun-if-changed=tauri.conf.json");
     if let Ok(text) = std::fs::read_to_string(env_file) {

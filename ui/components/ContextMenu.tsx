@@ -11,7 +11,9 @@ interface Props {
   onClose(): void
   onReply(m: ChatMessage): void
   onResult(r: ActionResult): void
-  /** Opened from the Users list, so there's no message to reply to, copy or delete. */
+
+  /** from the Users list, so there's no message */
+
   userOnly?: boolean
   onCard?(m: ChatMessage): void
 }
@@ -32,7 +34,6 @@ export function ContextMenu({ x, y, m, onClose, onReply, onResult, userOnly, onC
   }
   const user = { userId: m.author.id, userName: m.author.name }
   const self = m.author.isBroadcaster
-  // Speaker.bot connected: messages can be read aloud
   const speaker = useStore((s) => !!s.settings?.spEnabled && s.speakerbot.status === 'connected')
   const ignored = useStore((s) => userKey(m.platform, m.author.id) in (s.settings?.ignoredUsers ?? {}))
   const highlighted = useStore((s) => userKey(m.platform, m.author.id) in (s.settings?.highlightedUsers ?? {}))
@@ -44,7 +45,9 @@ export function ContextMenu({ x, y, m, onClose, onReply, onResult, userOnly, onC
     <div className="popover ctx" role="menu" style={{ left: Math.min(x, window.innerWidth - 210), top: Math.max(8, Math.min(y, window.innerHeight - 440)) }}>
       <div className="ctx-name">{m.author.name}</div>
       {onCard && <button role="menuitem" onClick={() => onCard(m)}>View user card</button>}
-      {/* held messages aren't in chat yet, so no reply/delete/pin, only Allow or Deny */}
+
+      {/* not in chat yet, so only Allow or Deny */}
+
       {!userOnly && !m.held && <>
         <button role="menuitem" onClick={() => onReply(m)}>Reply</button>
         <button role="menuitem" onClick={() => void navigator.clipboard.writeText(plainText(m.parts))}>Copy text</button>

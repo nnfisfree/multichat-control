@@ -6,13 +6,18 @@ export class HttpError extends Error {
   }
 }
 
-/** Digs the most readable message out of the various error shapes these APIs return. */
+/** Every API words its errors differently. */
+
 export function errorText(body: unknown, fallback: string): string {
   if (body && typeof body === 'object') {
     const b = body as Record<string, any>
-    // Google puts HTML links in its messages ("exceeded your <a href=...>quota</a>")
+
+    // Google puts HTML links in its messages
+
     const text = String(b.message || b.error?.message || b.error_description || (typeof b.error === 'string' ? b.error : '') || fallback).replace(/<[^>]*>/g, '')
-    // OAuth servers like to put the useful part in a separate hint field
+
+    // the useful part is often in the hint
+
     return typeof b.hint === 'string' && b.hint ? `${text} ${b.hint}` : text
   }
   return typeof body === 'string' && body ? body.slice(0, 200) : fallback
@@ -35,15 +40,12 @@ function settle(r: Reply, label: string): any {
 
 const asText = (body: unknown): string | undefined => (body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body))
 
-/**
- * Unauthenticated request through Rust, which isn't bound by the webview's CORS rules. `init` only
- * supports the fetch options the connectors actually use.
- */
+/** Through Rust, so CORS doesn't matter. `init` only knows what we use. */
+
 export async function fetchJson(url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }): Promise<any> {
   return settle(await core.fetch(init?.method ?? 'GET', url, init?.headers, init?.body), 'HTTP')
 }
 
-/** Authenticated request as the user. JSON bodies get sent as JSON. */
 export async function api(service: Service, method: string, url: string, body?: unknown, headers: Record<string, string> = {}): Promise<any> {
   const text = asText(body)
   const h = text !== undefined && typeof body !== 'string' ? { 'Content-Type': 'application/json', ...headers } : headers
@@ -56,7 +58,8 @@ export function message(err: unknown): string {
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-/** Reconnect delay for attempt n: exponential, capped at 60s, with jitter. */
+/** doubles each time up to 60 s, plus a bit of random */
+
 export function backoff(attempt: number): number {
   return Math.min(60000, 1000 * 2 ** Math.min(attempt, 6)) * (0.75 + Math.random() * 0.5)
 }

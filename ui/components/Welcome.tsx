@@ -4,10 +4,8 @@ import { Account } from './Settings'
 import { connected, updateSettings, useStore } from '../lib/store'
 import { login } from '../lib/login'
 
-/**
- * First run: the app opens on the chat with this card on top, using the same login rows as Settings. Done or ✕
- * puts it away until Settings > App brings it back.
- */
+/** Only on the first run, Settings > App brings it back. */
+
 export function Welcome({ onSettings }: { onSettings(): void }): JSX.Element | null {
   const dismissed = useStore((s) => s.settings?.setupDismissed ?? true)
   const statuses = useStore((s) => s.statuses)

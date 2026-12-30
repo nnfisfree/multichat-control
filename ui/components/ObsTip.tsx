@@ -2,18 +2,18 @@ import { useEffect, useState, type JSX } from 'react'
 import { updateSettings, useStore } from '../lib/store'
 import { ObsLogo } from './Icons'
 
-// give OBS this long to connect on its own before showing the tip
+// OBS may connect on its own
+
 const WAIT_MS = 8000
 
-/**
- * One-time tip about OBS stats for new installs, or anyone who never set OBS up. Waits until
- * What's New is dismissed and OBS has had a chance to connect, and never shows again once closed.
- */
+/** Shows once, after What's New is closed. */
+
 export function ObsTip({ onSetup }: { onSetup(): void }): JSX.Element | null {
   const version = useStore((s) => s.boot?.version ?? '')
   const seenVersion = useStore((s) => s.settings?.seenVersion ?? '')
-  // Already set up (connected before, or a password is saved): no nagging, even if OBS just
-  // happens to be closed right now.
+
+  // it was set up before, OBS is just closed
+
   const seen = useStore((s) => (s.settings?.obsTipSeen ?? true) || (s.settings?.obsSetUp ?? true) || s.secrets.obsPassword)
   const connected = useStore((s) => s.obs.status === 'connected')
   const [ready, setReady] = useState(false)
@@ -25,7 +25,9 @@ export function ObsTip({ onSetup }: { onSetup(): void }): JSX.Element | null {
     const t = setTimeout(() => setReady(true), WAIT_MS)
     return () => clearTimeout(t)
   }, [waiting, ready])
-  // OBS already works, nothing to explain
+
+  // it works already
+
   useEffect(() => {
     if (waiting && connected) void updateSettings({ obsTipSeen: true })
   }, [waiting, connected])

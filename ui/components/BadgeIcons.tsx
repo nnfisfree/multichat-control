@@ -1,7 +1,7 @@
 import type { JSX, ReactNode } from 'react'
 import type { EventType } from '../../shared/types'
 
-/* Little animated icons inside event badges. The moving parts are styled in theme.css (.bi-*). */
+// the moving parts are in theme.css (.bi-*)
 
 const Svg = ({ children, cls }: { children: ReactNode; cls: string }): JSX.Element => (
   <svg className={`bi ${cls}`} viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">{children}</svg>
@@ -45,15 +45,15 @@ const Gift = (): JSX.Element => (
   </Svg>
 )
 
-/**
- * Twitch's Channel Points glyph (ring with a quarter arc inside, like Twitch draws it). The arc
- * sweeps round like the points charging up, and a glint crosses the ring every so often.
- */
+/** Twitch's Channel Points sign, the arc goes round like points charging up */
+
 const Points = (): JSX.Element => (
   <Svg cls="bi-points">
     <g transform="translate(2 2)" fill="currentColor">
       <path fillRule="evenodd" clipRule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0zm8 6a6 6 0 1 1 0-12 6 6 0 0 1 0 12z" />
-      {/* invisible full circle so the group is ring-sized and the arc spins around the centre */}
+
+      {/* an invisible circle, so the arc turns around the middle */}
+
       <g className="bi-points-arc">
         <circle cx="10" cy="10" r="8" fill="none" />
         <path d="M10 6a4 4 0 0 1 4 4h-2a2 2 0 0 0-2-2V6z" />

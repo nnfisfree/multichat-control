@@ -8,12 +8,11 @@ import { MarkedUsers, Row, Toggle } from './SettingsParts'
 
 type FoldId = 'messages' | 'platforms' | 'popups' | 'animations' | 'other' | 'tiktok' | 'people' | 'emotes'
 
-// which sections are open, kept while the app runs (Chat opens on Platforms, Events on Pop-ups)
+// which parts are open, until the app closes
+
 let openFolds: Set<FoldId> = new Set(['platforms', 'popups'])
-// the platform last picked in Platforms
 let lastPlatform: PrefPlatform = 'twitch'
 
-// a Settings jump (What's new, links) to one of these opens its section
 const TARGET_FOLD: Record<string, FoldId> = {
   'messages-settings': 'messages',
   'platform-settings': 'platforms',
@@ -26,10 +25,10 @@ const TARGET_FOLD: Record<string, FoldId> = {
   'tiktok-events-settings': 'tiktok'
 }
 
-/** Section ids that live on the Events & Alerts page, so older jumps to Chat still land there. */
+/** these moved to Events & Alerts, old links still work */
+
 export const EVENT_TARGETS = ['popup-settings', 'animation-settings', 'other-events-settings', 'tiktok-events-settings']
 
-/** Open/closed state for the folds, opening the one a Settings jump points at. */
 function useFolds(target?: string): (id: FoldId) => { open: boolean; onToggle(): void } {
   const [open, setOpen] = useState<Set<FoldId>>(() => {
     const t = target && TARGET_FOLD[target]
@@ -47,7 +46,6 @@ function useFolds(target?: string): (id: FoldId) => { open: boolean; onToggle():
   })
 }
 
-/** A section that folds away, so the Chat page stays short. */
 function Fold({ id, title, desc, open, onToggle, children }: { id: string; title: string; desc: string; open: boolean; onToggle(): void; children: ReactNode }): JSX.Element {
   return (
     <section className={`set-section fold${open ? ' open' : ''}`} id={id}>
@@ -70,7 +68,8 @@ const COLOR_MODES: { mode: NameColorMode; label: string }[] = [
   { mode: 'custom', label: 'One colour for everyone' }
 ]
 
-// a few made-up chatters to preview the colours with
+// made up, for the preview
+
 const SAMPLE: { name: string; color: string; role?: NameRole }[] = [
   { name: 'You', color: '#ff7f50', role: 'broadcaster' },
   { name: 'ModMarie', color: '#1e90ff', role: 'mod' },
@@ -156,7 +155,9 @@ function PlatformPanel({ s }: { s: Settings }): JSX.Element {
     const events = { ...prefs?.events }
     for (const t of types) {
       const next = { ...events[t], [where]: on }
-      // only keep what differs from the default
+
+      // only save what's different
+
       const d = defaultShow(t)
       if (next.chat === d.chat) delete next.chat
       if (next.feed === d.feed) delete next.feed
@@ -190,7 +191,6 @@ function PlatformPanel({ s }: { s: Settings }): JSX.Element {
         ))}
       </div>
 
-      {/* side by side when the section is wide enough, stacked otherwise */}
       <div className="pf-cols">
       <div className="pf-col">
       {p === 'twitch' && <>
@@ -254,7 +254,6 @@ const TIKTOK_ROWS: [ChatEventGroup, string, string][] = [
   ['gifts', 'Gifts', 'Gifts viewers send during your TikTok LIVE, with how many they sent']
 ]
 
-/** Settings > Chat. Each part folds away; Platforms holds the per-platform options. */
 export function ChatSettings({ target }: { target?: string }): JSX.Element {
   const s = useStore((x) => x.settings!)
   const fold = useFolds(target)
@@ -306,7 +305,6 @@ export function ChatSettings({ target }: { target?: string }): JSX.Element {
   )
 }
 
-/** Settings > Events & Alerts: pop-ups, the animations over chat, and cards for tips and TikTok. */
 export function EventsSettings({ target }: { target?: string }): JSX.Element {
   const s = useStore((x) => x.settings!)
   const fold = useFolds(target)
@@ -355,10 +353,8 @@ export function EventsSettings({ target }: { target?: string }): JSX.Element {
   )
 }
 
-/**
- * A whole number from 1 to `max`, saved when the field loses focus or on Enter. Anything out of range
- * snaps back into it, an empty or invalid entry goes back to the saved value.
- */
+/** Saved on Enter or when you leave the field, bad numbers go back. */
+
 function MinInput({ value, max, unit, label, onChange }: { value: number; max: number; unit: string; label: string; onChange(v: number): void }): JSX.Element {
   const [text, setText] = useState(String(value))
   useEffect(() => setText(String(value)), [value])
@@ -399,13 +395,16 @@ const ANIMATION_INFO: Record<AnimationKind, { title: string; desc: string; lengt
   }
 }
 
-/** Logged-in services; one that's reconnecting or erroring is still logged in, so its switches stay put. */
+/** reconnecting still counts as logged in */
+
 const LINKED: IntegrationState['status'][] = ['connected', 'connecting', 'reconnecting', 'error']
 export function useLinkedSources(): AlertSource[] {
   const integrations = useStore((x) => x.integrations)
   return useMemo(() => SUPPORTER_SOURCES.filter((src) => LINKED.includes(integrations[src]?.status ?? 'off')), [integrations])
 }
-/** TikTok is set up: a username and an Euler Stream key saved (same test as its account card). */
+
+/** needs a name and a key */
+
 export const useTiktokReady = (): boolean => useStore((x) => !!x.settings?.tiktokUsername && x.secrets.tiktokKey)
 const SUPPORTER_SOURCES: AlertSource[] = ['streamelements', 'streamlabs', 'buymeacoffee', 'fourthwall']
 const isTipSource = (src: AlertSource): src is TipAnimationSource => (TIP_ANIMATION_SOURCES as AlertSource[]).includes(src)
@@ -415,7 +414,9 @@ const SUPPORTER_CHAT_DESC: Record<AlertSource, string> = {
   buymeacoffee: 'tips, memberships and shop sales from Buy Me a Coffee',
   fourthwall: 'orders, gifts and memberships from Fourthwall'
 }
-/** "A", "A and B", "A, B and C" */
+
+/** "A, B and C" */
+
 const listOf = (items: string[]): string => {
   const text = items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
   return text.charAt(0).toUpperCase() + text.slice(1)
@@ -428,7 +429,6 @@ const TIP_SOURCE_DESC: Record<TipAnimationSource, string> = {
   fourthwall: 'Donations to your Fourthwall shop. Merch orders, gifts and memberships never rain.'
 }
 
-/** On/off, length and smallest amount for one animation. Always all shown, even while it's off. */
 function AnimationRows({ kind, s, linked }: { kind: AnimationKind; s: Settings; linked: AlertSource[] }): JSX.Element {
   const info = ANIMATION_INFO[kind]
   const p = animationPref(s, kind)
@@ -445,7 +445,9 @@ function AnimationRows({ kind, s, linked }: { kind: AnimationKind; s: Settings; 
           {linked.filter(isTipSource).map((src) => (
             <Row key={src} title={ALERT_SOURCE_LABEL[src]} desc={TIP_SOURCE_DESC[src]}>
               <Toggle label={`${ALERT_SOURCE_LABEL[src]} tip animation`} on={tipSourceOn(p, src)} onChange={(v) => {
-                // write them all out, so an older "tips off" doesn't switch the other two back on
+
+                // write all of them, or an old "tips off" turns the other two on
+
                 const sources = Object.fromEntries(TIP_ANIMATION_SOURCES.map((x) => [x, x === src ? v : tipSourceOn(p, x)])) as Record<TipAnimationSource, boolean>
                 set({ on: true, sources })
               }} />

@@ -8,7 +8,6 @@ import type { Connector, ConnectorContext } from './platforms/connector'
 import { READ_ONLY_TEXT } from './platforms/tiktok/connector'
 import { store } from './store'
 
-// Fake video thumbnail: sky, hills and a sun in the given colours.
 const demoThumb = (sky: string, hill: string, sun: string): string =>
   'data:image/svg+xml,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="#140c2c"/></linearGradient></defs>` +
@@ -42,7 +41,9 @@ const EMOTE_DEFS: Record<Platform, [string, Emote['provider'], string, string, s
     ['peepoKick', '7tv', '7TV Kick', '#2aa5c9', 'p']
   ],
   youtube: [['😀', 'emoji', 'Emoji', '', ''], ['🔥', 'emoji', 'Emoji', '', ''], ['🎉', 'emoji', 'Emoji', '', '']],
-  // TikTok is read-only, so there's no picker for it
+
+  // TikTok is read-only, nothing to pick
+
   tiktok: []
 }
 
@@ -71,7 +72,6 @@ const LINES = [
 ]
 const COLORS = ['#4fd1ff', '#ff7ad9', '#7dff9b', '#ffb454', '#b794ff', '#ff6b6b']
 
-// round gift picture for the fake TikTok gifts
 function DEMO_GIFT(bg: string, face: string): string {
   return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${bg}"/><text x="16" y="21" font-size="14" text-anchor="middle" fill="#fff" font-family="sans-serif">${face}</text></svg>`)
 }
@@ -126,7 +126,8 @@ const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string
   ]
 }
 
-// Real 7TV name paints and badges from its catalogue, so the demo shows them on some chatters
+// real 7TV looks
+
 const LOOKS: Record<string, SevenTvLook> = {
   'PixelNomad': { paint: { name: 'Rainbow Road B', image: 'url("https://cdn.7tv.app/paint/01GD0NK7R0000DP5QEBFTV76CT/layer/01JAMR1RGXNVY6S7VA6D8YKWQF/2x.webp")', size: 'cover' }, badge: { id: '7tv-01JAT9B20KQK8DK8FT13XV83YC', title: '7TV Subscriber (3 Years)', url: 'https://cdn.7tv.app/badge/01JAT9B20KQK8DK8FT13XV83YC/2x.webp' } },
   'LunaByte': { paint: { name: 'Outer Space', image: 'url("https://cdn.7tv.app/paint/01HSVMYFRG0007F5QFAKKG3XS2/layer/01JG9AGKB8JPC823J1MQH0D3FD/2x.webp")', size: 'cover', shadow: 'drop-shadow(0px 0px 0.1px #F07AFFFF)' }, badge: { id: '7tv-01FEGX9TZR000E2A0BEAW5DD6M', title: '7TV Subscriber (Founder)', url: 'https://cdn.7tv.app/badge/01FEGX9TZR000E2A0BEAW5DD6M/2x.webp' } },
@@ -142,7 +143,8 @@ const LOOKS: Record<string, SevenTvLook> = {
 
 const PRONOUNS = ['He/Him', 'She/Her', 'They/Them', 'Any']
 
-// drawn portraits: the demo's streamers are made up, the real app shows their Twitch profile pictures
+// made-up streamers, so drawn faces
+
 const sharedChannel = (name: string, bg: string, hair: string, skin: string, top: string): SharedChannel => ({
   id: `demo-${name}`, name,
   avatar: 'data:image/svg+xml,' + encodeURIComponent(
@@ -160,7 +162,9 @@ const SHARED_PARTNERS = [
 const DEMO_GIF = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 135"><rect width="240" height="135" fill="#5b35f0"/><text x="120" y="78" font-size="26" text-anchor="middle" fill="#fff" font-family="sans-serif">GIF</text></svg>')
 
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)]
-// invented viewers who get the subs of a demo gift bomb
+
+// who gets the subs of a gift bomb
+
 const GIFTEES = [
   'MossyMoth', 'ByteBandit', 'SleepyOtter', 'PixelPanda', 'RetroRaven', 'NeonNoodle', 'FrostByte_', 'LazyLlama', 'CaptainCrumb', 'VelvetVortex',
   'MapleMango', 'EchoFox', 'StarlitSam', 'TinyTitan', 'GlitchGoblin', 'SunnySprout', 'OrbitOwl', 'PepperPixel', 'CloudCobra', 'JollyJelly',
@@ -169,13 +173,10 @@ const GIFTEES = [
   'IvyIguana', 'ToastyToucan', 'DuskDolphin', 'KiwiKoala', 'PrismPuffin', 'MochiMonkey', 'SaltySeal', 'BreezyBadger', 'CrispyCrane', 'LemonLemur'
 ]
 
-// fake channel avatar for the demo raid
 const DEMO_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#9146ff"/></linearGradient></defs>' + '<rect width="64" height="64" fill="url(#g)"/><circle cx="32" cy="26" r="12" fill="#ffe3c7"/><path d="M10 64c2-14 12-20 22-20s20 6 22 20z" fill="#1b1440"/><path d="M19 24c0-10 6-15 13-15s13 5 13 15c-3-5-8-7-13-7s-10 2-13 7z" fill="#3a1f12"/></svg>')
 
-/**
- * Fake platform for UI work and testing. Implements the same interface as the real connectors,
- * so `--demo` runs everything except the network.
- */
+/** Works like the real connectors, just without the network. */
+
 export class DemoConnector implements Connector {
   private raidTimer: ReturnType<typeof setTimeout> | undefined
   private timers: ReturnType<typeof setTimeout>[] = []
@@ -184,7 +185,8 @@ export class DemoConnector implements Connector {
   private toggles: Record<string, boolean> = { slow: false, subonly: false }
   private lookup = new Map<string, { name: string; url: string }>()
 
-  /** `hype` also runs Hype Trains and Piñatas, for README screenshots. They get in the way when testing. */
+  /** `hype` adds Hype Trains and Piñatas for screenshots, they get in the way when testing. */
+
   constructor(readonly platform: Platform, private ctx: ConnectorContext, private ratePerMinute: number, private hype = false) {
     void this.refreshEmotes()
   }
@@ -214,7 +216,6 @@ export class DemoConnector implements Connector {
     }
   }
 
-  /** Shared Chat: starts with one partner, more join, then it ends and starts over. */
   private startShared(): void {
     const show = (n: number, startedAt?: number): void => {
       this.partners = SHARED_PARTNERS.slice(0, n)
@@ -243,7 +244,6 @@ export class DemoConnector implements Connector {
       this.ctx.message(this.msg(pick(CHATTERS.twitch), '', { parts: [{ type: 'gif', url: DEMO_GIF, alt: 'Dancing cat' }] }))
       return
     }
-    // Twitch's built-in Power-ups that change a message
     if (this.platform === 'twitch' && r < 0.085) {
       const who = pick(CHATTERS.twitch)
       const kind = pick(['effect', 'giant', 'highlight'] as const)
@@ -252,7 +252,9 @@ export class DemoConnector implements Connector {
       else this.ctx.message(this.msg(who, pick(LINES), { kind: 'highlight', label: 'HIGHLIGHTED MESSAGE' }))
       return
     }
-    // links come with big preview cards, so keep them rare
+
+    // links come with big preview cards, keep them rare
+
     let line = pick(LINES)
     if (line.includes('https://') && Math.random() > 0.2) line = pick(LINES.filter((l) => !l.includes('https://')))
     this.ctx.message(this.msg(pick(CHATTERS[this.platform]), line, {
@@ -278,12 +280,14 @@ export class DemoConnector implements Connector {
     this.giftSingles(ev)
   }
 
-  /** A gift bomb's recipients, sent the way each platform does it (they end up inside the bomb's row). */
+  /** each platform sends these a bit differently */
+
   private giftSingles(bomb: StreamEvent): void {
     const n = Number(/^gifted (\d+) (subs?|memberships)\b/.exec(bomb.text)?.[1])
-    // Kick names them in the bomb itself
     if (bomb.type !== 'gift' || bomb.source || bomb.gifts || !(n > 1)) return
-    // never the gifter, and enough names that a big bomb doesn't repeat any
+
+    // never the gifter, and nobody twice
+
     const names = [...new Set([...CHATTERS[this.platform], ...GIFTEES])].filter((x) => x !== bomb.actor).sort(() => Math.random() - 0.5)
     Array.from({ length: n }, (_, i) => `${names[i % names.length]}${i >= names.length ? `_${Math.floor(i / names.length) + 1}` : ''}`).forEach((name, i) => {
       const one: StreamEvent = this.platform === 'youtube'
@@ -294,11 +298,15 @@ export class DemoConnector implements Connector {
   }
 
   async start(): Promise<void> {
-    // connect one after the other like the real thing, so the progress bar has something to show
+
+    // one after the other, so the progress bar has something to show
+
     this.ctx.status({ status: 'connecting' })
     const order = ['twitch', 'youtube', 'kick', 'tiktok'].indexOf(this.platform)
     this.timers.push(setTimeout(() => this.ctx.status({ status: 'connected', account: 'DemoStreamer', mentions: ['DemoStreamer'] }), 2500 + order * 1800))
-    // a Streamer.bot test trigger, so the TEST tag and the Clear menu have something to work with
+
+    // for the TEST tag and the Clear menu
+
     if (this.platform === 'twitch') {
       this.timers.push(setTimeout(() => this.ctx.event({
         id: `twitch-test-${Date.now()}`, platform: 'twitch', ts: Date.now(), type: 'redemption', actor: 'DemoStreamer',
@@ -311,17 +319,20 @@ export class DemoConnector implements Connector {
     if (this.platform === 'twitch') this.startShared()
     for (let i = 0; i < 12; i++) this.tickChat()
     for (let i = 0; i < 4; i++) this.tickEvent()
-    // one of each mod warning shortly after start, then every so often
     const soon = (ms: number, run: () => void): void => { this.timers.push(setTimeout(run, ms)) }
     if (this.platform === 'twitch') {
-      // close together so you can see all three at once
+
+      // close together, to see all three at once
+
       soon(6000, () => this.tickModeration('held'))
       soon(6600, () => this.tickModeration('suspicious'))
       soon(7200, () => this.tickModeration('spam'))
       this.timers.push(setInterval(() => this.tickModeration(pick(['held', 'suspicious'] as const)), 75000))
     } else soon(30000 + Math.random() * 30000, () => this.tickModeration('spam'))
     this.timers.push(setInterval(() => this.tickModeration('spam'), 120000 + Math.random() * 60000))
-    // burst of Kick follows to show off the grouped pop-up ("X and 5 others followed")
+
+    // for the grouped "X and 5 others followed"
+
     if (this.platform === 'kick') {
       const wave = (): void => { for (let i = 0; i < 6; i++) soon(i * 450, () => this.tickFollow()) }
       soon(15000, wave)
@@ -340,15 +351,15 @@ export class DemoConnector implements Connector {
     }
     this.ctx.hype(train)
     let ticks = 0, round = 0
-    // stand-ins for the channel's Piñata emote and Twitch's GloatGoat: two well-known global emotes
     const emote = (id: string): string => `https://static-cdn.jtvnw.net/emoticons/v2/${id}/static/dark/3.0`
     const pinata: HypeTrain = {
       platform: 'twitch', level: 1, progress: 0, goal: 3000, total: 0, expiresAt: 0, type: 'pinata', top: [],
       rewards: { win: { name: 'SeemsGood', url: emote('64138'), custom: true }, lose: { name: 'NotLikeThis', url: emote('58765') } }
     }
     this.timers.push(setInterval(() => {
-      // Every 2 minutes: a train for 40 s, then a Piñata. Every other one breaks 8 s before the next train, so
-      // that train counts as kicked off by the break.
+
+      // A 40 s train, then a Piñata. Every other one breaks right before the next train.
+
       ticks = (ticks + 1) % 60
       if (ticks === 20) return this.ctx.hype(null)
       if (ticks === 24) {
@@ -358,7 +369,9 @@ export class DemoConnector implements Connector {
       }
       if (ticks > 24 && ticks < 56) {
         pinata.progress += round % 2 ? 110 : 60
-        // a contribution added time, like Twitch does
+
+        // Twitch adds time for a contribution
+
         if (ticks === 34) pinata.expiresAt += 15_000
         return this.ctx.hype({ ...pinata })
       }
@@ -406,7 +419,8 @@ export class DemoConnector implements Connector {
     return { twitch: { followers: 4343, subscribers: 261 }, youtube: { subscribers: 12300, rounded: true }, kick: { followers: 1874, subscribers: 57, gifted: 12 }, tiktok: { followers: 12840 } }[this.platform]
   }
 
-  /** Twitch gets a full chatter list like the real thing, the others just a count. */
+  /** the others only give a number */
+
   async users(): Promise<UsersInfo> {
     const viewers = { twitch: 142, youtube: 37, kick: 58, tiktok: 211 }[this.platform]
     if (this.platform !== 'twitch') return { live: true, viewers }
@@ -424,7 +438,6 @@ export class DemoConnector implements Connector {
     }
   }
 
-  /** Pins show up in the app, everything else just reports success. */
   async command(text: string): Promise<CommandOutcome | null> {
     if (this.platform !== 'twitch') return null
     const [head, ...rest] = text.trim().split(/\s+/)
@@ -454,7 +467,6 @@ export class DemoConnector implements Connector {
     return { ok: true, message: `Demo: ${name} done.` }
   }
 
-  /** Allow puts the held message in chat like Twitch does, Deny keeps it out. */
   async automod(rowId: string, allow: boolean): Promise<ActionResult> {
     let held: ChatMessage | undefined
     const found = this.ctx.patch(rowId, (m) => {
@@ -466,7 +478,6 @@ export class DemoConnector implements Connector {
     return { ok: true }
   }
 
-  /** Mod warnings: an AutoMod hold, a suspicious user, and a "buy followers" bot. */
   private tickModeration(which: 'held' | 'suspicious' | 'spam'): void {
     if (which === 'held') {
       const text = pick(['this streamer is so bad lmao', 'go touch grass you absolute clown', 'check my channel twitch.tv/notabot'])
@@ -480,7 +491,9 @@ export class DemoConnector implements Connector {
         flag: { kind: 'suspicious', label: 'Suspicious user', notes: ['Likely ban evader', 'Banned in 2 channels that share ban info with you'] }
       }))
     } else {
-      // no flag here on purpose, the hub's spam check should catch it like it would in real chat
+
+      // no flag here, the hub's spam check should catch it
+
       const bot = this.platform === 'kick' ? 'promo_kick_42' : this.platform === 'youtube' ? 'Grow Your Stream' : 'streampromo_88'
       this.ctx.message(this.msg(bot, 'Wanna become famous? Buy followers, primes and viewers on streamb00st . com', {
         author: { id: bot, name: bot, login: bot.toLowerCase(), color: '#9aa0a6', badges: [] }
@@ -516,7 +529,6 @@ export class DemoConnector implements Connector {
   }
 }
 
-/** Two fake past streams, so the chat history has something to show. */
 export const demoHistory = (() => {
   let cleared = false
   const day = 24 * 60 * 60 * 1000
@@ -543,7 +555,8 @@ export const demoHistory = (() => {
   }
 })()
 
-/** Fake stats from the streaming app picked in Settings: "ready" at first, then live a few seconds later. */
+/** ready first, live a few seconds later */
+
 export function startDemoObs(send: (s: ObsState) => void): void {
   let started = Date.now()
   let bytes = 0
@@ -553,17 +566,23 @@ export function startDemoObs(send: (s: ObsState) => void): void {
   setTimeout(() => send({ status: 'connecting' }), 300)
   setInterval(() => {
     const app = store.settings.streamApp
-    // picking another app in Settings replays "ready, then live", so its go-live animation shows
+
+    // start over when another app is picked
+
     if (app !== shown) { shown = app; started = Date.now(); bytes = 0; dropped = 3 }
     const t = Date.now() - started
     const live = t > 9000
-    // wander around 6 Mb/s with the odd dip, like a real encoder on a busy scene
+
+    // around 6 Mb/s with a dip now and then
+
     kbps = Math.max(3500, Math.min(7500, kbps + (6000 - kbps) * 0.2 + (Math.random() - 0.5) * 900 - (Math.random() < 0.05 ? 1500 : 0)))
     const fps = Math.random() < 0.06 ? 52 + Math.random() * 6 : 59.6 + Math.random() * 0.4
     if (live && Math.random() < 0.04) dropped += 1 + Math.floor(Math.random() * 12)
     if (live) bytes += (kbps * 1000) / 8
     const total = live ? Math.round((t - 9000) / 16.7) + 368000 : 0
-    // made-up versions, so the demo shows what a real connection does
+
+    // made up
+
     const version = app === 'meld' ? '1.4.1' : app === 'streamlabs' ? '1.19.4' : '33.0.3'
     const stats: ObsStats = app === 'meld'
       ? {
@@ -605,7 +624,6 @@ export const DEMO_STREAMERBOT: StreamerbotState = {
   ]
 }
 
-// Same signals, in the same shape, as the real Streamer.bot sends.
 const DEMO_QUEUES: Record<string, string> = { Alerts: 'Alerts', Scenes: 'Default', Shoutouts: 'Chat', Sounds: 'Sounds' }
 const DEMO_STEPS: Record<string, string[]> = {
   Alerts: ["Set argument %message% to 'Time for some water!'", 'OBS Set Source Visibility State (Hydrate, Visible)', 'Delay (2500 ms)', 'OBS Set Source Visibility State (Hydrate, Hidden)'],
@@ -617,7 +635,8 @@ const DEMO_VIEWERS = ['LunaByte', 'mira.gg', 'Pixel Pete', 'snowbyte']
 let demoRunSeq = 0
 let demoRunTimer: ReturnType<typeof setInterval> | null = null
 
-/** `ago` puts a finished run in the past; without it the action runs live. */
+/** `ago` puts a finished run in the past */
+
 export function demoSbRun(runs: SbRuns, action: SbAction, input?: string, ago = 0): void {
   const n = ++demoRunSeq
   const id = `demo-run-${n}`

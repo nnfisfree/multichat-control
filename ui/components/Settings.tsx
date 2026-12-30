@@ -12,10 +12,10 @@ import { Row, Toggle } from './SettingsParts'
 import { statusText } from './Tabs'
 import { EFFECT_MOTION, SKINS, skinById } from '../styles/skins'
 
-/** Platforms with a real login. TikTok is read by username instead, see TikTokAccount. */
+/** TikTok has no login, see TikTokAccount */
+
 type LoginPlatform = Exclude<Platform, 'tiktok'>
 
-/** Arrow at the end of an account row that opens or closes its extra settings. */
 function MoreButton({ open, onClick }: { open: boolean; onClick(): void }): JSX.Element {
   return (
     <button className="icon-btn acc-more" aria-expanded={open} aria-label={open ? 'Show less' : 'Show more'} title={open ? 'Show less' : 'Show more'} onClick={onClick}>
@@ -24,12 +24,14 @@ function MoreButton({ open, onClick }: { open: boolean; onClick(): void }): JSX.
   )
 }
 
-/** Clicking an empty part of an account row toggles it, like its arrow. Buttons and fields keep their own clicks. */
+/** Buttons and fields keep their own clicks. */
+
 const rowToggle = (toggle: () => void) => (e: MouseEvent): void => {
   if (!(e.target as HTMLElement).closest('button, a, input, label')) toggle()
 }
 
-/** One platform's login row, also used by the welcome card in chat (Welcome.tsx). */
+/** the welcome card uses this too */
+
 export function Account({ platform }: { platform: LoginPlatform }): JSX.Element {
   const st = useStore((s) => s.statuses[platform])
   const [err, setErr] = useState('')
@@ -73,17 +75,17 @@ export function Account({ platform }: { platform: LoginPlatform }): JSX.Element 
   )
 }
 
-/**
- * TikTok has no login we could use for chat: it's read by @username, and an Euler Stream key (free,
- * the user's own) signs the connection. Read-only for now.
- */
+/** TikTok needs a @username and the user's own free Euler Stream key. */
+
 function TikTokAccount({ startOpen }: { startOpen?: boolean }): JSX.Element {
   const settings = useStore((s) => s.settings!)
   const secrets = useStore((s) => s.secrets)
   const demo = useStore((s) => !!s.boot?.demo)
   const st = useStore((s) => s.statuses.tiktok)
   const configured = !!settings.tiktokUsername && secrets.tiktokKey
-  // one line until opened, unless the user came here from a "Set up" button
+
+  // open if they came from "Set up"
+
   const [open, setOpen] = useState(!!startOpen)
   const [name, setName] = useState(settings.tiktokUsername ? `@${settings.tiktokUsername}` : '')
   const [key, setKey] = useState('')
@@ -156,7 +158,8 @@ const ALERT_STATUS: Record<IntegrationState['status'], string> = {
   connecting: 'Connecting…', connected: 'Connected', reconnecting: 'Reconnecting…', error: 'Needs attention'
 }
 
-/** Streamers only use one alert service, so: pick one, log in, done. */
+/** people only use one alert service */
+
 function AlertsPicker(): JSX.Element {
   const choice = useStore((s) => s.settings!.alertService)
   const st = useStore((s) => (choice === 'none' ? undefined : s.integrations[choice]))
@@ -169,8 +172,9 @@ function AlertsPicker(): JSX.Element {
     })
   }
   const live = st?.status === 'connected' || st?.status === 'reconnecting' || st?.status === 'connecting'
-  // when the status and buttons drop under the picker, the status starts under the picker
-  // instead of hugging the right edge, so both lines share the same left edge
+
+  // when the row wraps, keep both lines at the same left edge
+
   const headRef = useRef<HTMLElement>(null)
   const [wrapped, setWrapped] = useState(false)
   useEffect(() => {
@@ -180,7 +184,9 @@ function AlertsPicker(): JSX.Element {
       const seg = head.querySelector<HTMLElement>('.seg')
       const state = head.querySelector<HTMLElement>('.state')
       setWrapped(!!seg && !!state && state.offsetTop > seg.offsetTop + seg.offsetHeight / 2)
-      // the status gets the buttons' width as room on its left, so its text sits in the box's true middle
+
+      // leave room on the left, so the text sits in the real middle
+
       const btns = head.querySelector<HTMLElement>('.row-btns')
       head.style.setProperty('--btns-w', `${btns ? btns.offsetWidth : 0}px`)
     }
@@ -221,10 +227,8 @@ function AlertsPicker(): JSX.Element {
   )
 }
 
-/**
- * What Fourthwall brings and what it needs, in full: open before logging in (so nobody is surprised
- * by what the login does or by gift events needing a webhook), folded away afterwards.
- */
+/** Open before the login, so nobody is surprised by what it does. */
+
 function FourthwallHelp(): JSX.Element {
   return (
     <ul className="fw-help-list">
@@ -237,10 +241,8 @@ function FourthwallHelp(): JSX.Element {
   )
 }
 
-/**
- * Fourthwall logs in like StreamElements and Streamlabs: the streamer signs in to their own shop's
- * dashboard in an app window, which closes by itself once the shop's API login is saved.
- */
+/** The window closes itself once the login is saved. */
+
 function FourthwallRow(): JSX.Element {
   const st = useStore((s) => s.integrations.fourthwall)
   const demo = useStore((s) => !!s.boot?.demo)
@@ -284,10 +286,8 @@ const BMC_STATUS: Partial<Record<IntegrationState['status'], string>> = {
   reconnecting: 'Retrying soon…', off: 'Not connected'
 }
 
-/**
- * BMC has no login button for apps, so this is the next best thing: one click opens the token page,
- * the streamer pastes the token once, and we test it.
- */
+/** BMC has no login for apps, so people paste a token. */
+
 function BmcRow(): JSX.Element {
   const st = useStore((s) => s.integrations.buymeacoffee)
   const demo = useStore((s) => !!s.boot?.demo)
@@ -295,7 +295,9 @@ function BmcRow(): JSX.Element {
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  // 'error': the token was refused a few times but is still saved, so Reconnect can retry it
+
+  // it's still saved, so Reconnect can try again
+
   const live = st?.status === 'connected' || st?.status === 'reconnecting' || st?.status === 'connecting' || st?.status === 'error'
   const clean = (e: any): string => String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
   const connect = (): void => {
@@ -377,7 +379,6 @@ const APP_SETUP: Record<StreamApp, { steps: ReactNode[]; note?: string }> = {
   }
 }
 
-/** Connection to the streaming app (OBS Studio, Streamlabs Desktop or Meld Studio), for the stream stats under the message box. */
 function ObsSettings(): JSX.Element {
   const s = useStore((x) => x.settings!)
   const secrets = useStore((x) => x.secrets)
@@ -389,7 +390,9 @@ function ObsSettings(): JSX.Element {
   const portKey = app === 'streamlabs' ? 'slPort' : app === 'meld' ? 'meldPort' : 'obsPort'
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
-  // set right after saving, so the result of that attempt shows under the field
+
+  // so the result shows under the field
+
   const [checking, setChecking] = useState<number | null>(null)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -398,7 +401,9 @@ function ObsSettings(): JSX.Element {
     if (obs.status === 'connected') { setResult({ ok: true, text: `Connected to ${name}. Your stats are under the message box.` }); setChecking(null) }
     else if (obs.status === 'error') { setResult({ ok: false, text: obs.detail ?? `${name} refused the connection.` }); setChecking(null) }
   }, [obs.status, obs.detail, checking, name])
-  // if the app never answers it's usually closed, or its server is off
+
+  // no answer usually means it's closed
+
   useEffect(() => {
     if (checking === null) return
     const t = setTimeout(() => {
@@ -481,14 +486,15 @@ function ObsSettings(): JSX.Element {
   )
 }
 
-/** Streamer.bot WebSocket connection, to list and run its actions. */
 function StreamerbotSettings(): JSX.Element {
   const s = useStore((x) => x.settings!)
   const saved = useStore((x) => x.secrets.sbPassword)
   const sb = useStore((x) => x.streamerbot)
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
-  // set right after a change, so the result of that attempt shows under the field
+
+  // so the result shows under the field
+
   const [checking, setChecking] = useState<number | null>(null)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const count = sb.actions.filter((a) => a.enabled).length
@@ -498,7 +504,9 @@ function StreamerbotSettings(): JSX.Element {
     if (sb.status === 'connected') { setResult({ ok: true, text: `Connected to Streamer.bot. ${count} action${count === 1 ? '' : 's'} in the / commands list.` }); setChecking(null) }
     else if (sb.status === 'error') { setResult({ ok: false, text: sb.detail ?? 'Streamer.bot refused the connection.' }); setChecking(null) }
   }, [sb.status, sb.detail, checking, count])
-  // same thing for SB: usually closed, or its WebSocket server is stopped
+
+  // usually closed, or its server is off
+
   useEffect(() => {
     if (checking === null) return
     const t = setTimeout(() => {
@@ -571,12 +579,13 @@ function StreamerbotSettings(): JSX.Element {
   )
 }
 
-/** Speaker.bot WebSocket connection, to read text aloud and control its queue. */
 function SpeakerbotSettings(): JSX.Element {
   const s = useStore((x) => x.settings!)
   const sp = useStore((x) => x.speakerbot)
   const [voice, setVoice] = useState(s.spVoice)
-  // set right after a change, so the result of that attempt shows under the field
+
+  // so the result shows under the field
+
   const [checking, setChecking] = useState<number | null>(null)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -586,7 +595,9 @@ function SpeakerbotSettings(): JSX.Element {
     if (sp.status === 'connected') { setResult({ ok: true, text: 'Connected to Speaker.bot. Click Test voice to hear it.' }); setChecking(null) }
     else if (sp.status === 'error') { setResult({ ok: false, text: sp.detail ?? 'Speaker.bot refused the connection.' }); setChecking(null) }
   }, [sp.status, sp.detail, checking])
-  // usually closed, or its WebSocket server is stopped
+
+  // usually closed, or its server is off
+
   useEffect(() => {
     if (checking === null) return
     const t = setTimeout(() => {
@@ -682,7 +693,8 @@ function UpdatesRow(): JSX.Element {
   )
 }
 
-/** Save the settings to a file, or load them from one (ui/lib/backup.ts). Loading asks first. */
+/** Loading asks first. */
+
 function BackupRows(): JSX.Element {
   const version = useStore((s) => s.boot!.version)
   const [saved, setSaved] = useState<string | null>(null)
@@ -734,7 +746,8 @@ function BackupRows(): JSX.Element {
   )
 }
 
-/** Copies a report for a bug report (engine/diagnostics.ts), shows exactly what's in it, and links to where to send it. */
+/** Shows exactly what gets copied. */
+
 function DiagnosticsRow(): JSX.Element {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [text, setText] = useState('')
@@ -791,7 +804,8 @@ function DiagnosticsRow(): JSX.Element {
 
 const BUNDLED_FONTS = ['Segoe UI', 'Inter', 'Rajdhani', 'Orbitron']
 
-/** Installed fonts where the OS lets us list them. The bundled fonts always work. */
+/** the fonts in the app always work */
+
 function useFonts(): string[] {
   const [fonts, setFonts] = useState(BUNDLED_FONTS)
   useEffect(() => {
@@ -815,8 +829,6 @@ function Section({ title, desc, children, id }: { title: string; desc?: string; 
   )
 }
 
-/** A small preview of each skin, one click to switch. The window border never changes. */
-/** Mini version of the app in a skin's colours, framed by the edge every skin shares. */
 function SkinShot({ skin }: { skin: (typeof SKINS)[number] }): JSX.Element {
   const [bg, panel, a, b] = skin.swatch
   return (
@@ -830,22 +842,24 @@ function SkinShot({ skin }: { skin: (typeof SKINS)[number] }): JSX.Element {
   )
 }
 
-/**
- * One big preview on top, and every skin as a small swatch chip below, split into dark and light.
- * Hovering (or tabbing to) a chip previews it up top; clicking applies it.
- */
+/** Point at a skin to preview it, click to use it. */
+
 function SkinPicker(): JSX.Element {
   const current = skinById(useStore((s) => s.settings!.theme))
   const [hover, setHover] = useState<string | null>(null)
   const shown = hover ? skinById(hover) : current
-  // A to Z inside each group (SKINS itself keeps the default skin first)
+
+  // A to Z, SKINS has the default one first
+
   const byName = (list: typeof SKINS): typeof SKINS => [...list].sort((a, b) => a.name.localeCompare(b.name))
   const groups: [string, typeof SKINS][] = [['Dark', byName(SKINS.filter((k) => !k.light))], ['Light', byName(SKINS.filter((k) => k.light))]]
   return (
     <div className="skin-picker">
       <div className="skin-hero" aria-live="polite">
         <SkinShot skin={shown} />
-        {/* all of them on one spot, only one visible: a taller text would push the chips away from the mouse */}
+
+        {/* all on one spot, or a longer text would push the buttons away */}
+
         <div className="skin-hero-infos">
           {SKINS.map((k) => (
             <div key={k.id} className={k === shown ? 'skin-hero-info shown' : 'skin-hero-info'} aria-hidden={k !== shown}>
@@ -886,7 +900,6 @@ function SkinPicker(): JSX.Element {
 }
 
 export type { Category }
-/** Which page to open Settings on, and optionally a section id (or About chapter) to go to. */
 export interface SettingsFocus { cat: Category; target?: string }
 const CATEGORIES: { id: Category; label: string; desc: string; icon: () => JSX.Element }[] = [
   { id: 'connections', label: 'Connections', desc: 'Your platforms, alerts, OBS, Streamer.bot and Speaker.bot', icon: Icon.plug },
@@ -897,16 +910,18 @@ const CATEGORIES: { id: Category; label: string; desc: string; icon: () => JSX.E
   { id: 'about', label: 'About', desc: 'The story behind the app', icon: Icon.info }
 ]
 
-/** Older jumps still say Chat for what is now on Events & Alerts. */
+/** older links still say Chat */
+
 const fixFocus = (f: SettingsFocus): SettingsFocus =>
   f.cat === 'chat' && f.target && EVENT_TARGETS.includes(f.target) ? { ...f, cat: 'events' } : f
 
 interface CardSize { w: number; h: number }
 const CARD_SIZE_KEY = 'nnf.settingsSize'
-// the tabs layout needs about this much; a smaller window just gets the whole window
+
+// a smaller window just gets all of it
+
 const CARD_MIN = { w: 640, h: 360 }
 
-/** The size the Settings card was last resized to on this PC, if any. */
 function loadCardSize(): CardSize | null {
   try {
     const v = JSON.parse(localStorage.getItem(CARD_SIZE_KEY) ?? 'null') as CardSize | null
@@ -920,7 +935,9 @@ function saveCardSize(v: CardSize | null): void {
     if (v) localStorage.setItem(CARD_SIZE_KEY, JSON.stringify(v))
     else localStorage.removeItem(CARD_SIZE_KEY)
   } catch {
-    // storage blocked: the size just isn't remembered
+
+    // not saved then, that's fine
+
   }
 }
 
@@ -929,10 +946,8 @@ const GRIPS: { cls: string; x: -1 | 0 | 1; y: -1 | 0 | 1 }[] = [
   { cls: 'nw', x: -1, y: -1 }, { cls: 'ne', x: 1, y: -1 }, { cls: 'sw', x: -1, y: 1 }, { cls: 'se', x: 1, y: 1 }
 ]
 
-/**
- * Grips to resize the Settings card. It stays centred, so it grows on both sides at once. Double-click an edge
- * to fill the window again.
- */
+/** It stays centred, so both sides grow. Double-click fills the window again. */
+
 function CardGrips({ card, onSize }: { card: React.RefObject<HTMLDivElement | null>; onSize(v: CardSize | null): void }): JSX.Element {
   const drag = useRef<{ x: number; y: number; w: number; h: number; maxW: number; maxH: number; dx: number; dy: number; last: CardSize } | null>(null)
   const down = (g: (typeof GRIPS)[number]) => (e: React.PointerEvent<HTMLDivElement>): void => {
@@ -978,7 +993,8 @@ function CardGrips({ card, onSize }: { card: React.RefObject<HTMLDivElement | nu
   )
 }
 
-/** Search box in the Settings header. Esc clears it, Enter opens the first result. */
+/** Esc clears it, Enter opens the first result. */
+
 function SearchBox({ query, setQuery, onEnter }: { query: string; setQuery(q: string): void; onEnter(): void }): JSX.Element {
   return (
     <label className="set-search">
@@ -1000,19 +1016,24 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
   const fonts = useFonts()
   const percent = Math.round(s.windowOpacity * 100)
   const [cat, setCat] = useState<Category>('connections')
-  // where the last jump (from outside, or a search result) pointed; n remounts the page so a fold it names opens
+
+  // a new n opens the fold again
+
   const [jump, setJump] = useState<SettingsFocus & { n: number }>({ cat: 'connections', n: 0 })
   const [query, setQuery] = useState('')
   const searching = !!query.trim()
-  // sections that are hidden until a service is connected stay out of the results too
+
+  // hidden sections stay out of the results
+
   const supporters = useLinkedSources().length > 0
   const tiktokReady = useTiktokReady()
   const results = searchSettings(query, { supporters, tiktok: tiktokReady })
   const scroll = useRef<HTMLDivElement>(null)
   const modal = useRef<HTMLDivElement>(null)
   const tabs = useRef<HTMLElement>(null)
-  // on a narrow card the tab row scrolls sideways: keep the open page's tab in sight
-  // (set by hand: scrollIntoView here got cancelled by the page's own scroll reset)
+
+  // keep the open tab in sight, scrollIntoView didn't work here
+
   useEffect(() => {
     const nav = tabs.current
     const tab = nav?.querySelector<HTMLElement>('[aria-selected="true"]')
@@ -1037,18 +1058,21 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
       requestAnimationFrame(() => scroll.current?.scrollTo({ top: 0 }))
       return
     }
-    // twice: once for the page to render, once more for a fold it opens
+
+    // one frame for the page, one for the fold
+
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.getElementById(to.target!)
       if (!el) return
       el.scrollIntoView({ block: 'start', behavior: 'smooth' })
-      // restart the glow if the same section is found twice in a row
+
+      // so it glows again the second time
+
       el.classList.remove('set-flash')
       void el.offsetWidth
       el.classList.add('set-flash')
     }))
   }
-  // opened for something specific (the OBS pill, What's New): jump straight to that page/section
   useEffect(() => {
     if (focus) go(focus)
   }, [focus?.cat, focus?.target])
@@ -1059,10 +1083,13 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
   }
   const info = CATEGORIES.find((c) => c.id === cat)!
   const target = jump.cat === cat ? jump.target : undefined
-  // A click on the dimmed chat around the card closes Settings. Only when the press started there
-  // too, so selecting text in Settings and letting go outside the card doesn't close it.
+
+  // Only if the press started there too, so selecting text doesn't close it.
+
   const downOnBack = useRef(false)
-  // the card's size when someone resized it; null = fill the window
+
+  // null fills the window
+
   const [size, setSize] = useState<CardSize | null>(loadCardSize)
   const sized = size ? { flex: 'none', width: size.w, height: size.h, margin: 'auto', maxWidth: '100%', maxHeight: '100%' } : undefined
 

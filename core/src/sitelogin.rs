@@ -1,5 +1,4 @@
-//! Logs in to StreamElements, Streamlabs and Fourthwall on their own websites, in an app window. Pages hand
-//! results back by navigating to a private address we block, so they can't call into the app.
+// Logs in on the services' own websites. The page answers through an address we block.
 
 use crate::storage::log;
 use std::collections::HashMap;
@@ -33,8 +32,8 @@ fn result_of(u: &url::Url) -> String {
     url::form_urlencoded::parse(format!("x={encoded}").as_bytes()).next().map(|(_, v)| v.into_owned()).unwrap_or_default()
 }
 
-/// Runs on every page of the login window. Once the streamer is signed in it checks that history
-/// AND live alerts work with this login, and only then hands the key back.
+// Only hands the key back once history and live alerts both work with it.
+
 fn login_probe(service: &str) -> String {
     let check = match service {
         "streamelements" => r#"
@@ -56,8 +55,9 @@ fn login_probe(service: &str) -> String {
     ws.onerror = () => { clearTimeout(t); done(false) };
   });
   return live ? token : null;"#,
-        // Reuses the shop's own Open API login, which other tools may use too, so it's never removed. If
-        // there's none it's created, which only the owner (super admin) can do.
+
+        // Uses the shop's own API login, other tools may share it, so never remove it. Only the owner can make one.
+
         "fourthwall" => r#"
   if (location.hostname !== 'admin.fourthwall.com') return null;
   const slug = (location.pathname.match(/^\/store\/([^/]+)/) || [])[1];
@@ -119,7 +119,8 @@ fn login_probe(service: &str) -> String {
     )
 }
 
-/// Opens the service's website and returns once the login works and is saved. Closing the window cancels.
+// closing the window cancels
+
 #[tauri::command]
 pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     let start = match service.as_str() {
@@ -145,7 +146,9 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     let window = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(url::Url::parse(start).map_err(|e| e.to_string())?))
         .title(title)
         .inner_size(1000.0, 760.0)
+
         // or it would open behind a pinned app
+
         .always_on_top(crate::window::on_top())
         .data_directory(crate::paths::webview_dir())
         .additional_browser_args(&crate::browser_args())
@@ -154,7 +157,9 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
                 finish(&nav_label, Ok(result_of(u)));
                 return false;
             }
-            // signing in goes through Twitch, Google, Facebook...: any secure page
+
+            // signing in goes through Twitch, Google and others
+
             u.scheme() == "https"
         })
         .on_page_load(move |w, payload| {
@@ -172,7 +177,9 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     let result = tokio::time::timeout(Duration::from_secs(15 * 60), rx).await;
     let _ = window.destroy();
     let key = result.map_err(|_| "The login took too long. Try again.".to_string())?.map_err(|_| "Login cancelled.".to_string())??;
-    // the dashboard's page could check SE/SL itself; Fourthwall's API only answers outside it
+
+    // Fourthwall's API only answers outside its dashboard
+
     if service == "fourthwall" {
         crate::auth::check_fourthwall(&key).await?;
     }
@@ -181,7 +188,6 @@ pub async fn site_login(app: AppHandle, service: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Keeps open login windows in step with the app's Always on Top.
 pub fn set_on_top(app: &AppHandle, enabled: bool) {
     for service in ["streamelements", "streamlabs", "fourthwall"] {
         if let Some(w) = app.get_webview_window(&login_label(service)) {
@@ -190,11 +196,12 @@ pub fn set_on_top(app: &AppHandle, enabled: bool) {
     }
 }
 
-/// One hidden window on streamlabs.com at a time.
+// one hidden window at a time
+
 static SL_TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// Streamlabs' last 30 days and socket address, read by a hidden page: scripts can't read its session cookie.
-/// `{ "error": "login" }` means the session is gone.
+// A hidden page reads this, scripts can't use the session cookie. "login" means it's signed out.
+
 #[tauri::command]
 pub async fn streamlabs_fetch(app: AppHandle) -> Result<serde_json::Value, String> {
     let token = crate::auth::site_key("streamlabs").ok_or("Not logged in to Streamlabs.")?;
@@ -274,7 +281,8 @@ pub async fn streamlabs_fetch(app: AppHandle) -> Result<serde_json::Value, Strin
     serde_json::from_str(&text).map_err(|_| "Streamlabs sent something unexpected.".into())
 }
 
-/// Signs the streamer out on the website too, so the next login starts fresh. Best effort.
+// sign out on the website too, so the next login starts fresh
+
 pub async fn site_logout(app: &AppHandle, service: &str) {
     let (url, script) = match service {
         "streamelements" => (
@@ -282,7 +290,9 @@ pub async fn site_logout(app: &AppHandle, service: &str) {
             "for (const n of ['se-token', 'id_token_creator']) document.cookie = n + '=; Max-Age=0; path=/; domain=.streamelements.com';",
         ),
         "streamlabs" => ("https://streamlabs.com/logout", ""),
-        // the dashboard's own sign-out: a form post carrying its CSRF cookie
+
+        // the dashboard's own sign-out needs its CSRF cookie
+
         "fourthwall" => (
             "https://admin.fourthwall.com/auth/session",
             "const t = (document.cookie.match(/(?:^|; )__Host-XSRF-TOKEN=([^;]+)/) || [])[1]; fetch('/auth/logout', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: t ? '_csrf=' + t : '' });",
@@ -317,7 +327,9 @@ pub async fn site_logout(app: &AppHandle, service: &str) {
         return;
     };
     let _ = tokio::time::timeout(Duration::from_secs(15), rx).await;
-    // give the cookie change (or Fourthwall's sign-out request) a moment to land before the window goes
+
+    // let the sign-out go through before the window closes
+
     tokio::time::sleep(Duration::from_millis(1500)).await;
     let _ = window.destroy();
 }

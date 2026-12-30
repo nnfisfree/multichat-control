@@ -1,8 +1,9 @@
-//! Checks for Edge WebView2, which draws the window, and offers Microsoft's installer if it's missing.
+// WebView2 draws the window. If it's missing, offer Microsoft's installer.
 
-/// Microsoft's direct link to the WebView2 Evergreen Bootstrapper.
 const INSTALLER: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
-/// WebView2's client id in the registry, per Microsoft's docs for this check.
+
+// from Microsoft's docs
+
 const CLIENT: &str = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
 
 #[cfg(windows)]
@@ -15,7 +16,6 @@ pub mod win {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    /// Installed version under one registry key, if any.
     pub fn version(root: HKEY, key: &str) -> Option<String> {
         let (key, value) = (wide(key), wide("pv"));
         let mut buf = [0u16; 64];
@@ -50,7 +50,8 @@ pub mod win {
 
 const TITLE: &str = "MultichatControl";
 
-/// Dev builds can pretend it's missing, to test the message.
+// dev builds can pretend it's missing
+
 #[cfg(windows)]
 fn installed() -> bool {
     if cfg!(debug_assertions) && std::env::var_os("NNF_PRETEND_NO_WEBVIEW2").is_some() {
@@ -61,7 +62,8 @@ fn installed() -> bool {
     })
 }
 
-/// Runs before anything else. false means the app can't run.
+// false means the app can't run
+
 pub fn ensure() -> bool {
     #[cfg(windows)]
     if !installed() {
@@ -77,7 +79,8 @@ After installing it, start the app again.";
     true
 }
 
-/// Window failed to start for some other reason: say so instead of closing silently.
+// say it instead of closing silently
+
 pub fn failed(error: &str) {
     crate::storage::log("app", &format!("could not start: {error}"));
     #[cfg(windows)]

@@ -1,12 +1,9 @@
-/**
- * Light filter for publicly shown names and messages: English and Italian swear words and slurs, links, spam.
- * No imports, so Node can run it straight from scripts/update-supporters.mjs.
- */
+/** A light filter for public names and messages. No imports, so Node can run it too. */
 
-// l33t and look-alike characters, mapped back to letters
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '2': 'z', '3': 'e', '4': 'a', '5': 's', '6': 'g', '7': 't', '8': 'b', '9': 'g', '@': 'a', '$': 's', '!': 'i', '|': 'i', '+': 't', '€': 'e', '£': 'l' }
 
-/** Lowercase letters only, accents and l33t undone. Anything else becomes a space. */
+/** only lowercase letters, the rest becomes a space */
+
 function normalize(s: string): string {
   return s
     .normalize('NFKD')
@@ -16,25 +13,24 @@ function normalize(s: string): string {
     .replace(/[^a-z]+/g, ' ')
     .trim()
 }
-// "fuuuck" -> "fuck"; the lists below are squeezed the same way before comparing
+
+// "fuuuck" becomes "fuck"
+
 const squeeze = (s: string): string => s.replace(/([a-z])\1+/g, '$1')
 
-/**
- * Found anywhere, even inside other words or with the spaces taken out ("f u c k", "xXfuckXx").
- * Only long or distinctive enough that innocent words don't contain them.
- */
+/** Also found inside other words, so only ones that no innocent word contains. */
+
 const ANYWHERE = [
-  // English
   'fuck', 'fck', 'bullshit', 'shithead', 'bitch', 'bastard', 'asshole', 'arsehole', 'dickhead', 'cocksuck', 'motherf', 'wanker', 'whore',
   'slut', 'pussy', 'nigger', 'nigga', 'faggot', 'fagot', 'retard', 'tranny', 'rapist', 'hitler', 'porn', 'hentai', 'blowjob', 'handjob',
   'dildo', 'cumshot', 'jerkoff', 'spastic', 'killyourself',
-  // Italian
   'cazzo', 'stronz', 'vaffancul', 'fancul', 'minchia', 'coglion', 'puttan', 'mignott', 'zoccol', 'merda', 'frocio', 'ricchion',
   'culattone', 'porcodio', 'diocane', 'dioporco', 'porcamadonna', 'diomerda', 'pompino', 'sborr', 'segaiol', 'leccaculo', 'handicappat',
   'mongoloid'
 ].map(squeeze)
 
-/** Only as a whole word: short ones that would otherwise hit innocent names (Scunthorpe, Dickens...). */
+/** Whole words only, or Scunthorpe and Dickens get blocked. */
+
 const WORDS = new Set([
   'ass', 'arse', 'cunt', 'dick', 'cock', 'fag', 'fags', 'twat', 'tits', 'tit', 'cum', 'jizz', 'nazi', 'nazis', 'kkk', 'sex', 'sexy', 'anal',
   'piss', 'crap', 'damn', 'wtf', 'stfu', 'gtfo', 'milf', 'nsfw', 'xxx', 'figa', 'fica', 'culo', 'troia', 'troie', 'pene', 'tette', 'zoccola',
@@ -42,33 +38,32 @@ const WORDS = new Set([
   'raped', 'kys', 'heil', 'chink', 'negro', 'negra', 'frocia', 'terrone', 'terroni', 'cazzi', 'penis', 'vagina', 'boobs'
 ].map(squeeze))
 
-// innocent words that happen to contain a blocked one once squeezed ("nigeria" -> "nigeria" holds "niger")
+// fine, even with a blocked word inside
+
 const ALLOWED = ['nigeria', 'nigerian', 'niger']
 
 const SPAM = /(https?:\/\/|www\.|\.(com|net|org|io|gg|xyz|ru|tv|link|ly)\b|discord\.gg|t\.me\/|@[a-z0-9_]{3,})/i
 
-/** True when the text has a swear word, slur, link or spam in it. */
 export function isOffensive(text: string): boolean {
   if (SPAM.test(text)) return true
   const norm = normalize(text)
   if (!norm) return false
   const raw = norm.split(' ')
   if (raw.some((w) => WORDS.has(squeeze(w)))) return true
-  // then with the spaces taken out ("f u c k"), skipping allowed words as written (not squeezed,
-  // so "nigger" doesn't pass as "niger")
+
+  // once more without spaces, for "f u c k"
+
   const joined = squeeze(raw.filter((w) => !ALLOWED.includes(w)).join(''))
   return ANYWHERE.some((bad) => joined.includes(bad))
 }
 
 export const ANONYMOUS = 'Anonymous supporter'
 
-/** The name to show: theirs, or "Anonymous supporter" if it's offensive or empty. */
 export function safeName(name: string | undefined): string {
   const n = (name ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
   return n && !isOffensive(n) ? n : ANONYMOUS
 }
 
-/** The message to show, or nothing if it's offensive. */
 export function safeMessage(message: string | undefined): string | undefined {
   const m = (message ?? '').replace(/\s+/g, ' ').trim().slice(0, 140)
   return m && !isOffensive(m) ? m : undefined

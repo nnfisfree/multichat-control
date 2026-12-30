@@ -5,49 +5,61 @@ import { getState, useStore } from '../lib/store'
 import { inEventsTab } from '../../shared/event-prefs'
 import { EventCard } from './EventCard'
 
-// One at a time. The next waits until the current one has fully left.
+// the next one waits until this one is gone
+
 const MAX_SHOWN = 1
-// cap the queue on busy streams, oldest waiting ones get dropped
+
+// the oldest go first
+
 const MAX_WAITING = 20
-// skip anything this old on arrival (late history, reconnects)
+
+// too old, like after a reconnect
+
 const FRESH_MS = 60000
-// fallback in case animationend never fires
+
+// in case animationend never comes
+
 const EXIT_MS = 1400
-// big moments stay up this much longer than the Settings time
+
+// big ones stay longer
+
 const BIG_STAY = 1.5
-// cheers of at least this many bits count as big
 const BIG_CHEER_BITS = 1000
 
-/** One pop-up: a single event, or a run of similar ones (follow wave) merged together. */
+/** one event, or a few that belong together */
+
 interface Group {
-  /** First event's id, so a growing group stays the same pop-up. */
+
+  /** stays the same while the group grows */
+
   id: string
-  /** Set when similar events are allowed to join. */
+
+  /** null can't be grouped */
+
   key: string | null
-  /** Newest event in the run. */
+
+  /** the newest one */
+
   e: StreamEvent
-  /** Everyone in the run, oldest first. */
+
+  /** oldest first */
+
   names: string[]
   count: number
 }
 interface Shown extends Group { leaving: boolean }
 
-/**
- * Only kinds that get a card in chat, filtered the same way as the Events drop-down (tips and BMC
- * follow the platform filter there too).
- */
+/** same filter as the Events list */
+
 const popsUp = (e: StreamEvent, f: EventFilter): boolean =>
   !e.history && !!chatEventGroup(e.type) && Date.now() - e.ts < FRESH_MS &&
   (!!standaloneSource(e) || f.platforms[e.platform]) && !f.hiddenTypes.includes(e.type)
 
-/** Gift bombs, raids, Hype Trains, large donations and large cheers. */
 const isBig = (e: StreamEvent): boolean =>
   !!e.big || (e.type === 'cheer' && Number(e.amount?.replace(/\D/g, '') || 0) >= BIG_CHEER_BITS)
 
-/**
- * Only plain, identical events merge: same platform, type and wording, and nothing personal on them
- * (no message, amount, clip or resub months). A merged pop-up should never hide what someone said or gave.
- */
+/** Only plain ones, a group should never hide what someone said or gave. */
+
 const groupKey = (e: StreamEvent): string | null =>
   e.message || e.amount || e.preview || isBig(e) || e.type === 'donation' || subMonths(e) || !e.actor
     ? null
@@ -56,10 +68,8 @@ const groupKey = (e: StreamEvent): string | null =>
 const join = <T extends Group>(g: T, e: StreamEvent): T =>
   ({ ...g, e, count: g.count + 1, names: g.names.includes(e.actor!) ? g.names : [...g.names, e.actor!] })
 
-/**
- * Event pop-ups at the top of chat, one at a time. A wave of similar events shares one that counts up. While a
- * panel is open over chat they hide with their timers paused.
- */
+/** They wait while a panel is open over chat. */
+
 export function EventPopups({ covered }: { covered: boolean }): JSX.Element | null {
   const events = useStore((s) => s.events)
   const on = useStore((s) => s.settings?.eventPopups ?? true)
@@ -67,10 +77,13 @@ export function EventPopups({ covered }: { covered: boolean }): JSX.Element | nu
   const filter = useStore((s) => s.settings!.eventFilter)
   const [shown, setShown] = useState<Shown[]>([])
   const waiting = useRef<Group[]>([])
-  // everything already seen; whatever is there at startup never pops up
+
+  // nothing from before the start
+
   const seen = useRef<Set<string> | null>(null)
 
-  // mirror of `shown`, so the queue never gets mutated inside a state updater
+  // so the queue never changes inside a state update
+
   const current = useRef<Shown[]>([])
   const update = useCallback((next: Shown[]) => {
     current.current = next
@@ -81,7 +94,9 @@ export function EventPopups({ covered }: { covered: boolean }): JSX.Element | nu
   const pump = useCallback(() => {
     if (coveredRef.current) return
     const list = current.current
-    // one that's still leaving counts too, so they never overlap
+
+    // one that's leaving still counts, or they overlap
+
     const free = MAX_SHOWN - list.length
     if (free <= 0 || !waiting.current.length) return
     update([...list, ...waiting.current.splice(0, free).map((g) => ({ ...g, leaving: false }))])
@@ -94,10 +109,14 @@ export function EventPopups({ covered }: { covered: boolean }): JSX.Element | nu
     }
     for (const e of events) {
       if (!firstSighting(seen.current, e)) continue
-      // a kind switched off for the Events tab (Settings > Chat > Platforms) doesn't pop up either
+
+      // kinds that are off for the Events tab don't pop up either
+
       if (!on || !popsUp(e, filter) || !inEventsTab(getState().settings!, e)) continue
       const key = groupKey(e)
-      // join a pop-up that's already up (its timer restarts) or one still waiting
+
+      // join one that's up or waiting
+
       const up = key ? current.current.findIndex((s) => s.key === key && !s.leaving) : -1
       if (up >= 0) {
         update(current.current.map((s, i) => (i === up ? join(s, e) : s)))
@@ -111,12 +130,12 @@ export function EventPopups({ covered }: { covered: boolean }): JSX.Element | nu
     pump()
   }, [events, on, filter, pump, update])
 
-  // panel closed, let the waiting ones in
+  // the panel closed, show the next one
+
   useEffect(() => {
     if (!covered) pump()
   }, [covered, pump])
 
-  // turning pop-ups off dismisses whatever is on screen
   useEffect(() => {
     if (on) return
     waiting.current = []
@@ -148,7 +167,8 @@ function Popup({ g, ms, paused, leaving, onLeave, onGone }: { g: Group; ms: numb
   const [hovered, setHeld] = useState(false)
   const held = hovered || paused
 
-  // count down while the mouse isn't over it; someone joining the group restarts the timer
+  // stops while the mouse is on it
+
   useEffect(() => {
     if (leaving || held) return
     if (counted.current !== count) {
@@ -163,14 +183,14 @@ function Popup({ g, ms, paused, leaving, onLeave, onGone }: { g: Group; ms: numb
     }
   }, [leaving, held, count, ms, e.id, onLeave])
 
-  // removed when the exit animation ends, or after EXIT_MS if animations are off
   useEffect(() => {
     if (!leaving) return
     const t = setTimeout(() => onGone(e.id), EXIT_MS)
     return () => clearTimeout(t)
   }, [leaving, e.id, onGone])
 
-  // "Newest and 5 others followed", full list in the tooltip
+  // "Newest and 5 others followed"
+
   const others = count - 1
   const shownEvent = others > 0 ? { ...e, actor: `${e.actor} and ${others} other${others === 1 ? '' : 's'}` } : e
   const title = others > 0 ? `${names.join(', ')}\n\nClick to close. Hover to keep it open.` : 'Click to close. Hover to keep it open.'
@@ -190,12 +210,17 @@ function Popup({ g, ms, paused, leaving, onLeave, onGone }: { g: Group; ms: numb
           onMouseLeave={() => setHeld(false)}
           onClick={() => onLeave(e.id)}
         >
-          {/* re-keyed on every join so the card bumps and the time bar refills */}
+
+          {/* a new key, so the bar fills up again */}
+
           <div key={count} className={count > 1 ? 'ev-pop-card bump' : 'ev-pop-card'}><EventCard e={shownEvent} popup /></div>
           <span key={`t${count}`} className={held ? 'ev-pop-time held' : 'ev-pop-time'} aria-hidden="true" />
         </div>
-        {/* outside the card so it can sit on the edge like a notification badge */}
-        {/* not on follows, every follow is a different person so a count is just confusing */}
+
+        {/* out here, so it can sit on the edge */}
+
+        {/* every follow is someone else, so a number only confuses */}
+
         {count > 1 && e.type !== 'follow' && <span key={count} className="ev-pop-count" aria-hidden="true">×{count}</span>}
       </div>
     </div>

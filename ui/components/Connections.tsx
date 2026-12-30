@@ -13,7 +13,9 @@ interface Service {
   tone: Tone
   text: string
   account?: string
-  /** Counts toward "x of y connected". */
+
+  /** counts for "x of y connected" */
+
   tracked: boolean
   pending: boolean
   actions: { label: string; run(): Promise<unknown> }[]
@@ -24,14 +26,18 @@ const live = (s?: string): boolean => s === 'connected' || s === 'waiting' || s 
 
 function platformService(p: (typeof PLATFORMS)[number], st?: ConnectionState): Service {
   const base = { key: p, label: PLATFORM_LABEL[p], icon: <PlatformIcon platform={p} size={16} />, account: st?.account }
-  // TikTok has no login: "Set up" opens its card in Settings
+
+  // no login, so this opens Settings
+
   const tiktok = p === 'tiktok'
   const login = { label: tiktok ? 'Set up' : 'Log in', run: () => startLogin(p) }
   const actions = live(st?.status)
     ? [{ label: 'Reconnect', run: () => window.nnf.reconnect(p) }, tiktok ? { label: 'Disconnect', run: () => window.nnf.tiktok.disconnect() } : { label: 'Log out', run: () => window.nnf.logout(p) }]
     : [login]
   if (tiktok && (st?.status === 'needs-setup' || st?.status === 'needs-login' || !st)) {
-    // set up before, but the key or username stopped working: that's a problem, not "off"
+
+    // it worked before, so this is a problem and not just "off"
+
     const broken = !!st?.detail && !/^Add your TikTok @username/.test(st.detail)
     return broken
       ? { ...base, tone: 'bad', text: 'Needs attention', tracked: true, pending: false, actions: [login], hint: st?.detail }
@@ -39,7 +45,9 @@ function platformService(p: (typeof PLATFORMS)[number], st?: ConnectionState): S
   }
   switch (st?.status) {
     case 'connected':
-      // connected, but a newer feature needs a fresh login: say which and offer it
+
+      // a newer feature needs a new login
+
       return st.relogin
         ? { ...base, tone: 'wait', text: 'Connected · log in again', tracked: true, pending: false, actions: [{ label: 'Log in again', run: () => startLogin(p) }, ...actions], hint: st.relogin }
         : { ...base, tone: 'good', text: 'Connected', tracked: true, pending: false, actions }
@@ -56,17 +64,19 @@ function platformService(p: (typeof PLATFORMS)[number], st?: ConnectionState): S
   }
 }
 
-/** What's wrong with a platform that was set up ("Login expired"), or null. */
+/** null if it's fine */
+
 export const platformProblem = (p: (typeof PLATFORMS)[number], st?: ConnectionState): string | null => {
   const s = platformService(p, st)
   return s.tone === 'bad' ? s.text : null
 }
 
 function alertService(source: AlertSource, st?: IntegrationState): Service {
-  // each service's official logo
   const icon = source === 'buymeacoffee' ? <BmcLogo size={16} /> : source === 'fourthwall' ? <FourthwallLogo size={16} /> : source === 'streamelements' ? <StreamElementsLogo size={16} /> : <StreamlabsLogo size={16} />
   const base = { key: source, label: ALERT_SOURCE_LABEL[source], icon, account: st?.status === 'connected' && source !== 'buymeacoffee' ? st.account : undefined }
-  // BMC connects with a pasted token, and that UI lives in Settings
+
+  // BMC needs a pasted token, that's in Settings
+
   const login = source === 'buymeacoffee'
     ? { label: 'Connect', run: async () => { window.dispatchEvent(new CustomEvent('nnf:open-settings', { detail: { cat: 'connections', target: 'bmc-settings' } })) } }
     : { label: 'Log in', run: () => window.nnf.alerts.login(source) }
@@ -86,7 +96,8 @@ function alertService(source: AlertSource, st?: IntegrationState): Service {
   }
 }
 
-/** Everything we connect to, in menu order. */
+/** in the order of the menu */
+
 function useServices(): Service[] {
   const statuses = useStore((s) => s.statuses)
   const integrations = useStore((s) => s.integrations)
@@ -101,8 +112,9 @@ function useServices(): Service[] {
   const sp = useStore((s) => s.speakerbot)
   const spEnabled = useStore((s) => s.settings?.spEnabled ?? false)
   const list = PLATFORMS.map((p) => platformService(p, statuses[p]))
-  // The rewards panel only matters once Twitch is logged in. Not everyone uses it, so it only
-  // counts toward the total once it's signed in.
+
+  // Not everyone uses the rewards panel, so it only counts once signed in.
+
   if (!demo && live(statuses.twitch?.status) && panelSignedIn !== null) {
     list.splice(1, 0, {
       key: 'panel', label: 'Twitch Rewards panel', icon: <Icon.gem />, pending: false, actions: [],
@@ -112,10 +124,14 @@ function useServices(): Service[] {
     })
   }
   if (choice !== 'none') list.push(alertService(choice, integrations[choice]))
-  // BMC only shows up once it's been connected (it runs next to the picked alert service)
+
+  // only once it's connected
+
   const bmc = integrations.buymeacoffee
   if (bmc && bmc.status !== 'off' && (bmc.status !== 'needs-login' || bmc.detail)) list.push(alertService('buymeacoffee', bmc))
-  // Fourthwall too: only once it's been logged in
+
+  // only once it's logged in
+
   const fw = integrations.fourthwall
   if (fw && fw.status !== 'off' && (fw.status !== 'needs-login' || fw.detail)) list.push(alertService('fourthwall', fw))
   if (obsEnabled && !demo) {
@@ -137,7 +153,6 @@ function useServices(): Service[] {
       actions: [{ label: 'Reconnect', run: () => window.nnf.streamerbot.reconnect() }]
     })
   }
-  // and Speaker.bot
   if (spEnabled) {
     const tone: Tone = sp.status === 'connected' ? 'good' : sp.status === 'error' ? 'bad' : 'warn'
     const text = sp.status === 'connected' ? 'Connected' : sp.status === 'error' ? 'Needs attention' : 'Waiting…'
@@ -155,16 +170,13 @@ const counts = (list: Service[]): { tracked: number; up: number; pending: number
   return { tracked: tracked.length, up: tracked.filter((s) => s.tone === 'good' || s.tone === 'wait').length, pending: tracked.filter((s) => s.pending).length }
 }
 
-/** Colour of each service's segment in the line: the platform's or service's own colour. */
 const LINE_COLOR: Record<string, string> = {
   twitch: 'var(--twitch)', panel: 'var(--twitch)', youtube: 'var(--youtube)', kick: 'var(--kick)', tiktok: 'var(--tiktok)',
   buymeacoffee: '#ffdd00', fourthwall: '#f2f2f2', streamlabs: '#80f5d2', streamelements: '#3b82f6', obs: 'var(--blue)', streamerbot: 'var(--purple)', speakerbot: '#00dcff'
 }
 
-/**
- * The dim line under the tabs. Connecting: a comet goes back and forth. All up: it passes every ~10 s. A failed
- * service's stretch pulses red until it's back, even with the line switched off.
- */
+/** Every service has its own stretch, and a broken one pulses red. */
+
 export function ConnectBar(): JSX.Element | null {
   const services = useServices()
   const animated = useStore((s) => s.settings?.connectionLine ?? true)
@@ -183,12 +195,16 @@ export function ConnectBar(): JSX.Element | null {
     at: ((i + 0.5) / all.length) * 100,
     width: 100 / all.length,
     color: LINE_COLOR[s.key] ?? 'var(--blue)',
-    // 'warn' without pending is e.g. "waiting for OBS to open": not a problem, just not lit yet
+
+    // waiting for OBS isn't a problem
+
     state: s.pending ? 'wait' : s.tone === 'good' || s.tone === 'wait' ? 'up' : s.tone === 'bad' ? 'bad' : 'idle'
   }))
   const failing = list.filter((s) => s.state === 'bad')
   if (tracked === 0) return null
-  // with the animated line off, it only stays while connecting or while something is wrong
+
+  // with the line off, it only shows while connecting or when something is wrong
+
   if (!animated && phase === 'calm' && !failing.length) return null
   const allUp = up === tracked
   const label = phase === 'progress' ? `Connecting… ${tracked - pending} of ${tracked}`
@@ -217,7 +233,6 @@ function Row({ s, waiting }: { s: Service; waiting?: boolean }): JSX.Element {
   }
   const expandable = s.actions.length > 0 || !!s.hint
   return (
-    // a tile: logo and name centred on top, status and the actions arrow underneath
     <li className={`conn-row ${s.tone}${waiting ? ' waiting' : ''}${open ? ' open' : ''}`}>
       <button className="conn-head" disabled={!expandable} aria-expanded={expandable ? open : undefined} onClick={() => setOpen(!open)}>
         <span className="conn-title">
@@ -226,7 +241,9 @@ function Row({ s, waiting }: { s: Service; waiting?: boolean }): JSX.Element {
         </span>
         <span className="conn-sub">
           <i className={`conn-dot ${s.tone}`} aria-hidden="true" />
-          {/* connected: the green dot says it, so the account name gets the room */}
+
+          {/* the dot says it's connected, so show the account */}
+
           <span className="conn-state" title={`${s.account ? `${s.account} · ` : ''}${s.text}`}>{s.account && s.tone === 'good' ? s.account : s.account && s.tone === 'wait' ? `${s.account} · ${s.text}` : s.text}</span>
           {expandable && <span className={open ? 'chev open' : 'chev'}><Icon.chevron /></span>}
         </span>
@@ -242,7 +259,6 @@ function Row({ s, waiting }: { s: Service; waiting?: boolean }): JSX.Element {
   )
 }
 
-/** "+2 waiting…" under the list: opens the services that are turned on but not up yet. */
 function Waiting({ list }: { list: Service[] }): JSX.Element {
   const [open, setOpen] = useState(false)
   return (
@@ -257,10 +273,10 @@ function Waiting({ list }: { list: Service[] }): JSX.Element {
   )
 }
 
-/** Connected, on its way, or broken: not "off" or idly waiting for an app to open. */
+/** not the ones that are off or waiting for an app */
+
 const visible = (s: Service): boolean => s.tone === 'good' || s.tone === 'wait' || s.tone === 'bad' || s.pending
 
-/** Icon with a status dot. Opens the connections list, each with its own actions. */
 export function ConnectionsMenu(): JSX.Element {
   const list = useServices()
   const { tracked, up, pending } = counts(list)
@@ -274,13 +290,19 @@ export function ConnectionsMenu(): JSX.Element {
     window.addEventListener('keydown', esc)
     return () => { window.removeEventListener('mousedown', close); window.removeEventListener('keydown', esc) }
   }, [open])
-  // An app that just isn't open (OBS, Streamer.bot) is no problem: the dot stays green, the tooltip names it.
+
+  // an app that isn't open is no problem, so the dot stays green
+
   const failing = list.filter((s) => s.tone === 'bad')
   const again = list.filter((s) => s.tone === 'wait')
   const tone: Tone = tracked === 0 ? 'off' : failing.length ? 'bad' : pending || again.length ? 'warn' : up === 0 ? 'off' : 'good'
-  // the menu lists what's connected, connecting or needs fixing; the rest is set up in Settings.
+
+  // the rest is in Settings
+
   const shown = list.filter(visible)
-  // turned on but not up (e.g. waiting for OBS to open): tucked behind the "+N waiting" bar
+
+  // turned on, but the app isn't open
+
   const waiting = list.filter((s) => s.tracked && !visible(s))
   const names = (l: Service[]): string => l.map((s) => s.label).join(', ')
   const word = tracked === 0 ? 'nothing connected yet'

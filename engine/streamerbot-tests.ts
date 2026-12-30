@@ -1,14 +1,10 @@
 import type { Platform, StreamEvent } from '../shared/types'
 import { money, text, tier } from './integrations/alerts'
 
-/**
- * Streamer.bot test triggers, marked isTest. Real events already reach us from the platforms, so only the tests
- * are used here.
- */
+/** Only the tests, real events already come from the platforms. */
 
 const PLATFORM: Record<string, Platform> = { twitch: 'twitch', youtube: 'youtube', kick: 'kick' }
 
-// events we subscribe to in each SB category
 export const SB_TEST_EVENTS: Record<string, string[]> = {
   Twitch: ['Follow', 'Cheer', 'Sub', 'ReSub', 'GiftSub', 'GiftBomb', 'Raid', 'RewardRedemption'],
   Kick: ['Follow', 'Subscription', 'Resubscription', 'GiftSubscription', 'MassGiftSubscription', 'RewardRedemption', 'KicksGifted'],
@@ -23,7 +19,8 @@ const num = (...vs: unknown[]): number => {
   return 0
 }
 
-/** Display name, wherever this particular event keeps it. */
+/** every event keeps the name somewhere else */
+
 function who(...us: any[]): string {
   for (const u of us) {
     if (!u) continue
@@ -37,7 +34,8 @@ const isTest = (d: any): boolean => d?.isTest === true || d?.meta?.isTest === tr
 
 let seq = 0
 
-/** null for real events, or ones we don't show. */
+/** null for real events */
+
 export function sbTestEvent(source: string, type: string, d: any): StreamEvent | null {
   const platform = PLATFORM[source.toLowerCase()]
   if (!platform || !d || !isTest(d)) return null

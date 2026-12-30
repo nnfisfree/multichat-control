@@ -13,30 +13,42 @@ const isQuota = (err: unknown): boolean => err instanceof HttpError && (err.stat
 import { log } from '../../log'
 
 const API = 'https://www.googleapis.com/youtube/v3'
-// The daily quota is shared by everyone who uses the app, so it goes where someone can see it.
-// Looking for a live broadcast: often when nothing else can tell us, rarely when a connected
-// streaming app (OBS, Streamlabs, Meld) will say so, and quickly once it has.
+
+// Everyone shares one daily quota, so look rarely when OBS can tell us that we're live.
+
 const OFFLINE_CHECK_MS = 90000
 const IDLE_APP_CHECK_MS = 5 * 60000
-// streaming, but not found on YouTube: probably live somewhere else only
+
+// streaming, but probably not on YouTube
+
 const ELSEWHERE_CHECK_MS = 3 * 60000
 const SOON_WAITS_MS = [20000, 20000, 20000, ...Array<number>(10).fill(60000)]
-// YouTube ends every chat stream after ~10 s and each reopen costs 5 quota units, so a quiet chat waits longer.
-// Nothing is lost: the page token picks up where the last stream stopped.
+
+// Each reopen costs 5 units, so a quiet chat waits longer. Nothing gets lost.
+
 const QUIET_WAITS_MS = [2000, 3500, 5000]
 const WARM_MS = 60000
-// never open the chat stream more often than this, even if YouTube hangs up at once
+
+// even if YouTube hangs up at once
+
 const MIN_OPEN_GAP_MS = 4000
-// a chat that "ended" this soon while its broadcast is still listed as live gets a pause, not a tight loop
+
+// a chat that ends this soon gets a pause, or we'd loop
+
 const SHORT_FOLLOW_MS = 60000
 const SHORT_FOLLOW_WAIT_MS = 30000
-// the REST fallback costs more, so it's slower and goes back to the stream after a while
+
+// costs more than the stream, so slower
+
 const POLL_MS = 8000
 const POLL_FOR_MS = 10 * 60000
-// YouTube doesn't always send "chat ended" when a stream stops, so while following a chat the app
-// checks now and then that it's still the active broadcast (1 quota unit each).
+
+// YouTube doesn't always say when a chat ended
+
 const RECHECK_MS = 5 * 60000
-// anything older than this is history being replayed on connect, not new chat
+
+// anything older is history
+
 const REPLAY_GRACE_MS = 30000
 
 export class YouTubeConnector implements Connector {
@@ -47,7 +59,6 @@ export class YouTubeConnector implements Connector {
   private liveChatId = ''
   private run = 0
   private cancelStream: (() => void) | null = null
-  /** Waits left before the usual offline pace, filled when the streaming app goes live. */
   private soon: number[] = []
   private streamApp: 'none' | 'idle' | 'live' = 'none'
   private wake: (() => void) | null = null
@@ -56,7 +67,6 @@ export class YouTubeConnector implements Connector {
 
   constructor(private ctx: ConnectorContext) {}
 
-  /** Authenticated Data API call. Rust adds and refreshes the token. */
   private async api(method: string, path: string, query: Record<string, string>, body?: unknown): Promise<any> {
     if (!this.loggedIn) throw new Error('Not logged in to YouTube.')
     quota.call(method, path)
@@ -65,12 +75,13 @@ export class YouTubeConnector implements Connector {
     } catch (err) {
       const out = isQuota(err)
       quota.failed(out)
-      // Google's own text has HTML links in it; say it plainly instead
+
+      // Google's own text has HTML in it
+
       throw out ? new HttpError((err as HttpError).status, QUOTA_TEXT, (err as HttpError).body) : err
     }
   }
 
-  /** Rust found the token revoked or expired: stop and ask for a new login. */
   async loginEnded(): Promise<void> {
     if (!this.loggedIn) return
     this.loggedIn = false
@@ -89,7 +100,9 @@ export class YouTubeConnector implements Connector {
       me = await this.api('GET', '/channels', { part: 'snippet', mine: 'true' })
     } catch (err) {
       if (!isQuota(err)) throw err
-      // still logged in: try again later instead of looking like a failed login
+
+      // still logged in, so don't make it look like a failed login
+
       this.ctx.status({ status: 'reconnecting', detail: QUOTA_TEXT })
       const run = ++this.run
       setTimeout(() => { if (run === this.run && this.loggedIn) void this.start().catch(() => {}) }, QUOTA_RETRY_MS)
@@ -97,13 +110,14 @@ export class YouTubeConnector implements Connector {
     }
     const mine = me.items?.[0]?.snippet
     this.channelName = mine?.title ?? 'YouTube'
-    // viewers tag a channel by its @handle (customUrl), sometimes by its plain name
+
+    // viewers tag the @handle, sometimes the name
+
     this.mentions = [String(mine?.customUrl ?? '').replace(/^@/, ''), mine?.title ?? ''].filter(Boolean)
     void this.loop(++this.run)
     void this.loadPastBroadcasts()
   }
 
-  /** No event history outside a live chat, but past broadcasts are listed. */
   private async loadPastBroadcasts(): Promise<void> {
     const r = await this.api('GET', '/liveBroadcasts', { part: 'snippet', broadcastStatus: 'completed', broadcastType: 'all', maxResults: '20' }).catch(() => null)
     for (const b of r?.items ?? []) {
@@ -115,7 +129,8 @@ export class YouTubeConnector implements Connector {
     }
   }
 
-  /** Avatar and account age (1 quota unit). YouTube doesn't expose follows. */
+  /** 1 unit. YouTube doesn't tell us who follows. */
+
   async profile(user: UserEntry): Promise<UserProfile> {
     const r = await this.api('GET', '/channels', { part: 'snippet', id: user.id }).catch(() => null)
     const s = r?.items?.[0]?.snippet
@@ -127,7 +142,8 @@ export class YouTubeConnector implements Connector {
     }
   }
 
-  /** Current names of these channels, 1 quota unit per 50. Closed channels are left out. */
+  /** 1 unit per 50 names */
+
   async names(ids: string[]): Promise<Map<string, { title: string; handle?: string }>> {
     const out = new Map<string, { title: string; handle?: string }>()
     for (let i = 0; i < ids.length; i += 50) {
@@ -140,17 +156,16 @@ export class YouTubeConnector implements Connector {
   private broadcastId = ''
   private viewerCache: { at: number; info: UsersInfo } | null = null
 
-  /**
-   * YouTube rounds subscriber counts to 3 significant figures. Members can't be counted at all,
-   * Google only opens that endpoint to creators it approves.
-   */
+  /** YouTube rounds these. Members need Google's approval, so there's no count. */
+
   async stats(): Promise<ChannelStats> {
     const s = (await this.api('GET', '/channels', { part: 'statistics', mine: 'true' })).items?.[0]?.statistics
     const n = Number(s?.subscriberCount)
     return Number.isFinite(n) && s?.subscriberCount !== undefined ? { subscribers: n, rounded: true } : {}
   }
 
-  /** No viewer list, only a count. Cached for a minute (1 quota unit per call). */
+  /** only a number, 1 unit per call */
+
   async users(): Promise<UsersInfo> {
     if (!this.liveChatId || !this.broadcastId) return { live: false }
     if (this.viewerCache && Date.now() - this.viewerCache.at < 60000) return this.viewerCache.info
@@ -168,17 +183,20 @@ export class YouTubeConnector implements Connector {
     this.cancelStream = null
     this.liveChatId = ''
     this.soon = []
-    // end an offline wait at once, so the old loop exits instead of lingering for minutes
+
+    // or the old loop would hang around for minutes
+
     this.wake?.()
   }
 
-  /** What the connected streaming app is doing. When it goes live: look for the broadcast now and soon after. */
   streamAppIs(now: 'none' | 'idle' | 'live'): void {
     if (now === this.streamApp) return
     this.streamApp = now
     this.soon = []
     if (now !== 'live') return
-    // already following a chat: it may belong to a stream that ended without telling us
+
+    // this chat may belong to a stream that already ended
+
     if (this.liveChatId) return void this.recheck()
     this.soon = [...SOON_WAITS_MS]
     this.wake?.()
@@ -188,7 +206,6 @@ export class YouTubeConnector implements Connector {
     return this.soon.shift() ?? (this.streamApp === 'live' ? ELSEWHERE_CHECK_MS : this.streamApp === 'idle' ? IDLE_APP_CHECK_MS : OFFLINE_CHECK_MS)
   }
 
-  /** Leaves the current chat if it no longer belongs to the active broadcast. */
   private async recheck(): Promise<void> {
     const following = this.liveChatId
     if (!following) return
@@ -201,7 +218,8 @@ export class YouTubeConnector implements Connector {
     this.endFollow?.()
   }
 
-  /** An offline wait that streamAppIs() can cut short. */
+  /** streamAppIs() can cut this short */
+
   private nap(ms: number): Promise<void> {
     return new Promise((resolve) => {
       const done = (): void => { clearTimeout(t); this.wake = null; resolve() }
@@ -210,7 +228,6 @@ export class YouTubeConnector implements Connector {
     })
   }
 
-  /** Waits for a broadcast, follows its chat until it ends, repeat. */
   private async loop(run: number): Promise<void> {
     while (run === this.run) {
       try {
@@ -285,7 +302,9 @@ export class YouTubeConnector implements Connector {
           onEnd: (err) => {
             if (err && /quota/i.test(err.message)) quota.failed(true)
             if (err?.code === GRPC_ENDED) resolve('ended')
-            // Rust already tried a refresh. If the login is really gone we hear about it separately.
+
+            // Rust already tried a new token
+
             else if (err?.code === GRPC_UNAUTHENTICATED) resolve(this.loggedIn ? 'retry' : 'ended')
             else {
               if (err) failures++
@@ -301,7 +320,9 @@ export class YouTubeConnector implements Connector {
         const next = await this.poll(liveChatId, run, pageToken, since)
         if (!next) return
         pageToken = next
-        // one more failure goes straight back to polling
+
+        // one more failure goes back to polling
+
         failures = 2
         continue
       }
@@ -315,10 +336,8 @@ export class YouTubeConnector implements Connector {
     }
   }
 
-  /**
-   * REST fallback for networks that block gRPC. Returns the page token when it's time to try the
-   * stream again, or null when the chat is over.
-   */
+  /** For networks that block gRPC. Returns null when the chat is over. */
+
   private async poll(liveChatId: string, run: number, pageToken: string | undefined, since: number): Promise<string | null> {
     const began = Date.now()
     while (run === this.run && !this.leave) {
@@ -356,7 +375,9 @@ export class YouTubeConnector implements Connector {
   }
 
   async send(text: string): Promise<void> {
-    // 200 char limit. Failing loudly beats silently cutting the message.
+
+    // 200 is the limit, better an error than half a message
+
     if ([...text].length > 200) throw new Error('YouTube messages are limited to 200 characters.')
     await this.api('POST', '/liveChat/messages', { part: 'snippet' }, {
       snippet: { liveChatId: this.chatId(), type: 'textMessageEvent', textMessageDetails: { messageText: text } }
@@ -366,7 +387,9 @@ export class YouTubeConnector implements Connector {
   async moderate(req: ModerationRequest): Promise<ActionResult> {
     if (req.kind === 'delete') {
       await this.api('DELETE', '/liveChat/messages', { id: req.messageId })
-      // YouTube doesn't always send a messageDeletedEvent for the broadcaster's own deletes
+
+      // YouTube doesn't always confirm our own deletes
+
       this.ctx.deleted(req.messageId)
       return { ok: true }
     }
@@ -379,7 +402,9 @@ export class YouTubeConnector implements Connector {
         bannedUserDetails: { channelId: req.userId }
       }
     })
-    // same as deletes: the userBannedEvent that clears their messages can arrive late or not at all
+
+    // the ban event can come late or never
+
     this.ctx.purged(req.userId)
     return { ok: true }
   }

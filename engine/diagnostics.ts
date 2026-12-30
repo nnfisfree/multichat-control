@@ -1,9 +1,6 @@
 import type { ConnectionState, IntegrationState, Settings } from '../shared/types'
 
-/**
- * "Copy diagnostics": a report to paste in a bug report. People post it in public, so no names, no
- * chat, no list contents, and nothing typed by the user.
- */
+/** People post this in public: no names, no chat, nothing the user typed. */
 
 export interface DiagnosticsInput {
   version: string
@@ -16,23 +13,26 @@ export interface DiagnosticsInput {
   defaults: Settings
   statuses: ConnectionState[]
   integrations: IntegrationState[]
-  /** Streaming app, Streamer.bot, Speaker.bot. */
   apps: { name: string; status: string; detail?: string; version?: string }[]
   log: string
 }
 
 const MAX_LINES = 60
 const MAX_LINE = 180
-// the website's bug form takes 4,000 characters, and people need room to say what happened
+
+// the website's form takes 4,000 characters, leave some for the user
+
 const MAX_REPORT = 3400
-/** Normal lines that never explain a problem, and lines about what happened on stream. */
+
+/** never the reason for a problem */
+
 const NOISE = /ended by YouTube \(ok\)|^\[disk\]|^\[app\] close |^\[app\] closing$|switched connections without a gap|^\[twitch\] (?:hype train|message effect|bits\.use|custom Power-up|learned)|^\[pinata\]/
 
-/** Text settings that come from a fixed list. Any other text could be something personal. */
+/** fixed choices, any other text could be personal */
+
 const SAFE_TEXT = new Set<keyof Settings>(['theme', 'streamApp', 'closeAction', 'alertService'])
 const SKIP = new Set<keyof Settings>(['youtubeMarksAt', 'obsTipSeen', 'obsSetUp', 'setupDismissed', 'youtubeNoticeSeen'])
 
-/** Takes out the user's own names and anything that points at a person. */
 export function cleaner(names: (string | undefined)[]): (text: string) => string {
   const own = [...new Set(names.map((n) => (n ?? '').replace(/^@/, '').trim()).filter((n) => n.length > 1))].sort((a, b) => b.length - a.length)
   const escaped = own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
@@ -42,7 +42,9 @@ export function cleaner(names: (string | undefined)[]): (text: string) => string
       .replace(/([a-z]:[\\/]+users[\\/]+)[^\\/"'<>|\r\n]+/gi, '$1[user]')
       .replace(/[^\s@"'<>()]+@[^\s@"'<>()]+\.[a-z]{2,}/gi, '[email]')
       .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b(?=:|\b)/g, (ip) => (ip.startsWith('127.') ? ip : '[ip]'))
-      // Twitch hands over the whole event here, viewer included
+
+      // this line has the whole event in it, viewer included
+
       .replace(/(custom Power-up without a name).*/, '$1')
       .replace(/(ran action ).*/, '$1[name]')
       .replace(/\b\d{8,}\b/g, '[id]')
@@ -51,7 +53,8 @@ export function cleaner(names: (string | undefined)[]): (text: string) => string
   }
 }
 
-/** The last useful log lines that fit in `room` characters, with repeats counted instead of listed. */
+/** repeats are counted, not listed */
+
 export function logTail(log: string, clean: (text: string) => string, room: number): string[] {
   const out: { stamp: string; text: string; times: number }[] = []
   for (const raw of log.split(/\r?\n/)) {
@@ -79,7 +82,9 @@ export function logTail(log: string, clean: (text: string) => string, room: numb
 export function report(d: DiagnosticsInput): string {
   const clean = cleaner([
     ...d.statuses.flatMap((s) => [s.account, s.channel, ...(s.mentions ?? [])]),
+
     // some services use their own name until they know the account
+
     ...d.integrations.map((i) => i.account).filter((a) => !/^(streamelements|streamlabs|buy me a coffee)$/i.test(a ?? '')),
     d.settings.tiktokUsername
   ])

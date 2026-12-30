@@ -4,17 +4,22 @@ import { log } from './log'
 import { backoff } from './net'
 import { store } from './store'
 
-// Speaker.bot takes { request, id, ... } messages and answers { id, status }. It has no password, and
-// 0.1.7 says nothing when we connect; a Hello, like Streamer.bot sends, is read if one ever comes.
+// Speaker.bot 0.1.7 says nothing when we connect, so don't wait long for a Hello.
+
 const HELLO_WAIT_MS = 1500
-// Speaker.bot's docs say 7680, but it really listens on 7580 by default. Both are tried after the
-// port in Settings, and whichever answers is saved.
+
+// the docs say 7680, but it really uses 7580
+
 const KNOWN_PORTS = [7580, 7680]
-// longer text is cut, so one wall of text can't hold up the TTS queue for minutes
+
+// so a wall of text can't block the queue for minutes
+
 const MAX_SPEAK = 500
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
-// its replies aren't documented (0.1.7 sends status "ok"): any answer that isn't an error counts as done
+
+// not documented, so anything but an error is fine
+
 const answered = (r: any): boolean => !!r && !r.error && String(r.status ?? 'ok').toLowerCase() === 'ok'
 
 const CONTROL: Record<SpeakerbotControl, { request: string; data?: Record<string, string>; done: string }> = {
@@ -30,7 +35,6 @@ const CONTROL: Record<SpeakerbotControl, { request: string; data?: Record<string
   'mode-command': { request: 'Mode', data: { mode: 'command' }, done: 'Speaker.bot now reads only its TTS commands.' }
 }
 
-/** Talks to Speaker.bot's WebSocket server on this PC: reads text aloud and controls its queue. */
 export class SpeakerbotLink {
   private ws: WebSocket | null = null
   private run = 0
@@ -41,7 +45,8 @@ export class SpeakerbotLink {
   private pending = new Map<string, (msg: any) => void>()
   private state: SpeakerbotState = { status: 'off' }
 
-  /** `onPort` saves the port Speaker.bot was found on, when it isn't the one in Settings. */
+  /** `onPort` saves the port if it wasn't the one in Settings. */
+
   constructor(private send: (s: SpeakerbotState) => void, private onPort: (port: number) => void = () => {}) {}
 
   get(): SpeakerbotState {
@@ -72,13 +77,15 @@ export class SpeakerbotLink {
     this.ws = null
   }
 
-  /** The port in Settings first, then Speaker.bot's usual ones. */
+  /** the one from Settings first */
+
   private ports(): number[] {
     const saved = Number(store.settings.spPort)
     return [...new Set([...(saved > 0 && saved < 65536 ? [saved] : []), ...KNOWN_PORTS])]
   }
 
-  /** `tries` = which of ports() to try now; a full round without an answer waits before the next. */
+  /** after a full round without an answer, wait */
+
   private open(run: number, tries = 0): void {
     const ports = this.ports()
     const port = ports[tries % ports.length]
@@ -98,7 +105,9 @@ export class SpeakerbotLink {
 
     ws.on('open', () => {
       if (run !== this.run) return
-      // a version without Hello just starts answering requests
+
+      // no Hello, just start
+
       this.helloTimer = setTimeout(() => ready(), HELLO_WAIT_MS)
     })
     ws.on('message', (raw) => {
@@ -126,14 +135,15 @@ export class SpeakerbotLink {
       for (const done of this.pending.values()) done(null)
       this.pending.clear()
       if (greeted) log('speakerbot', 'disconnected')
-      // nothing there: try the next port straight away, and wait only once all of them were tried
+
+      // try the next port right away
+
       if (!greeted && tries + 1 < ports.length) return this.open(run, tries + 1)
       this.set({ status: 'connecting', detail: `Waiting for Speaker.bot (looked on port ${ports.join(', ')}). Is it open, with its WebSocket Server started?` })
       this.timer = setTimeout(() => this.open(run), Math.min(15000, backoff(this.attempt++)))
     })
   }
 
-  /** Reads `message` aloud with the voice alias from Settings (or `voice`). */
   async speak(message: string, voice?: string): Promise<ActionResult> {
     if (this.state.status !== 'connected') return { ok: false, message: 'Speaker.bot is not connected.' }
     let said = message.replace(/\s+/g, ' ').trim()

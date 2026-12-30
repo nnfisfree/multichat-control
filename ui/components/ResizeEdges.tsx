@@ -1,13 +1,12 @@
 import { useEffect, useState, type JSX, type PointerEvent } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
-// not exported by @tauri-apps/api, same values as its own type
+// @tauri-apps/api doesn't export this
+
 type ResizeDirection = Parameters<ReturnType<typeof getCurrentWindow>['startResizeDragging']>[0]
 
-/**
- * Wider resize zones: the window has no frame, so Windows only gives a few pixels to grab. The top is thin for
- * the title bar buttons and the right is narrower for chat's scrollbar.
- */
+/** Without a frame, Windows only gives a few pixels to grab. Thin at the top for the buttons. */
+
 const ZONES: { dir: ResizeDirection; cls: string }[] = [
   { dir: 'North', cls: 'n' }, { dir: 'South', cls: 's' }, { dir: 'West', cls: 'w' }, { dir: 'East', cls: 'e' },
   { dir: 'NorthWest', cls: 'nw' }, { dir: 'NorthEast', cls: 'ne' }, { dir: 'SouthWest', cls: 'sw' }, { dir: 'SouthEast', cls: 'se' }
@@ -25,7 +24,9 @@ export function ResizeEdges(): JSX.Element | null {
     win.onResized(check).then((un) => { if (alive) off = un; else un() }, () => {})
     return () => { alive = false; off?.() }
   }, [])
-  // Windows never rounds a maximized window, so the app's rounded edge (theme.css --win-r) goes square too
+
+  // Windows never rounds a maximized window
+
   useEffect(() => { document.documentElement.classList.toggle('maximized', maximized) }, [maximized])
 
   if (maximized) return null

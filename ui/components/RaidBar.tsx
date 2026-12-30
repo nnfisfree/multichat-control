@@ -2,9 +2,12 @@ import { useEffect, useState, type JSX } from 'react'
 import { PlatformIcon } from './Icons'
 import { useStore } from '../lib/store'
 
-// after the countdown, wait this long for Twitch to confirm the raid before hiding the bar
+// give Twitch a moment to confirm it
+
 const GRACE_MS = 20_000
-// Twitch unlocks its Raid Now button this long after a raid starts
+
+// Twitch unlocks its button after this
+
 const RAID_NOW_AFTER_MS = 10_000
 
 const clock = (ms: number): string => {
@@ -19,7 +22,6 @@ const EyeIcon = (): JSX.Element => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 5C6.5 5 2.7 9.3 1.5 12c1.2 2.7 5 7 10.5 7s9.3-4.3 10.5-7C21.3 9.3 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" /></svg>
 )
 
-/** Our outgoing raid during Twitch's 90 s countdown, above the pinned message. */
 export function RaidBar(): JSX.Element | null {
   const raid = useStore((s) => s.raid)
   const [now, setNow] = useState(Date.now())

@@ -4,10 +4,13 @@ import { useStore } from '../lib/store'
 import type { Tab } from './Tabs'
 
 const MAX_PICTURES = 5
-// "Shared Chat started!" stays this long
+
+// how long "Shared Chat started!" stays
+
 const CARD_MS = 7000
 
-/** A channel's round picture, or its first letter until there is one. */
+/** the first letter until there's a picture */
+
 export function ChannelPicture({ c, title }: { c: SharedChannel; title?: string }): JSX.Element {
   const [broken, setBroken] = useState(false)
   return c.avatar && !broken
@@ -15,10 +18,11 @@ export function ChannelPicture({ c, title }: { c: SharedChannel; title?: string 
     : <span className="channel-pic" title={title}>{(c.name || '?').slice(0, 1).toUpperCase()}</span>
 }
 
-/** On top of chat during a Twitch Shared Chat, styled like Twitch's own bar. */
 export function SharedChatBar({ tab }: { tab: Tab }): JSX.Element | null {
   const live = useStore((s) => s.sharedChat)
-  // the last one stays in the page while the bar folds away
+
+  // so there's something to show while it folds away
+
   const [shown, setShown] = useState<SharedChat | null>(live)
   const [card, setCard] = useState(false)
   useEffect(() => { if (live) setShown(live) }, [live])

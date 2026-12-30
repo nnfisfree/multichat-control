@@ -1,5 +1,4 @@
-//! The TikTok Webcast messages we use, with the field numbers of the `tiktok-live-proto` schemas (v3). prost
-//! skips every field not listed here.
+// Field numbers come from tiktok-live-proto v3. prost skips every field that isn't here.
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct PushFrame {
@@ -95,7 +94,9 @@ pub struct User {
     pub nickname: String,
     #[prost(message, optional, tag = "9")]
     pub avatar_thumb: Option<Image>,
-    /// The @handle.
+
+    // the @handle
+
     #[prost(string, tag = "38")]
     pub display_id: String,
 }
@@ -162,7 +163,9 @@ pub struct GiftInfo {
     pub image: Option<Image>,
     #[prost(int64, tag = "5")]
     pub id: i64,
-    /// 1 = can be sent in a streak (combo).
+
+    // 1 means it can be sent in a streak
+
     #[prost(int32, tag = "11")]
     pub kind: i32,
     #[prost(int32, tag = "12")]
@@ -235,7 +238,9 @@ pub struct RoomUserSeq {
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Control {
-    /// 1 paused, 2 unpaused, 3 ended, 4 suspended.
+
+    // 1 paused, 2 unpaused, 3 ended, 4 suspended
+
     #[prost(int32, tag = "2")]
     pub action: i32,
 }

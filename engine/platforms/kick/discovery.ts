@@ -11,7 +11,9 @@ export interface KickChannel {
   userId?: number
   emotes: { id: string; name: string; group: string }[]
   followers?: number
-  /** Newest first, when Kick lists them. */
+
+  /** newest first */
+
   past: { id: string; start: number; seconds: number; title: string }[]
 }
 
@@ -45,26 +47,28 @@ const followersOf = (channel: any): number | undefined => {
   return Number.isFinite(n) && n >= 0 ? n : undefined
 }
 
-/** From the public channel page. undefined when Kick (Cloudflare) refuses. */
+/** undefined when Cloudflare says no */
+
 export async function fetchFollowers(slug: string): Promise<number | undefined> {
   if (!/^[a-z0-9_-]+$/i.test(slug)) return undefined
   return fetchJson(`https://kick.com/api/v2/channels/${slug}`, { headers: HEADERS }).then(followersOf, () => undefined)
 }
 
-// Last time Cloudflare blocked a plain clip request. For a while after that we go straight to the hidden page.
+// after a block, go straight to the hidden page for a while
+
 let refusedAt = 0
 const REFUSED_FOR_MS = 30 * 60 * 1000
 
-/**
- * Clip JSON from kick.com. Tries a plain request first; if Cloudflare blocks it, Rust loads the same
- * URL in a hidden webview (only clip URLs are allowed there).
- */
+/** A plain request first. If Cloudflare blocks it, Rust opens the URL in a hidden webview. */
+
 async function kickJson(path: string): Promise<any> {
   if (Date.now() - refusedAt > REFUSED_FOR_MS) {
     try {
       return await fetchJson(`https://kick.com${path}`, { headers: HEADERS })
     } catch (err) {
-      // 404 means the clip doesn't exist, that's a real answer
+
+      // 404 is a real answer, the clip doesn't exist
+
       if (err instanceof HttpError && err.status === 404) return null
       refusedAt = Date.now()
     }
@@ -72,16 +76,15 @@ async function kickJson(path: string): Promise<any> {
   return invoke<any>('kick_json_via_page', { path })
 }
 
-/** null when the clip doesn't exist. */
+/** null when the clip doesn't exist */
+
 export async function fetchKickClip(id: string): Promise<any | null> {
   if (!/^clip_[a-z0-9]+$/i.test(id)) return null
   return (await kickJson(`/api/v2/clips/${id}`))?.clip ?? null
 }
 
-/**
- * Cloudflare fallback: Rust opens kick.com in a hidden window and we make the same calls from inside
- * the real page.
- */
+/** Rust opens kick.com in a hidden window and we ask from there. */
+
 async function viaPage(slug: string): Promise<KickChannel> {
   const { channel, emotes, videos } = await invoke<{ channel: any; emotes: any; videos: any }>('kick_via_page', { slug })
   return parseChannel(channel, emotes, videos)
@@ -101,7 +104,8 @@ export async function fetchChannel(slug: string): Promise<KickChannel> {
   }
 }
 
-/** Socket server and guest token. Both rotate, so neither is hardcoded. */
+/** both change, so never hardcode them */
+
 export async function fetchRealtime(): Promise<KickRealtime> {
   const clientId = crypto.randomUUID()
   const post = (path: string, body: unknown): Promise<any> => fetchJson(`${WEB}${path}`, {

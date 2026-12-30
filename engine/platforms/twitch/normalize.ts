@@ -5,15 +5,19 @@ import { log } from '../../log'
 import { isPinataType } from '../../pinata'
 
 export type BadgeMap = ReadonlyMap<string, Badge>
-/** Cheermote prefix (lowercase) -> tiers, lowest first. */
+
+/** lowest tier first */
+
 export type CheerMap = ReadonlyMap<string, { minBits: number; url: string }[]>
 
 const NO_CHEERS: CheerMap = new Map()
 
-// chat notice types this file doesn't know, already logged once
+// already logged once
+
 const unknownNotices = new Set<string>()
 
-/** Logs each Hype Train's type and field names, because Piñatas have no documented event. No user names. */
+/** Twitch doesn't document Piñatas, so log the field names. Never user names. */
+
 export function logTrain(stage: 'begin' | 'end', e: any): void {
   const keys = Object.keys(e ?? {}).sort().join(',')
   log('twitch', `hype train ${stage}: type=${e?.type} level=${e?.level} total=${e?.total} shared=${e?.is_shared_train} fields=${keys}`)
@@ -32,7 +36,9 @@ export function fragmentsToParts(fragments: any[] | undefined, text: string, thi
   if (!fragments?.length) return parseText(text, third)
   return fragments.flatMap((f): MessagePart[] => {
     if (f.type === 'emote' && f.emote) return [{ type: 'emote', name: f.text, url: emoteUrl(f.emote.id, f.emote.format) }]
-    // Twitch's terms say the GIF URL has to be used exactly as given
+
+    // Twitch's terms want this URL unchanged
+
     if (f.type === 'gif' && f.gif?.url) return [{ type: 'gif', url: f.gif.url, alt: String(f.text ?? 'GIF').replace(/^\[|\]$/g, '') }]
     if (f.type === 'cheermote' && f.cheermote) {
       const url = cheermoteUrl(cheers, f.cheermote.prefix, f.cheermote.bits)
@@ -42,7 +48,8 @@ export function fragmentsToParts(fragments: any[] | undefined, text: string, thi
   })
 }
 
-/** Twitch calls its Bits badges "cheer 10000". */
+/** Twitch calls its Bits badges "cheer 10000" */
+
 export const badgeTitle = (title: string): string => title.replace(/^cheer (\d+)$/i, (_, n) => `${Number(n).toLocaleString('en-US')} Bits`)
 
 function badgesOf(list: any[] | undefined, map: BadgeMap): Badge[] {
@@ -69,7 +76,9 @@ export function chatMessage(e: any, badges: BadgeMap, third: EmoteLookup, cheers
   const bits: number | undefined = e.cheer?.bits
   const highlighted = e.message_type === 'channel_points_highlighted'
   const parts = fragmentsToParts(e.message.fragments, e.message.text, third, cheers)
-  // Gigantify an Emote enlarges the message's last emote
+
+  // this makes the last emote bigger
+
   if (e.message_type === 'power_ups_gigantified_emote') {
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i]
@@ -90,10 +99,10 @@ export function chatMessage(e: any, badges: BadgeMap, third: EmoteLookup, cheers
   }
 }
 
-/** Written in another channel of a Shared Chat. */
 export const fromPartner = (e: any): boolean => !!e.source_broadcaster_user_id && e.source_broadcaster_user_id !== e.broadcaster_user_id
 
-/** A partner channel's message: their channel and badges. Mod, VIP and sub status stay the ones in our channel. */
+/** Mod, VIP and sub stay the ones from our channel. */
+
 export function asPartner(m: ChatMessage, e: any, channel: SharedChannel, badges: BadgeMap): ChatMessage {
   return {
     ...m,
@@ -108,12 +117,13 @@ const event = (id: string, partial: Omit<StreamEvent, 'id' | 'platform' | 'ts' |
 
 const TIER: Record<string, string> = { '1000': 'Tier 1', '2000': 'Tier 2', '3000': 'Tier 3', prime: 'Prime' }
 
-/** channel.chat.notification -> a highlighted chat line, an event, or both. */
 export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { message?: ChatMessage; event?: StreamEvent } {
   const who = e.chatter_is_anonymous ? 'Anonymous' : e.chatter_user_name
   const said = e.message?.text || undefined
   const id = e.message_id
-  // Shared Chat: the other channels' subs/gifts/raids are theirs, not ours. Only announcements show, in chat.
+
+  // the other channels' subs and raids aren't ours
+
   if (fromPartner(e)) {
     if (e.notice_type !== 'shared_chat_announcement') return {}
     return { message: { ...chatMessage({ ...e, message_type: 'text', reply: null }, badges, third), kind: 'announcement', label: 'Announcement' } }
@@ -129,7 +139,9 @@ export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { me
     case 'resub':
       return { event: event(id, { type: 'sub', actor: who, text: `resubscribed to the channel (${e.resub?.cumulative_months ?? '?'} months)`, message: said, amount: TIER[e.resub?.is_prime ? 'prime' : e.resub?.sub_tier], months: Number(e.resub?.cumulative_months) || undefined, streak: Number(e.resub?.streak_months) || undefined, details: {} }) }
     case 'sub_gift':
-      // A gift bomb sends the summary notice first, then one of these per recipient. They go inside the bomb's row.
+
+      // The bomb comes first, then one of these for each name.
+
       return { event: event(id, { type: 'gift', actor: who, text: `gifted a ${TIER[e.sub_gift?.sub_tier] ? `${TIER[e.sub_gift.sub_tier]} ` : ''}sub to`, subject: e.sub_gift?.recipient_user_name, giftTo: e.sub_gift?.recipient_user_name || undefined, details: { Recipient: e.sub_gift?.recipient_user_name ?? '', Tier: TIER[e.sub_gift?.sub_tier] ?? '', Months: String(e.sub_gift?.duration_months ?? 1) } }) }
     case 'community_sub_gift':
       return { event: event(id, { type: 'gift', big: e.community_sub_gift?.total >= 5, actor: who, text: `gifted ${e.community_sub_gift?.total} subs to the community`, amount: `${TIER[e.community_sub_gift?.sub_tier] ?? ''} x${e.community_sub_gift?.total}`.trim(), details: { Tier: TIER[e.community_sub_gift?.sub_tier] ?? '', 'Total gifted': String(e.community_sub_gift?.cumulative_total || 'hidden') } }) }
@@ -145,7 +157,9 @@ export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { me
     case 'charity_donation':
       return { event: event(id, { type: 'paid', actor: who, text: `donated to ${e.charity_donation?.charity_name}` }) }
     default:
-      // Twitch adds notice types without documenting them (Piñatas): log the type once
+
+      // Twitch adds types without telling, so log each once
+
       if (e.notice_type && !unknownNotices.has(e.notice_type)) {
         unknownNotices.add(e.notice_type)
         log('twitch', `unknown chat notice: ${e.notice_type}`)
@@ -169,7 +183,8 @@ const POWER_UP: Record<string, string> = { message_effect: 'Message Effects', gi
 
 const minutes = (seconds: number): string => (seconds >= 60 ? `${Math.round(seconds / 60)}m` : `${seconds}s`)
 
-/** Twitch's docs aren't consistent about `top_contributions`, so accept one or many. */
+/** the docs aren't clear, so take one or many */
+
 export function hypeTrain(e: any): HypeTrain {
   const type = isPinataType(e.type) ? 'pinata' : e.type === 'golden_kappa' || e.type === 'treasure' || e.type === 'mythic' ? e.type : 'regular'
   return {
@@ -179,11 +194,10 @@ export function hypeTrain(e: any): HypeTrain {
   }
 }
 
-/** One EventSub notification -> StreamEvent. `manageable` = reward ids this app is allowed to fulfil. */
-/**
- * A custom Power-up's name and Bits cost. Twitch doesn't document where this event keeps them, so
- * this checks the likely spots, in one place for the event and the Bits pairing alike.
- */
+/** `manageable` has the rewards this app may fulfil */
+
+/** Twitch doesn't say where the name and cost are, so look in the likely places. */
+
 export function customPowerUp(e: any): { name?: string; bits?: number } {
   const p = e.custom_power_up ?? e.power_up ?? e.reward ?? {}
   const name = p.title ?? p.name ?? e.title ?? e.custom_power_up_title ?? e.power_up_title
@@ -196,7 +210,9 @@ export function eventFromSub(type: string, id: string, e: any, manageable: Reado
   switch (type) {
     case 'channel.follow': {
       const ts = Date.parse(e.followed_at) || Date.now()
-      // whole seconds, like the follower list Twitch sends at startup, so both give the same id
+
+      // whole seconds like Twitch's follower list, so both get the same id
+
       return { ...mk({ type: 'follow', actor: e.user_name, text: 'followed' }), id: `follow-${e.user_id}-${Math.floor(ts / 1000) * 1000}`, ts }
     }
     case 'channel.channel_points_custom_reward_redemption.add': {
@@ -214,7 +230,9 @@ export function eventFromSub(type: string, id: string, e: any, manageable: Reado
       const reward = e.reward?.type ?? e.type
       return mk({
         type: 'redemption', actor: e.user_name, text: 'redeemed', subject: AUTOMATIC[reward] ?? reward, amount: e.reward?.channel_points != null ? String(e.reward.channel_points) : undefined,
-        // these two send a chat message that already shows in chat, so the card only goes to Events
+
+        // these are already in chat
+
         noChat: reward === 'send_highlighted_message' || reward === 'single_message_bypass_sub_mode' || undefined,
         message: e.message?.text || e.user_input || (e.reward?.emote?.name ? `Unlocked ${e.reward.emote.name}` : undefined),
         details: { Reward: AUTOMATIC[reward] ?? reward, ...(e.reward?.emote?.name ? { Emote: e.reward.emote.name } : {}) }
@@ -228,7 +246,9 @@ export function eventFromSub(type: string, id: string, e: any, manageable: Reado
     case 'channel.bits.use': {
       if (e.type === 'power_up') {
         const name = POWER_UP[e.power_up?.type] ?? e.power_up?.type ?? 'a Power-up'
-        // these two modify a chat message, which already shows up in chat
+
+        // these change a message that's already in chat
+
         const onMessage = e.power_up?.type === 'message_effect' || e.power_up?.type === 'gigantify_an_emote'
         return mk({ type: 'powerup', noChat: onMessage, actor: e.user_name, text: 'used', subject: name, amount: `${e.bits} bits`, bits: Number(e.bits) || undefined, message: e.message?.text || undefined })
       }

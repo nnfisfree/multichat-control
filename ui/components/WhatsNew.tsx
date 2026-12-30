@@ -3,14 +3,19 @@ import { updateSettings, useStore } from '../lib/store'
 import { Icon } from './Icons'
 import type { SettingsFocus } from './Settings'
 
-/** What changed in this version only. Replace the whole list every release so the window stays short. */
+/** Only this version, replace the list every release. */
+
 interface NewThing {
   icon: ReactNode
   title: string
   text: string
-  /** A fix rather than a feature, gets a small "Fixed" label. */
+
+  /** gets a small "Fixed" label */
+
   fixed?: boolean
-  /** Where "Show me" goes: a Settings page or the command list. */
+
+  /** where "Show me" goes */
+
   show?: SettingsFocus | 'commands'
 }
 
@@ -35,7 +40,8 @@ const NEW_THINGS: NewThing[] = [
   }
 ]
 
-/** Shown once per version. Only "Cool!" or "Show me" dismiss it for good. */
+/** comes back until they click "Cool!" or "Show me" */
+
 export function WhatsNew({ onSettings, onCommands }: { onSettings(f: SettingsFocus): void; onCommands(): void }): JSX.Element | null {
   const version = useStore((s) => s.boot?.version ?? '')
   const seen = useStore((s) => s.settings?.seenVersion ?? '')

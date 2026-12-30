@@ -1,40 +1,38 @@
 import { READ_ONLY, type ChatMessage, type Platform, type UserEntry } from '../../shared/types'
 
-/** Someone who can be @-tagged, and the platform the message to them has to go to. */
+/** someone you can tag, and where that message has to go */
+
 export interface MentionUser {
   platform: Platform
   id: string
-  /** Shown in the list. */
   name: string
-  /** Written after the @. It's what each platform highlights for that user. */
+
+  /** what comes after the @ */
+
   handle: string
   color?: string
 }
 
-/** A tag picked from the list, so the message can be sent to that user's platform. */
 export interface PickedMention { platform: Platform; handle: string }
 
 const MAX_SHOWN = 8
 
-/**
- * Twitch highlights @login, Kick @username, YouTube @handle (its display name is the handle,
- * already starting with @). TikTok is read-only, so nobody there can be tagged.
- */
+/** Twitch wants @login, Kick @username, YouTube @handle. TikTok is read-only. */
+
 export function handleFor(platform: Platform, u: { name: string; login?: string }): string {
   const raw = platform === 'twitch' ? u.login ?? u.name : u.name
   return raw.replace(/^@/, '').trim()
 }
 
-/** The "@abc" being typed right before the caret, if any. */
+/** the "@abc" right before the cursor */
+
 export function activeToken(text: string, caret: number): { start: number; query: string } | null {
   const m = /(^|\s)@([^\s@]*)$/.exec(text.slice(0, caret))
   return m ? { start: caret - m[2].length - 1, query: m[2].toLowerCase() } : null
 }
 
-/**
- * People to suggest: whoever chatted most recently first (like Twitch's own list), then the
- * platform's chatter list. One entry per person per platform; the streamer and TikTok are left out.
- */
+/** Last chatters first, then the platform's own list. */
+
 export function candidates(messages: ChatMessage[], extra: Partial<Record<Platform, UserEntry[]>>, allowed: Platform[], query: string): MentionUser[] {
   const out: MentionUser[] = []
   const seen = new Set<string>()
@@ -45,7 +43,9 @@ export function candidates(messages: ChatMessage[], extra: Partial<Record<Platfo
     const handle = handleFor(platform, u)
     if (!handle) return
     const hay = `${u.name} ${handle}`.toLowerCase()
-    // like Twitch: the start of the name, or of any word in it
+
+    // the start of the name or of any word in it
+
     if (query && !hay.split(/[\s@_.-]+/).some((w) => w.startsWith(query))) return
     seen.add(key)
     out.push({ platform, id: u.id, name: u.name.replace(/^@/, ''), handle, color: u.color })
@@ -62,7 +62,8 @@ export function candidates(messages: ChatMessage[], extra: Partial<Record<Platfo
   return out
 }
 
-/** The picked tags still in the text, so deleting a tag also stops it from choosing the platform. */
+/** so deleting a tag also stops it from picking the platform */
+
 export function stillTagged(text: string, picked: PickedMention[]): PickedMention[] {
   return picked.filter((p) => new RegExp(`(^|\\s)@${p.handle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w.-])`, 'i').test(text))
 }

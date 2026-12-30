@@ -1,5 +1,4 @@
-//! Main window: opacity, closing, tray, quitting. The engine decides what closing does; Rust reports the
-//! request and carries out the answer.
+// The engine decides what closing does, Rust only asks and does it.
 
 use crate::placement;
 use crate::storage::log;
@@ -15,8 +14,8 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
-// Launch: shown but cloaked at app_ready, uncloaked at app_painted, so a blank window is never seen. Cloaked
-// and not hidden, because WebView2 only paints a visible window.
+// First shown but cloaked, so nobody sees a blank window. WebView2 doesn't paint a hidden one.
+
 static FIRST_SHOWN: AtomicBool = AtomicBool::new(false);
 static REVEALED: AtomicBool = AtomicBool::new(false);
 
@@ -32,10 +31,12 @@ fn cloak(w: &WebviewWindow, on: bool) {
 #[cfg(not(windows))]
 fn cloak(_: &WebviewWindow, _: bool) {}
 
-/// Settings > Window > Rounded Corners, as Windows draws them: 0 square, 1 small, 2 round.
+// 0 square, 1 small, 2 round
+
 static CORNERS: AtomicU8 = AtomicU8::new(0);
 
-/// The window's corner radius in pixels at 96 DPI (what the wobble snapshot cuts its corners to).
+// at 96 DPI
+
 pub fn corner_radius() -> f32 {
     match CORNERS.load(Ordering::Relaxed) {
         1 => 4.0,
@@ -44,8 +45,8 @@ pub fn corner_radius() -> f32 {
     }
 }
 
-/// Windows 11 rounds windows and draws its own grey border unless told otherwise. Windows 10 ignores both
-/// settings.
+// Windows 11 would round it and add a grey border. Windows 10 ignores both.
+
 #[cfg(windows)]
 fn apply_corners(w: &WebviewWindow) {
     use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWCP_ROUNDSMALL};
@@ -75,7 +76,6 @@ pub fn window_corners(app: AppHandle, level: u8) {
     });
 }
 
-/// The pin in the title bar: the window stays over all others.
 static ON_TOP: AtomicBool = AtomicBool::new(false);
 
 pub fn on_top() -> bool {
@@ -92,17 +92,22 @@ pub fn window_on_top(app: AppHandle, enabled: bool) {
             if let Err(e) = w.set_always_on_top(enabled) {
                 log("window", &format!("always on top failed: {e}"));
             }
-            // Tauri reapplies its own idea of the visibility too, which can be wrong (see set_shown)
+
+            // Tauri has its own idea of the visibility, see set_shown
+
             if visible {
                 set_shown(&w, true);
             }
         }
-        // after the main window, so an open login window ends up in front of it
+
+        // last, so an open login window ends up in front
+
         crate::sitelogin::set_on_top(&handle, enabled);
     });
 }
 
-/// Step 2: shown (in its saved spot) but still cloaked. Only the first call does anything.
+// shown but still cloaked, only the first call counts
+
 pub fn first_show(app: &AppHandle) {
     if FIRST_SHOWN.swap(true, Ordering::SeqCst) {
         return;
@@ -121,7 +126,8 @@ pub fn first_show(app: &AppHandle) {
     });
 }
 
-/// Step 3: on screen. Only the first call does anything.
+// only the first call counts
+
 pub fn reveal(app: &AppHandle) {
     if REVEALED.swap(true, Ordering::SeqCst) {
         return;
@@ -134,20 +140,17 @@ pub fn reveal(app: &AppHandle) {
     });
 }
 
-/// The page has rendered its first screen (see the steps above).
 #[tauri::command]
 pub fn app_ready(app: AppHandle) {
     first_show(&app);
 }
 
-/// The page has painted its first screen in the now (cloaked) visible window.
 #[tauri::command]
 pub fn app_painted(app: AppHandle) {
     first_show(&app);
     reveal(&app);
 }
 
-/// Brings the window back from the tray or taskbar.
 pub fn show(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -160,8 +163,8 @@ pub fn show(app: &AppHandle) {
     });
 }
 
-/// Tauri's idea of the visibility can drift from Windows', and show()/hide() then silently do nothing. Flipping
-/// the state forces it to act. Must run on the main thread.
+// Tauri can lose track of this, and then show() and hide() do nothing. Main thread only.
+
 fn set_shown(w: &WebviewWindow, visible: bool) {
     let flip = |v: bool| if v { w.show() } else { w.hide() };
     let _ = flip(visible);
@@ -172,7 +175,8 @@ fn set_shown(w: &WebviewWindow, visible: bool) {
     }
 }
 
-/// Routes close requests (X button, Alt+F4, taskbar) to the engine instead of closing.
+// X, Alt+F4 and the taskbar all go to the engine
+
 pub fn watch_close(window: &WebviewWindow) {
     let app = window.app_handle().clone();
     let win = window.clone();
@@ -181,27 +185,29 @@ pub fn watch_close(window: &WebviewWindow) {
             api.prevent_close();
             let _ = app.emit("app:close-requested", ());
         }
-        // Maximize/restore and friends rewrite the window style and drop the layered (opacity)
-        // flag, so put it back after each one.
+
+        // maximizing drops the opacity flag, so set it again
+
         WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
             apply_opacity(&win);
             placement::changed(&win);
         }
         WindowEvent::Focused(_) => apply_opacity(&win),
-        // remember the placement for next start
         WindowEvent::Moved(_) => placement::changed(&win),
         _ => {}
     });
 }
 
-/// Chosen opacity, 0-255. Kept here so we can reapply it whenever Windows drops it.
+// kept so it can be set again when Windows drops it
+
 static ALPHA: AtomicU8 = AtomicU8::new(255);
 
 pub fn alpha() -> u8 {
     ALPHA.load(Ordering::Relaxed)
 }
 
-/// Window opacity, from 5% (never fully invisible) to 100%.
+// never fully invisible
+
 #[tauri::command]
 pub fn window_opacity(app: AppHandle, value: f64) {
     let alpha = (value.clamp(MIN_OPACITY, 1.0) * 255.0).round() as u8;
@@ -211,11 +217,10 @@ pub fn window_opacity(app: AppHandle, value: f64) {
     }
 }
 
-/// Set while the wobbly effect is drawing the window: the real window is then almost fully
-/// transparent (but still takes clicks) underneath the effect's snapshot.
+// While it wobbles, the real window sits almost invisible under the snapshot and still takes clicks.
+
 static VEILED: AtomicBool = AtomicBool::new(false);
 
-/// Applies the opacity, re-adding WS_EX_LAYERED if Windows dropped it.
 fn apply_opacity(w: &WebviewWindow) {
     #[cfg(windows)]
     if let Ok(hwnd) = w.hwnd() {
@@ -225,7 +230,6 @@ fn apply_opacity(w: &WebviewWindow) {
     let _ = w;
 }
 
-/// Hides the window under the wobbly effect's snapshot, or brings it back. Stays clickable.
 #[cfg(windows)]
 pub fn veil(hwnd: isize, on: bool) {
     VEILED.store(on, Ordering::Relaxed);
@@ -234,15 +238,18 @@ pub fn veil(hwnd: isize, on: bool) {
 
 #[cfg(windows)]
 fn apply_alpha(hwnd: isize) {
-    // 1, not 0: Windows doesn't send clicks to a fully transparent window
+
+    // 1 and not 0, or clicks go through it
+
     let alpha = if VEILED.load(Ordering::Relaxed) { 1 } else { ALPHA.load(Ordering::Relaxed) };
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetLayeredWindowAttributes, GetWindowLongPtrW, SetLayeredWindowAttributes, SetWindowLongPtrW, GWL_EXSTYLE, LWA_ALPHA, WS_EX_LAYERED};
     let h = hwnd as windows_sys::Win32::Foundation::HWND;
     unsafe {
         let style = GetWindowLongPtrW(h, GWL_EXSTYLE);
         let layered = style & WS_EX_LAYERED as isize != 0;
-        // fully opaque: drop the layered style too, so going back to 100% really is a normal window
-        // again (a layered window at 255 still goes through Windows' layered redirection)
+
+        // at 100% make it a normal window again
+
         if alpha == 255 {
             if layered {
                 SetWindowLongPtrW(h, GWL_EXSTYLE, style & !(WS_EX_LAYERED as isize));
@@ -289,7 +296,8 @@ fn ensure_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Hides to the tray; chat stays connected in the background.
+// chat stays connected
+
 #[tauri::command]
 pub fn window_to_tray(app: AppHandle) -> Result<(), String> {
     ensure_tray(&app).map_err(|e| e.to_string())?;
@@ -302,14 +310,15 @@ pub fn window_to_tray(app: AppHandle) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
-/// Asks the engine to flush and exit. If it doesn't answer, we exit anyway.
+// exits anyway if the engine doesn't answer
+
 pub fn request_quit(app: &AppHandle) {
     guard_quit(app);
     let _ = app.emit("app:quit", ());
 }
 
-/// However quitting started, the process is gone within a few seconds. If saving hangs or the
-/// engine never answers, we end it here.
+// A few seconds and the process is gone, even if saving hangs.
+
 fn guard_quit(app: &AppHandle) {
     static STARTED: AtomicBool = AtomicBool::new(false);
     if STARTED.swap(true, Ordering::SeqCst) {
@@ -326,21 +335,21 @@ fn guard_quit(app: &AppHandle) {
     });
 }
 
-/// Engine is about to flush and exit; from here on the app always closes.
 #[tauri::command]
 pub fn app_quitting(app: AppHandle) {
     guard_quit(&app);
 }
 
-/// Title bar X, sent the same way as Alt+F4 so they always behave the same.
+// same way as Alt+F4
+
 #[tauri::command]
 pub fn window_close(app: AppHandle) {
     log("app", "close button");
     let _ = app.emit("app:close-requested", ());
 }
 
-/// Called by the engine once everything is saved. The actual exit happens off the page's call, so
-/// the page waiting for an answer can never hold it up.
+// Not inside the page's call, or the waiting page could hold it up.
+
 #[tauri::command]
 pub fn app_exit(app: AppHandle) {
     log("app", "exit");

@@ -1,5 +1,4 @@
-//! Data lives in `user-data` next to the exe, so the app stays portable. The Store copy is installed read-only
-//! and uses its package folder instead.
+// Data sits in `user-data` next to the exe. The Store copy can't write there and uses its own folder.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -9,8 +8,8 @@ const DATA_FOLDER: &str = "user-data";
 static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
 static STORE: OnceLock<Option<String>> = OnceLock::new();
 
-/// The package family name when this copy was installed from the Microsoft Store (or any MSIX
-/// package), None for the portable exe. The same exe ships both ways; this is how it tells.
+// None for the portable exe, which is the same file as the Store's
+
 pub fn store_package() -> Option<&'static str> {
     STORE
         .get_or_init(|| {
@@ -19,7 +18,9 @@ pub fn store_package() -> Option<&'static str> {
                 use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
                 let mut buf = [0u16; 256];
                 let mut len = buf.len() as u32;
-                // fails with APPMODEL_ERROR_NO_PACKAGE for a plain exe
+
+                // a plain exe gets APPMODEL_ERROR_NO_PACKAGE
+
                 if unsafe { GetCurrentPackageFamilyName(&mut len, buf.as_mut_ptr()) } == 0 {
                     let end = buf.iter().position(|&c| c == 0).unwrap_or(len as usize);
                     return Some(String::from_utf16_lossy(&buf[..end]));
@@ -30,14 +31,14 @@ pub fn store_package() -> Option<&'static str> {
         .as_deref()
 }
 
-/// The Store copy's data folder: the package's LocalState, which only this app can see by default.
 fn store_data_dir(family: &str) -> Option<PathBuf> {
     let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Packages").join(family).join("LocalState");
     std::fs::create_dir_all(&dir).ok()?;
     Some(dir)
 }
 
-/// Folder the exe lives in. Dev builds use the project folder instead of core/target.
+// dev builds use the project folder
+
 pub fn exe_dir() -> PathBuf {
     if cfg!(debug_assertions) {
         return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -58,8 +59,8 @@ fn writable(dir: &PathBuf) -> bool {
     ok
 }
 
-/// The data folder. Dev builds use a hidden `.user-data` in the project. If the exe sits somewhere
-/// read-only (e.g. a locked USB stick) we fall back to AppData.
+// Falls back to AppData when the exe sits somewhere read-only.
+
 pub fn data_dir() -> &'static PathBuf {
     DATA_DIR.get_or_init(|| {
         if let Some(dir) = store_package().and_then(store_data_dir) {
@@ -80,13 +81,12 @@ pub fn data_dir() -> &'static PathBuf {
     })
 }
 
-/// WebView2's own data (cache, the Twitch panel's sign-in), kept inside the data folder.
 pub fn webview_dir() -> PathBuf {
     data_dir().join("webview")
 }
 
-/// Deletes everything under `path`, file by file, skipping anything still locked, and returns the
-/// bytes freed. Links and junctions are removed as links, never followed out of the data folder.
+// Skips locked files and never follows links. Returns the bytes freed.
+
 fn wipe(path: &Path) -> u64 {
     let Ok(meta) = std::fs::symlink_metadata(path) else { return 0 };
     if meta.file_type().is_symlink() {
@@ -102,26 +102,33 @@ fn wipe(path: &Path) -> u64 {
             freed += wipe(&entry.path());
         }
     }
-    let _ = std::fs::remove_dir(path); // fails (and stays) if something inside was locked
+
+    // fails if something inside was locked, that's fine
+
+    let _ = std::fs::remove_dir(path);
     freed
 }
 
-/// WebView2 caches that only make pages load a little faster. Wiping them never signs anyone out:
-/// cookies, Local Storage and IndexedDB (where the logins live) sit in other folders.
+// Only caches. The logins live in other folders.
+
 const PROFILE_CACHES: &[&str] = &["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"];
 const BROWSER_CACHES: &[&str] = &["GrShaderCache", "ShaderCache", "GPUPersistentCache", "component_crx_cache", "Crashpad/reports"];
 
-/// True while a WebView2 process still has the profile open (it holds `lockfile` exclusively).
+// WebView2 locks this file while it's open
+
 fn profile_in_use(browser: &Path) -> bool {
     let lock = browser.join("lockfile");
     lock.exists() && std::fs::OpenOptions::new().write(true).open(&lock).is_err()
 }
 
-/// Clears the old Electron profile and WebView2's caches under `data`. Returns the bytes freed.
+// returns the bytes freed
+
 fn trim(data: &Path) -> u64 {
     let mut freed = wipe(&data.join("session"));
     let browser = data.join("webview").join("EBWebView");
-    // right after an update the old copy may still be closing; give its WebView2 a moment to let go
+
+    // right after an update the old copy may still be closing
+
     for _ in 0..50 {
         if !profile_in_use(&browser) {
             break;
@@ -131,7 +138,9 @@ fn trim(data: &Path) -> u64 {
     for name in BROWSER_CACHES {
         freed += wipe(&browser.join(name));
     }
-    // "Default" plus any other profile folder WebView2 may have made
+
+    // there can be more than "Default"
+
     if let Ok(entries) = std::fs::read_dir(&browser) {
         for profile in entries.flatten().filter(|e| e.path().join("Preferences").is_file()) {
             for name in PROFILE_CACHES {
@@ -142,8 +151,8 @@ fn trim(data: &Path) -> u64 {
     freed
 }
 
-/// Removes the old Electron profile and WebView2's disposable caches, which grow to hundreds of MB. Runs before
-/// any webview exists; locked files wait for the next start.
+// The old Electron profile and WebView2's caches can grow to hundreds of MB.
+
 pub fn trim_disk() {
     let started = std::time::Instant::now();
     let freed = trim(data_dir());
@@ -178,7 +187,9 @@ mod tests {
         let browser = data.join("webview/EBWebView");
         let profile = browser.join("Default");
         put(profile.join("Preferences"), 10);
-        // what has to survive: logins, site storage, app files
+
+        // these have to stay
+
         let keep = [
             profile.join("Network/Cookies"),
             profile.join("Local Storage/leveldb/000003.log"),
@@ -192,7 +203,9 @@ mod tests {
         for f in &keep {
             put(f.clone(), 100);
         }
-        // what has to go
+
+        // these have to go
+
         put(data.join("session/Partitions/x/Cache/data_1"), 1000);
         put(data.join("session/Local State"), 1000);
         put(profile.join("Cache/Cache_Data/f_000001"), 1000);
@@ -211,7 +224,9 @@ mod tests {
         assert!(!profile.join("Code Cache").exists());
         assert!(!browser.join("Crashpad/reports").exists());
         assert!(browser.join("Crashpad/settings.dat").is_file());
-        // second start: nothing left to clear
+
+        // nothing left the second time
+
         assert_eq!(trim(&data), 0);
         fs::remove_dir_all(&data).unwrap();
     }
@@ -224,13 +239,17 @@ mod tests {
         put(cache.join("a"), 1000);
         put(cache.join("locked"), 500);
         put(cache.join("z"), 1000);
-        // hold one file open with no sharing, like a WebView2 that hasn't exited yet
+
+        // keep one file locked, like a WebView2 that's still closing
+
         let held = fs::OpenOptions::new().read(true).share_mode(0).open(cache.join("locked")).unwrap();
         assert_eq!(trim(&data), 2000);
         assert!(cache.join("locked").is_file());
         assert!(!cache.join("a").exists() && !cache.join("z").exists());
         drop(held);
-        // next start finishes the job
+
+        // the next start finishes the job
+
         assert_eq!(trim(&data), 500);
         assert!(!data.join("webview/EBWebView/Default/Cache").exists());
         fs::remove_dir_all(&data).unwrap();
@@ -245,7 +264,6 @@ mod tests {
         put(browser.join("lockfile"), 0);
         let held = fs::OpenOptions::new().write(true).share_mode(0).open(browser.join("lockfile")).unwrap();
         assert!(profile_in_use(&browser));
-        // the "old copy" exits after 300 ms
         let t = std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(300));
             drop(held);

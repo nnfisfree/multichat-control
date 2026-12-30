@@ -19,7 +19,9 @@ tokio = { version = "1", features = ["net", "io-util", "time", "sync", "macros",
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form", "stream", "gzip"] }
 base64 = "0.23"
 sha2 = "0.11"
-# checks the release signature on updates (already built for TLS, so it adds nothing)
+
+# checks the signature on updates
+
 aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
 rand = "0.10"
 url = "2"
@@ -29,7 +31,9 @@ prost = "0.14"
 tonic-prost = "0.14"
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-native-roots"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+
 # TikTok sends its chat frames gzipped
+
 flate2 = "1"
 
 [target.'cfg(windows)'.dependencies]
@@ -38,7 +42,9 @@ windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Securi
 [profile.release]
 opt-level = "s"
 lto = true
-# 16 lets the final optimisation step run on many cores instead of one (exe a few % bigger)
+
+# 16 lets the last build step use many cores, the exe gets a few % bigger
+
 codegen-units = 16
 panic = "abort"
 strip = true

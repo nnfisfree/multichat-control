@@ -8,7 +8,9 @@ const GAP = 6
 
 interface Props {
   m: ChatMessage
-  /** The ⋮ button it opened from, the menu lines up with its right edge. */
+
+  /** the menu lines up with this button */
+
   anchor: DOMRect
   onClose(): void
   onResult(r: ActionResult): void
@@ -23,7 +25,6 @@ function Item({ icon, children, onClick, danger, disabled, title }: { icon: Reac
   )
 }
 
-/** Quick actions behind the ⋮ button that shows when hovering a chat message. */
 export function QuickMenu({ m, anchor, onClose, onResult, onCard }: Props): JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const [place, setPlace] = useState<{ left: number; top: number }>({ left: -9999, top: -9999 })
@@ -31,10 +32,13 @@ export function QuickMenu({ m, anchor, onClose, onResult, onCard }: Props): JSX.
   const channel = useStore((s) => s.statuses.twitch?.channel)
   const ignored = useStore((s) => userKey(m.platform, m.author.id) in (s.settings?.ignoredUsers ?? {}))
   const highlighted = useStore((s) => userKey(m.platform, m.author.id) in (s.settings?.highlightedUsers ?? {}))
-  // with "Confirm big actions" on, Ban needs a second click
+
+  // Ban needs a second click then
+
   const [sure, setSure] = useState(false)
 
-  // below the button when it fits, otherwise above it
+  // above the button if there's no room below
+
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
@@ -53,7 +57,9 @@ export function QuickMenu({ m, anchor, onClose, onResult, onCard }: Props): JSX.
       onClose()
     }
     const esc = (e: KeyboardEvent): void => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
-    // the message moves when chat scrolls, so the menu would point at the wrong one
+
+    // chat moved, so the menu would point at the wrong message
+
     const scroll = (e: Event): void => { if (!(e.target instanceof Node && box.current?.contains(e.target))) onClose() }
     window.addEventListener('mousedown', outside)
     window.addEventListener('keydown', esc, true)

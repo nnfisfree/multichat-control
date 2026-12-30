@@ -1,23 +1,30 @@
-/**
- * Bits, gift boxes and banknotes raining over chat, ported from the "Bits Cloud" and "Gift Cloud" overlays. The
- * count, speed and drift follow the host's real size, so a narrow chat gets a lighter shower.
- */
+/** Made after the "Bits Cloud" and "Gift Cloud" overlays. A narrow chat gets fewer pieces. */
 
 export type DropKind = 'bits' | 'gifts' | 'money'
 
 export interface DropOptions {
-  /** 0..1, how many pieces fall (a small cheer vs a huge one). */
+
+  /** 0 to 1, how many fall */
+
   strength: number
-  /** How long new pieces keep coming, in seconds. The last ones still need a moment to fall out. */
+
+  /** the last ones still need a moment to fall */
+
   seconds: number
-  /** Printed on the banknotes: "$", "€", "£"… */
+
+  /** "$", "€" or "£" on the banknotes */
+
   symbol?: string
 }
 
 const NS = 'http://www.w3.org/2000/svg'
-// the overlays rained for this long; piece counts are per this much rain
+
+// the numbers below are for this many seconds
+
 const BASE_RAIN = 8.5
-// the overlays fell through 1440 px; slower on a short chat, but not so slow it drags
+
+// slower in a short chat, but not too slow
+
 const MIN_FALL_SCALE = 0.45
 
 const rand = (a: number, b: number): number => a + (b - a) * Math.random()
@@ -33,7 +40,8 @@ function el(tag: string, attrs: Record<string, string | number>, parent?: Elemen
   return n
 }
 
-// Ids are prefixed; only one drop runs at a time.
+// only one runs at a time, so these ids are safe
+
 const STAR_DEF = '<path id="nnfdrop-star" d="M0-12 2.6-2.6 12 0 2.6 2.6 0 12-2.6 2.6-12 0-2.6-2.6Z" fill="#fff1ff"/>'
 const glow = (trail: [string, string], halo: [string, string]): string => `
  <linearGradient id="nnfdrop-trail" x2="0" y2="1"><stop stop-color="${trail[0]}" stop-opacity="0"/><stop offset="1" stop-color="${trail[1]}" stop-opacity=".65"/></linearGradient>
@@ -49,7 +57,6 @@ const BIT_DEF = `
   <path d="M0-46-14 6H0Z" fill="#f5e8ff" opacity=".6"/><path d="M-30 6H30M0-44V43" fill="none" stroke="#f5ddff" stroke-opacity=".5"/>
  </g>`
 
-// satin bow, dimensional lid, ribbon and a front-facing Twitch mark
 const GIFT_DEF = `
  <g id="nnfdrop-piece">
   <path d="M0-52C-51-91-62-48-10-46C-43-54-38-73 0-52Z" fill="#fff0ce" stroke="#e6b5ed" stroke-width="2"/>
@@ -75,10 +82,11 @@ const GIFT_DEF = `
   </g>
  </g>`
 
-/** A green banknote: guilloche border, portrait medallion with the currency sign, corner marks. */
 function moneyDef(symbol: string): string {
   const sign = escapeXml(symbol)
-  // a longer code ("CHF") gets a smaller font so it still fits the medallion
+
+  // "CHF" needs a smaller font
+
   const big = symbol.length > 1 ? 34 / symbol.length + 6 : 34
   const small = symbol.length > 1 ? 12 / symbol.length + 3 : 13
   const corner = (x: number, y: number): string => `<text x="${x}" y="${y}" font-size="${small}" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="#e9ffe9" font-family="Segoe UI, Arial, sans-serif">${sign}</text>`
@@ -95,11 +103,12 @@ function moneyDef(symbol: string): string {
  </g>`
 }
 
-/** What differs between the kinds. */
 interface KindInfo {
   def: (symbol: string) => string
   glow: string
-  /** Pieces over BASE_RAIN seconds on a 1400 px wide chat at full strength. */
+
+  /** for BASE_RAIN seconds in a 1400 px wide chat */
+
   count: number
   halo: number
   glint: string
@@ -109,9 +118,13 @@ interface KindInfo {
   big: number
   rotate: number
   turn: number
-  /** 1 = the overlays' fall speed. Paper floats down slower. */
+
+  /** 1 is the overlays' speed, paper is slower */
+
   speed: number
-  /** Side-to-side sway, px. */
+
+  /** in px */
+
   sway: number
   spin(p: Piece, age: number): string
 }
@@ -130,7 +143,9 @@ const KIND: Record<DropKind, KindInfo> = {
   money: {
     def: moneyDef, glow: GREEN_GLOW, count: 150, halo: 82, glint: 'translate(-50 -24) scale(.6)', scale: 0.3,
     size: [0.85, 1.2], bigEvery: 9, big: 1.18, rotate: 40, turn: 40, speed: 0.72, sway: 46,
-    // see-saws side to side and flips over like paper; never fully edge-on so it doesn't vanish
+
+    // flips like paper, but never fully on its side or it disappears
+
     spin: (p, age) => {
       const flip = Math.cos(age * 3.1 + p.phase)
       return `rotate(${(p.rotate + Math.sin(age * 2.2 + p.phase) * 28 + p.turn * age * 0.4).toFixed(1)}) scale(1 ${(Math.sign(flip || 1) * Math.max(0.18, Math.abs(flip))).toFixed(3)})`
@@ -145,10 +160,8 @@ interface Piece {
 }
 interface Sparkle { n: SVGElement; x: number; y: number; born: number; life: number; size: number; angle: number; shown: boolean }
 
-/**
- * Starts a drop inside `host` (which should be position: absolute/fixed and sized). Calls `onEnd`
- * once the last piece has left; the returned function stops it early. Either way the SVG is removed.
- */
+/** `host` needs a position and a size. The returned function stops it early. */
+
 export function playDrop(host: HTMLElement, kind: DropKind, opts: DropOptions, onEnd: () => void): () => void {
   const k = KIND[kind]
   const rainFor = Math.max(1, opts.seconds)
@@ -162,8 +175,8 @@ export function playDrop(host: HTMLElement, kind: DropKind, opts: DropOptions, o
   const rain = el('g', {}, svg)
   const dust = el('g', {}, svg)
 
-  // the full overlay's count at 1400 px and up, fewer on a narrower chat or for a small event, and
-  // as many per second whatever the length, so a longer drop isn't a thinner one
+  // fewer in a narrow chat, but the same number per second for any length
+
   const n = Math.max(24, Math.round(k.count * Math.max(0.3, Math.min(1, w / 1400)) * (0.4 + 0.6 * clamp(opts.strength)) * (rainFor / BASE_RAIN)))
   const pieces: Piece[] = []
   for (let i = 0; i < n; i++) {
@@ -190,7 +203,8 @@ export function playDrop(host: HTMLElement, kind: DropKind, opts: DropOptions, o
     sparkles.push({ n: node, x: rand(0, w), y: rand(30, h - 30), born: rand(0.4, rainFor + 0.6), life: rand(0.35, 0.9), size: rand(0.15, 0.55), angle: rand(0, 180), shown: false })
   }
 
-  // the last piece is born at rainFor + 0.15 s; give the slowest one time to fall out of sight
+  // long enough for the slowest one to fall out
+
   const bottom = h + 120
   const slowest = (-400 * fall + Math.sqrt((400 * fall) ** 2 + 4 * 100 * fall * (bottom + 60))) / (2 * 100 * fall)
   const duration = rainFor + 0.15 + slowest + 0.1

@@ -4,12 +4,16 @@ import { core } from './core'
 import { backoff } from './net'
 import { store } from './store'
 
-// every second, so the stats graph moves like a system monitor; three tiny local requests
+// every second, so the graph moves smoothly
+
 const POLL_MS = 1000
-// encoder/video settings rarely change, so poll them less often
+
+// these rarely change
+
 const SETUP_MS = 30000
 
-/** Encoder ids vary between OBS versions and output modes; map them to readable names. */
+/** the ids change between OBS versions */
+
 export function encoderName(id: string): string {
   const e = id.toLowerCase()
   const codec = /hevc|h265|265/.test(e) ? 'HEVC' : /av1/.test(e) ? 'AV1' : 'H.264'
@@ -21,10 +25,9 @@ export function encoderName(id: string): string {
   if (e.includes('svt_av1') || e.includes('aom')) return 'AV1 (software)'
   return id
 }
-/**
- * Stream health from OBS's built-in WebSocket server (OBS 28+, protocol v5). Read-only on purpose:
- * it never switches scenes or starts/stops anything.
- */
+
+/** Read-only on purpose, it never switches scenes or stops anything. */
+
 export class ObsLink {
   private ws: WebSocket | null = null
   private run = 0
@@ -35,20 +38,22 @@ export class ObsLink {
   private seq = 0
   private state: ObsState = { status: 'off' }
   private setup: { at: number; encoder?: string; output?: ObsStats['output'] } | null = null
-  // OBS's own version ("33.0.3"), asked once per connection
   private version: string | undefined
 
-  /** Stream encoder from the current profile, plus output size and fps. */
   private async readSetup(): Promise<void> {
     if (this.setup && Date.now() - this.setup.at < SETUP_MS) return
     const param = async (category: string, name: string): Promise<string> =>
       String((await this.request('GetProfileParameter', { parameterCategory: category, parameterName: name }))?.parameterValue ?? '')
     const mode = await param('Output', 'Mode')
-    // Advanced output mode stores the encoder somewhere else than Simple mode
+
+    // Advanced mode keeps the encoder somewhere else
+
     const id = mode === 'Advanced' ? await param('AdvOut', 'Encoder') : await param('SimpleOutput', 'StreamEncoder')
     const video = await this.request('GetVideoSettings')
     const fps = video?.fpsDenominator ? Number(video.fpsNumerator) / Number(video.fpsDenominator) : 0
-    // in Advanced mode the encoder can rescale again after output scaling
+
+    // in Advanced mode the encoder can scale once more
+
     let stream: { width: number; height: number } | undefined
     if (mode === 'Advanced' && /^true$/i.test(await param('AdvOut', 'Rescale'))) {
       const m = /^(\d+)x(\d+)$/i.exec(await param('AdvOut', 'RescaleRes'))
@@ -65,11 +70,12 @@ export class ObsLink {
     }
   }
 
-  // last byte counts, for working out the bitrate
+  // for the bitrate
+
   private last: { bytes: number; at: number; recBytes: number; streaming: boolean } | null = null
 
-  // OBS's outputDuration runs 2-5x too fast with Enhanced Broadcasting, so we keep our own clock. Exact if we
-  // saw the start, otherwise calibrated over a few seconds (null start).
+  // OBS's own time runs 2 to 5 times too fast with Enhanced Broadcasting, so we count ourselves.
+
   private liveClock: { start: number | null; firstAt: number; firstMs: number } | null = null
 
   private streamUptime(active: boolean, durationMs: number, now: number): { ms: number; known: boolean } {
@@ -78,7 +84,9 @@ export class ObsLink {
       return { ms: 0, known: true }
     }
     if (!this.liveClock) {
-      // went live while we were watching: it started between the previous poll and this one
+
+      // it started between the last check and this one
+
       const sawStart = this.last && !this.last.streaming
       this.liveClock = sawStart
         ? { start: now - Math.min(durationMs, now - this.last!.at), firstAt: now, firstMs: durationMs }
@@ -88,7 +96,9 @@ export class ObsLink {
     if (c.start === null) {
       const wall = now - c.firstAt
       if (wall < 3000) return { ms: 0, known: false }
-      // how many frame-counts per real second: 1 normally, the rendition count with multitrack
+
+      // 1 normally, more with several video tracks
+
       const ratio = (durationMs - c.firstMs) / wall
       const tracks = ratio >= 1.5 ? Math.round(ratio) : 1
       c.start = now - durationMs / tracks
@@ -103,7 +113,9 @@ export class ObsLink {
   }
 
   private set(next: ObsState): void {
-    // we've connected once, so OBS is clearly set up and the setup tip can go
+
+    // it worked once, so the setup tip can go
+
     if (next.status === 'connected' && !store.settings.obsSetUp) store.saveSettings({ obsSetUp: true })
     this.state = next
     this.send(next)
@@ -144,8 +156,9 @@ export class ObsLink {
         return
       }
       if (msg.op === 0) {
-        // Hello. If OBS wants auth, answer with the proof. The password stays in Rust, which
-        // computes the proof for us.
+
+        // Rust works out the answer, the password stays there
+
         const auth = msg.d?.authentication
         void (async () => {
           if (auth && !(await core.secretState()).obsPassword) {
@@ -178,7 +191,9 @@ export class ObsLink {
       this.poll = null
       this.last = null
       this.liveClock = null
-      // 4009 = wrong password, retrying won't help
+
+      // 4009 is a wrong password, trying again won't help
+
       if (code === 4009) return this.set({ status: 'error', detail: 'OBS refused the password. In OBS, open Tools → WebSocket Server Settings → Show Connect Info and copy the Server Password again.' })
       if (refused) return
       this.set({ status: 'connecting', detail: `Waiting for OBS on port ${port}. Is OBS open, with its WebSocket server on?` })
@@ -200,7 +215,9 @@ export class ObsLink {
 
   private busy = false
   private async refresh(run: number): Promise<void> {
-    // a slow OBS must not pile up overlapping polls
+
+    // don't pile up on a slow OBS
+
     if (this.busy) return
     this.busy = true
     try { await this.readStats(run) } finally { this.busy = false }
@@ -214,7 +231,9 @@ export class ObsLink {
     const bytes = Number(stream?.outputBytes) || 0
     const recBytes = Number(record?.outputBytes) || 0
     const since = this.last ? (now - this.last.at) / 1000 : 0
-    // bits per second since the last poll; restarting the output resets the counter
+
+    // restarting the stream resets the counter
+
     const uptime = this.streamUptime(!!stream?.outputActive, Number(stream?.outputDuration) || 0, now)
     const kbps = (b: number, prev: number | undefined): number | undefined =>
       since > 0 && prev !== undefined && b >= prev ? Math.round(((b - prev) * 8) / since / 1000) : undefined

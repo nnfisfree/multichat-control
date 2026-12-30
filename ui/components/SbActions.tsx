@@ -12,7 +12,9 @@ const length = (ms: number): string => {
   return s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`
 }
 const waited = (r: SbRun): number | undefined => (r.queuedAt && r.startedAt ? Math.max(0, r.startedAt - r.queuedAt) : undefined)
-// a shorter wait isn't a queue holding the action back, just Streamer.bot getting to it
+
+// a shorter wait is just Streamer.bot being slow
+
 const WORTH_SHOWING_MS = 500
 
 const asText = (r: SbRun): string => [
@@ -21,7 +23,8 @@ const asText = (r: SbRun): string => [
   ...(r.steps.length ? ['', ...r.steps.map((s, i) => `${i + 1}. ${s}`)] : [])
 ].join('\n')
 
-/** Opens the actions list. Its own component, so a busy Streamer.bot doesn't redraw the message box. */
+/** on its own, so a busy bot doesn't redraw the message box */
+
 export function SbActionsButton({ open, onToggle }: { open: boolean; onToggle(): void }): JSX.Element {
   const busy = useStore((s) => s.sbRuns.some((r) => r.status === 'running'))
   return (
@@ -84,10 +87,8 @@ function Details({ run, now }: { run: SbRun; now: number }): JSX.Element {
   )
 }
 
-/**
- * Streamer.bot's running and finished actions. It doesn't announce queued ones, so those only show if this app
- * started them.
- */
+/** Streamer.bot doesn't tell us about waiting ones, so we only know our own. */
+
 export function SbActions({ onClose }: { onClose(): void }): JSX.Element {
   const runs = useStore((s) => s.sbRuns)
   const keepLogs = useStore((s) => s.settings!.sbKeepLogs)
@@ -98,7 +99,9 @@ export function SbActions({ onClose }: { onClose(): void }): JSX.Element {
   const panel = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
-  // where the opened action sits on screen, so new ones arriving above don't push it away
+
+  // so new ones above don't push it away
+
   const anchor = useRef<{ id: string; top: number } | null>(null)
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -106,12 +109,15 @@ export function SbActions({ onClose }: { onClose(): void }): JSX.Element {
     const hay = [r.name, r.queue, r.user, r.trigger, ...r.variables.flatMap((v) => [v.name, v.value])].join(' ').toLowerCase()
     return words.every((w) => hay.includes(w))
   })
-  // running first, then the waiting ones in the order their queue will take them
+
+  // running first, then the ones waiting
+
   const going = [...shown.filter((r) => r.status === 'running'), ...shown.filter((r) => r.status === 'waiting').reverse()]
   const done = shown.filter((r) => !active(r))
   const ticking = going.length > 0
 
-  // focus goes inside, so Escape works here even while the list is still empty
+  // so Escape works even with an empty list
+
   useEffect(() => { requestAnimationFrame(() => (search.current ?? panel.current)?.focus()) }, [])
   useEffect(() => {
     if (!ticking) return
@@ -139,7 +145,9 @@ export function SbActions({ onClose }: { onClose(): void }): JSX.Element {
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>): void => {
     if (e.key !== 'Escape') return
-    // one level at a time: the search, the opened action, then the list itself
+
+    // one step at a time
+
     e.preventDefault()
     e.stopPropagation()
     if (query) setQuery('')

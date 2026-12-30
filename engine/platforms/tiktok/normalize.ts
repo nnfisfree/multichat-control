@@ -1,10 +1,8 @@
 import { parseText } from '../../../shared/parts'
 import type { Badge, ChatMessage, MessagePart, StreamEvent } from '../../../shared/types'
 
-/**
- * TikTok items as Rust sends them (core/src/tiktok/mod.rs, decode_batch). Every field is optional
- * in practice: the protocol is unofficial, so nothing here may throw on a missing one.
- */
+/** From decode_batch in core/src/tiktok/mod.rs. It's unofficial, so any field can be missing. */
+
 export interface TikTokUser { id?: string; login?: string; name?: string; avatar?: string }
 export interface TikTokIdentity { mod?: boolean; sub?: boolean; anchor?: boolean; gifter?: boolean; follower?: boolean }
 export interface TikTokItem {
@@ -15,7 +13,9 @@ export interface TikTokItem {
   identity?: TikTokIdentity
   text?: string
   emotes?: { index?: number; id?: string; url?: string | null }[]
+
   // gifts
+
   giftId?: string
   name?: string
   image?: string | null
@@ -24,7 +24,9 @@ export interface TikTokItem {
   repeat?: number
   end?: boolean
   group?: string
-  // likes / subs / viewers / control
+
+  // likes, subs, viewers
+
   count?: number
   total?: number
   months?: number
@@ -32,7 +34,8 @@ export interface TikTokItem {
   action?: number
 }
 
-/** What a creator gets per diamond, roughly. TikTok doesn't publish it; this is the common figure. */
+/** TikTok doesn't say, this is what most people count with */
+
 export const USD_PER_DIAMOND = 0.005
 
 let seq = 0
@@ -51,10 +54,8 @@ function badges(i: TikTokIdentity = {}): Badge[] {
   return out
 }
 
-/**
- * TikTok sends sticker emotes separately, each with the character position it sits at in the
- * text (the text itself leaves them out).
- */
+/** Stickers come separately, with their place in the text. */
+
 export function chatParts(text: string, emotes: TikTokItem['emotes'] = []): MessagePart[] {
   const usable = (emotes ?? []).filter((e) => e.url).sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
   if (!usable.length) return parseText(text)
@@ -90,15 +91,19 @@ export function toMessage(it: TikTokItem): ChatMessage | null {
 
 const coins = (n: number): string => `${n.toLocaleString('en-US')} coin${n === 1 ? '' : 's'}`
 
-/** "~$0.03". Tiny gifts say "<$0.01" so a Rose doesn't read as free. */
+/** "<$0.01" for tiny gifts, so a Rose doesn't look free */
+
 export function usd(diamonds: number): string {
-  // in whole cents first, so 199 diamonds is $1.00 and not a float's $0.99
+
+  // whole cents, or 199 diamonds become $0.99
+
   if (diamonds * USD_PER_DIAMOND < 0.01) return '<$0.01'
   const cents = Math.round(Math.round(diamonds * USD_PER_DIAMOND * 1000) / 10)
   return `~$${(cents / 100).toFixed(2)}`
 }
 
-/** A finished gift (or streak): "Name sent Rose ×5 · 5 coins (~$0.03)". */
+/** "Name sent Rose ×5 · 5 coins (~$0.03)" */
+
 export interface FinishedGift { key: string; ts: number; user?: TikTokUser | null; name: string; image?: string | null; diamonds: number; count: number }
 
 export function giftEvent(g: FinishedGift): StreamEvent {
@@ -109,7 +114,9 @@ export function giftEvent(g: FinishedGift): StreamEvent {
     subject: g.count > 1 ? `${name} ×${g.count}` : name,
     amount: total > 0 ? `${coins(total)} (${usd(total)})` : undefined,
     image: g.image || undefined,
-    // about $5 to the creator and up gets the big card
+
+    // about $5 for the creator
+
     big: total >= 1000,
     details: {
       Gift: name, Count: String(g.count), Coins: total.toLocaleString('en-US'),
@@ -119,12 +126,15 @@ export function giftEvent(g: FinishedGift): StreamEvent {
   })
 }
 
-/** Everything that isn't chat or a gift. Gifts go through GiftStreaks, likes through LikeTally. */
+/** Gifts go through GiftStreaks, likes through LikeTally. */
+
 export function toEvent(it: TikTokItem): StreamEvent | null {
   const base = { ts: it.ts || Date.now(), actor: who(it.user) }
   switch (it.kind) {
     case 'follow':
-      // TikTok can repeat a follow; one per person per day is plenty
+
+      // TikTok repeats follows, once a day is enough
+
       return it.user ? tiktokEvent({ ...base, id: `tiktok-follow-${it.user.id || it.id}-${new Date(base.ts).toISOString().slice(0, 10)}`, type: 'follow', text: 'followed' }) : null
     case 'share':
       return it.user ? tiktokEvent({ ...base, id: it.id && `tiktok-${it.id}`, type: 'other', text: 'shared the LIVE' }) : null

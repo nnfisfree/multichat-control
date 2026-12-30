@@ -6,12 +6,14 @@ import { Icon, PlatformIcon } from './Icons'
 import { searchable } from '../lib/store'
 import { ChatRow } from './ChatRow'
 
-/** More than this and only the newest show; typing more words narrows it down. */
+/** only the newest */
+
 const MAX_SHOWN = 300
 
 export interface Hit { m: ChatMessage; stream: string }
 
-/** `from:name` picks who wrote it; every other word has to be in the message (or the name). */
+/** `from:name` picks who wrote it, every other word has to match */
+
 function parse(q: string): { from: string[]; words: string[] } {
   const from = [...q.matchAll(/(?:^|\s)from:(\S+)/gi)].map((x) => x[1].toLowerCase().replace(/^@/, ''))
   const words = q.replace(/(?:^|\s)from:\S*/gi, ' ').toLowerCase().split(/\s+/).filter(Boolean)
@@ -21,10 +23,8 @@ function parse(q: string): { from: string[]; words: string[] } {
 const nameOf = (m: ChatMessage): string => `${m.author.name} ${m.author.login ?? ''}`.toLowerCase()
 const textOf = (m: ChatMessage): string => `${plainText(m.parts)} ${m.event?.text ?? ''}`.toLowerCase()
 
-/**
- * The find bar's data and matching: loads every saved stream plus this session's chat when search
- * opens. Hidden things stay hidden: ignored chatters and events that don't go to chat.
- */
+/** Ignored people and hidden events stay hidden here too. */
+
 export function useChatSearch(open: boolean, query: string, platforms: Set<Platform>, settings: Settings): { all: Hit[] | null; hits: Hit[]; total: number } {
   const [all, setAll] = useState<Hit[] | null>(null)
   useEffect(() => {
@@ -57,15 +57,15 @@ interface BarProps {
   setQuery(q: string): void
   platforms: Set<Platform>
   setPlatforms(p: Set<Platform>): void
-  /** Platforms that have anything to search. */
   present: Platform[]
   count: number | null
-  /** Changes when Ctrl+F is pressed again, to put the cursor back in the box. */
+
+  /** Ctrl+F again puts the cursor back in the box */
+
   focusKey: number
   onClose(): void
 }
 
-/** The bar under the tabs: search box, number found, platform filters. */
 export function SearchBar({ query, setQuery, platforms, setPlatforms, present, count, focusKey, onClose }: BarProps): JSX.Element {
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => { input.current?.focus(); input.current?.select() }, [focusKey])
@@ -73,7 +73,9 @@ export function SearchBar({ query, setQuery, platforms, setPlatforms, present, c
     const next = new Set(platforms)
     if (next.has(p)) next.delete(p)
     else next.add(p)
-    // switching the last one off means "all of them" again
+
+    // the last one off means all of them again
+
     setPlatforms(next.size ? next : new Set(PLATFORMS))
   }
   return (
@@ -103,7 +105,8 @@ export function SearchBar({ query, setQuery, platforms, setPlatforms, present, c
 
 const noop = (): void => {}
 
-/** Marks the words being searched for, without touching the rows (CSS Custom Highlight API). */
+/** colours the words without touching the rows */
+
 function useHighlight(box: React.RefObject<HTMLElement | null>, query: string, deps: unknown[]): void {
   useLayoutEffect(() => {
     const el = box.current
@@ -139,7 +142,8 @@ interface ResultsProps {
   onPick(m: ChatMessage): void
 }
 
-/** The matches, oldest at the top like chat, grouped by stream. A click jumps there in chat. */
+/** oldest on top like in chat, a click jumps there */
+
 export function SearchResults({ hits, total, loading, query, showTime, onPick }: ResultsProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [hits])

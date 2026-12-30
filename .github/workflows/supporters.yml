@@ -1,11 +1,13 @@
-# Needs the secret SPONSORS_TOKEN: a classic token of nnfisfree with read:user and read:org. Buy Me a Coffee is
-# left out on purpose, it's the stream's own tip jar.
+# SPONSORS_TOKEN is a classic token with read:user and read:org.
+
 name: Update supporters
 
 on:
   schedule:
     - cron: '*/30 * * * *'
-  # "Run workflow" button, to refresh right after a donation
+
+  # the "Run workflow" button, for right after a donation
+
   workflow_dispatch:
 
 permissions:

@@ -1,16 +1,17 @@
 import type { Platform } from '../../shared/types'
 import { getState } from './store'
 
-/** Opens the YouTube note (YoutubeNotice.tsx); `detail` says whether to go on to Google. */
+/** `detail` says if we go on to Google */
+
 export const YOUTUBE_NOTICE_EVENT = 'nnf:youtube-notice'
 export type YoutubeNoticeDetail = (go: boolean) => void
 
-/**
- * Every "Log in" button goes through here. Before the YouTube login the app says it's verified by
- * Google and what it does with the permission.
- */
+/** Every login button goes through here, so YouTube's note always comes first. */
+
 export function login(platform: Platform): Promise<unknown> {
-  // TikTok has no login, just a username and key in Settings
+
+  // only a name and a key in Settings
+
   if (platform === 'tiktok') {
     window.dispatchEvent(new CustomEvent('nnf:open-settings', { detail: { cat: 'connections', target: 'tiktok-settings' } }))
     return Promise.resolve()

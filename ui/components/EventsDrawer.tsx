@@ -9,14 +9,14 @@ import { PreviewCard } from './LinkPreview'
 
 const ALL_TYPES = Object.keys(EVENT_TYPE_LABEL) as EventType[]
 
-// today's events show just the time, older ones the date too
+// only older ones need the date
+
 function when(ts: number): string {
   const d = new Date(ts)
   const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`
 }
 
-/** One gift inside a gift bomb: "Gifter gifted a sub to **Recipient**", recipient in bold wherever it sits. */
 function GiftLine({ g }: { g: StreamEvent }): JSX.Element {
   const to = g.giftTo
   const named = !g.subject && to && g.text.endsWith(to) && g.actor?.toLowerCase() !== to.toLowerCase()
@@ -46,13 +46,14 @@ function EventRow({ e, open, onToggle }: { e: StreamEvent; open: boolean; onTogg
         <SourceTag e={e} />
         <TestTag e={e} />
         {e.amount && <span className="amount">{shownAmount(e)}</span>}
-        {/* resubs always say how long: total months, plus the streak if the viewer shares it */}
         {months && <span className="sub-months" title={`${isMembership(e) ? 'Member' : 'Subscribed'} for ${months} months in total${e.streak ? `, ${e.streak} in a row` : ''}`}><b>{months}</b> months{e.streak ? <> · <b>{e.streak}</b> in a row</> : null}</span>}
         <EventBadge e={e} />
         <time className="event-time">{when(e.ts)}</time>
         <span className={open ? 'chev open' : 'chev'}><Icon.chevron /></span>
       </button>
-      {/* the supporter's message always shows, no need to expand the event */}
+
+      {/* always visible, no click needed */}
+
       {e.message && <p className="event-msg event-quote">{e.message}</p>}
       {open && (
         <div className={e.gifts?.length ? 'event-body with-gifts' : 'event-body'}>
@@ -85,7 +86,8 @@ function EventRow({ e, open, onToggle }: { e: StreamEvent; open: boolean; onTogg
   )
 }
 
-/** Clears test alerts, or everything on a second click. Removed events stay gone. */
+/** Needs a second click for everything. */
+
 function ClearMenu({ testIds, allIds }: { testIds: string[]; allIds: string[] }): JSX.Element {
   const [open, setOpen] = useState(false)
   const [confirmAll, setConfirmAll] = useState(false)
@@ -121,7 +123,6 @@ function ClearMenu({ testIds, allIds }: { testIds: string[]; allIds: string[] })
   )
 }
 
-/** Event type checklist. Saved, so it survives a restart. */
 function TypesMenu({ hidden, onChange }: { hidden: EventType[]; onChange(hidden: EventType[]): void }): JSX.Element {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -166,7 +167,9 @@ export function EventsDrawer({ open, onClose }: { open: boolean; onClose(): void
 
   const oldest = !!filter.oldestFirst
   const shown = useMemo(() => events
-    // Settings > Chat > Platforms decides which kinds show here at all, the filters narrow it down
+
+    // Settings decide what's in here, the filters only narrow it down
+
     .filter((e) => inEventsTab({ chatEvents, platformPrefs, eventFilter: filter }, e))
     .sort((a, b) => (oldest ? a.ts - b.ts : b.ts - a.ts))
     .slice(0, 500), [events, filter, oldest, chatEvents, platformPrefs])

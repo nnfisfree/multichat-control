@@ -1,5 +1,4 @@
-//! Twitch's Rewards & Power-ups panel: its popout chat in a WebView2, trimmed by panel/isolate.js. The page can
-//! only ask for a reload, through a private URL this module blocks.
+// Twitch's rewards panel: its popout chat, trimmed by panel/isolate.js. It can only ask us for a reload.
 
 use crate::storage::log;
 use serde::{Deserialize, Serialize};
@@ -58,12 +57,14 @@ pub(crate) fn is_twitch(u: &url::Url) -> bool {
     u.scheme() == "https" && u.host_str().is_some_and(|h| h == "twitch.tv" || h.ends_with(".twitch.tv"))
 }
 
-/// Colour values only. No quotes, semicolons or braces, so nothing else can get into the page's CSS.
+// no quotes, semicolons or braces, so nothing else gets into the page's CSS
+
 fn safe(v: &str) -> bool {
     !v.is_empty() && v.len() <= 240 && v.chars().all(|c| c.is_ascii_alphanumeric() || "#(),.% -".contains(c))
 }
 
-/// Twitch's colour variables set to our skin. Variable names taken from Twitch's dark theme.
+// names taken from Twitch's dark theme
+
 fn skin_css(c: &Colors) -> String {
     let all = [&c.window, &c.base, &c.alt, &c.text, &c.muted, &c.accent, &c.accent_hover, &c.on_accent, &c.line];
     if !all.iter().all(|v| safe(v)) {
@@ -97,7 +98,6 @@ fn webview(app: &AppHandle) -> Option<Webview> {
     app.get_webview(LABEL)
 }
 
-/// Pushes the current state to the page: skin, sign-in, whether it's on screen.
 fn sync_page(w: &Webview) {
     let (skin, signed, shown) = {
         let p = panel().lock().unwrap();
@@ -110,8 +110,8 @@ fn sync_page(w: &Webview) {
     ));
 }
 
-/// Max two automatic reloads per 30 s, then the page shows its Open button, so it can't loop. Pressing Open
-/// always works.
+// Two reloads per 30 s at most, then the page shows its Open button.
+
 fn reload(app: &AppHandle, reason: &str, user: bool) {
     let Some(w) = webview(app) else { return };
     let (url, shown, allowed) = {
@@ -135,7 +135,6 @@ fn reload(app: &AppHandle, reason: &str, user: bool) {
     }
 }
 
-/// Message from the page (a blocked navigation to the private URL).
 fn on_message(app: &AppHandle, u: &url::Url) {
     let data: serde_json::Value = u.fragment()
         .map(|f| url::form_urlencoded::parse(format!("x={f}").as_bytes()).next().map(|(_, v)| v.into_owned()).unwrap_or_default())
@@ -145,13 +144,15 @@ fn on_message(app: &AppHandle, u: &url::Url) {
         let reason = data["reason"].as_str().unwrap_or("the page asked").chars().take(120).collect::<String>();
         let user = data["user"].as_bool().unwrap_or(false);
         let app = app.clone();
-        // not from inside the navigation callback, the webview is busy there
+
+        // the webview is busy inside this callback
+
         tauri::async_runtime::spawn(async move { reload(&app, &reason, user) });
     }
 }
 
-/// Watches Twitch's sign-in cookie (the page can't read it) and checks that the page still
-/// responds. Own task, because reading cookies on Windows must not block the main thread.
+// Reads Twitch's sign-in cookie. Own task, because that must not block the main thread.
+
 fn watch(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut silent = 0;
@@ -168,7 +169,9 @@ fn watch(app: AppHandle) {
             if before != Some(now) {
                 let _ = app.emit("panel:signedIn", now);
                 sync_page(&w);
-                // signed in or out on Twitch: go back to a fresh popout
+
+                // signed in or out: start over with a fresh page
+
                 if before.is_some() {
                     log("rewards", if now { "signed in to Twitch" } else { "signed out of Twitch" });
                     if let Some(u) = popout_url(&channel) {
@@ -176,7 +179,9 @@ fn watch(app: AppHandle) {
                     }
                 }
             }
-            // page stopped responding (blank and frozen), load it again
+
+            // the page froze, load it again
+
             if panel().lock().unwrap().loading {
                 silent = 0;
                 continue;
@@ -229,7 +234,9 @@ pub async fn panel_show(app: AppHandle, bounds: Bounds, channel: Option<String>)
             let win_app = app.clone();
             let load_app = app.clone();
             let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url.clone()))
-                // same WebView2 data folder and flags as the main window, keeps it portable
+
+                // same data folder as the main window, keeps the app portable
+
                 .data_directory(crate::paths::webview_dir())
                 .additional_browser_args(&crate::browser_args())
                 .initialization_script(script)
@@ -241,14 +248,18 @@ pub async fn panel_show(app: AppHandle, bounds: Bounds, channel: Option<String>)
                     if is_twitch(u) {
                         return true;
                     }
-                    // links to other sites open in the browser, never inside the panel
+
+                    // other sites open in the browser
+
                     if u.scheme() == "https" {
                         let _ = nav_app.opener().open_url(u.as_str(), None::<&str>);
                     }
                     false
                 })
                 .on_new_window(move |u, _| {
-                    // Twitch's own popups (buying Bits etc.) open in the browser too
+
+                    // so do Twitch's own popups, like buying Bits
+
                     if u.scheme() == "https" {
                         let _ = win_app.opener().open_url(u.as_str(), None::<&str>);
                     }
@@ -288,7 +299,9 @@ pub async fn panel_show(app: AppHandle, bounds: Bounds, channel: Option<String>)
     }
     if first_show {
         let _ = w.show();
-        // Twitch sometimes closes the popover, so reopen it every time the flyout opens
+
+        // Twitch sometimes closes the popover, so open it again
+
         let _ = w.eval("window.__nnfPanel && window.__nnfPanel.open && window.__nnfPanel.open()");
     }
     if first_show || skin_changed {
@@ -297,8 +310,8 @@ pub async fn panel_show(app: AppHandle, bounds: Bounds, channel: Option<String>)
     ActionResult { ok: true, message: None }
 }
 
-/// Since WebView2 158 the main webview paints over the panel unless siblings are clipped. Not WS_CLIPCHILDREN
-/// on the window: that delays opacity changes by seconds.
+// Since WebView2 158 the chat paints over the panel without this. WS_CLIPCHILDREN slows opacity down.
+
 #[cfg(windows)]
 fn clip_webviews(top: isize) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -330,7 +343,8 @@ pub async fn panel_hide(app: AppHandle) {
     }
 }
 
-/// Whether the panel is signed in to Twitch. null until we know.
+// null until we know
+
 #[tauri::command]
 pub fn panel_signed_in() -> serde_json::Value {
     json!(panel().lock().unwrap().signed_in)

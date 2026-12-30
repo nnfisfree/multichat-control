@@ -8,7 +8,8 @@ const YOUTUBE_TERMS = 'https://www.youtube.com/t/terms'
 const APP_PRIVACY = 'https://multichat.nonamefound.lol/privacy/'
 const GOOGLE_PRIVACY = 'https://policies.google.com/privacy'
 
-/** YouTube's API policies require users to agree to the YouTube Terms of Service before they log in. */
+/** YouTube wants people to agree to its terms before they log in. */
+
 export function YoutubeTerms(): JSX.Element {
   const open = (url: string) => (e: { stopPropagation(): void }): void => { e.stopPropagation(); void window.nnf.openExternal(url) }
   return (
@@ -21,7 +22,6 @@ export function YoutubeTerms(): JSX.Element {
   )
 }
 
-/** Google verified the app's YouTube login (youtube.force-ssl), so its consent screen doesn't warn. */
 export function VerifiedBadge({ short = false }: { short?: boolean }): JSX.Element {
   return (
     <span className="verified" title="Google reviewed and verified MultichatControl's YouTube login">
@@ -31,10 +31,8 @@ export function VerifiedBadge({ short = false }: { short?: boolean }): JSX.Eleme
   )
 }
 
-/**
- * Shown before the YouTube login (see lib/login.ts). Google words the chat permission in its
- * broadest terms, so this says the app is verified and what it really does with it.
- */
+/** Google's own text sounds scary, so say what the app really does. */
+
 export function YoutubeNotice(): JSX.Element | null {
   const answer = useRef<YoutubeNoticeDetail | null>(null)
   const [open, setOpen] = useState(false)

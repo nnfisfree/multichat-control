@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// UI lives in ui/ and builds into dist/, which Tauri loads.
+// Tauri loads dist/.
+
 export default defineConfig({
   root: 'ui',
   plugins: [react()],

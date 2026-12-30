@@ -1,10 +1,9 @@
-// Rebuilds shared/supporters.json from GitHub Sponsors and supporters-manual.json.
-//   SPONSORS_TOKEN=... node scripts/update-supporters.mjs
-// The token is a classic one with read:user and read:org. Without it, sponsors already in the file stay.
-// Buy Me a Coffee is not read on purpose: trolls use fake names and rude notes there.
-// Entries in supporters-manual.json, every field optional:
-//   { "name": "Someone", "amount": 20, "currency": "EUR", "avatar": "https://...", "url": "https://..." }
-//   { "name": "emaspa", "collaborator": true, "title": "Senior Dev", "projects": [{ "name": "OpenXLR", "url": "https://..." }] }
+// Makes shared/supporters.json from GitHub Sponsors and supporters-manual.json.
+// SPONSORS_TOKEN=... node scripts/update-supporters.mjs (classic token, read:user and read:org)
+// A manual entry: { "name": "Someone", "amount": 20, "currency": "EUR", "avatar": "https://...", "url": "https://..."
+// }
+// A collaborator: { "name": "emaspa", "collaborator": true, "title": "Senior Dev", "projects": [{ "name": "OpenXLR" }]
+// }
 
 import { readFile, writeFile } from 'node:fs/promises'
 import { safeMessage, safeName, ANONYMOUS } from '../shared/moderation.ts'
@@ -26,8 +25,8 @@ try {
 manual = Array.isArray(manual) ? manual.filter((m) => m?.name) : []
 const before = await readFile(OUT, 'utf8').catch(() => '')
 
-// GitHub Sponsors: who's public (from the sponsorships list, private ones left out), joined with
-// what each has given in total. Someone missing from the public list is never shown.
+// Only public sponsors. Someone who sponsors in private is never shown.
+
 async function gql(query, variables) {
   const res = await fetch('https://api.github.com/graphql', {
     method: 'POST',
@@ -67,7 +66,9 @@ if (ghToken) {
   }
   console.log(`Read ${totals.length} GitHub sponsors; ${sponsors.length} public, shown.`)
 } else {
-  // no token (not set yet, or expired): keep the sponsors from the last good run
+
+  // no token, so keep the sponsors from last time
+
   try { sponsors = JSON.parse(before).filter((x) => x?.source === 'github') } catch { sponsors = [] }
   console.log(`SPONSORS_TOKEN not set: kept ${sponsors.length} GitHub sponsors from the last run.`)
 }
@@ -81,9 +82,13 @@ for (const m of manual.filter((x) => !x.collaborator)) {
     message: safeMessage(m.message), avatar: https(m.avatar), url: https(m.url), title: safeMessage(m.title)?.slice(0, 60)
   })
 }
-// biggest first, then by name so the file doesn't reshuffle between runs
+
+// biggest first, then by name so the order stays the same
+
 list.sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))
-// collaborators after them, in the order they're listed
+
+// collaborators keep the order of the file
+
 for (const m of manual.filter((x) => x.collaborator)) {
   const name = safeName(m.name)
   if (name === ANONYMOUS) continue

@@ -3,7 +3,8 @@ import { core } from '../core'
 
 const file = (key: string): string => `emote-cache/${key.replace(/[^\w-]/g, '_')}.json`
 
-/** Last session's list, so the picker opens instantly while a fresh copy loads. */
+/** The picker opens right away with last session's list. */
+
 export async function loadEmoteCache(key: string): Promise<Emote[] | null> {
   try {
     const text = await core.readFile(file(key))
@@ -15,6 +16,8 @@ export async function loadEmoteCache(key: string): Promise<Emote[] | null> {
 }
 
 export function saveEmoteCache(key: string, list: Emote[]): void {
-  // just a speed-up, the live list works without it
+
+  // only a speed-up
+
   void core.writeFile(file(key), JSON.stringify(list)).catch(() => {})
 }

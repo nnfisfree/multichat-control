@@ -14,7 +14,8 @@ type Row =
   | { kind: 'head'; label: string; icon?: string }
   | { kind: 'emotes'; emotes: Emote[] }
 
-// kept between opens so the picker shows instantly and refreshes in the background
+// so the picker opens right away
+
 const lists = new Map<string, Emote[]>()
 
 function loadRecent(): string[] {
@@ -28,7 +29,11 @@ function loadRecent(): string[] {
 function remember(name: string): void {
   try {
     localStorage.setItem(RECENT_KEY, JSON.stringify([name, ...loadRecent().filter((n) => n !== name)].slice(0, RECENT_MAX)))
-  } catch { /* the list is a convenience; ignore storage failures */ }
+  } catch {
+
+    // works without it
+
+  }
 }
 
 function groupLabel(e: Emote, scope: Platform | 'all'): string {
@@ -83,7 +88,9 @@ export function EmotePicker({ scope, onPick, onClose }: Props): JSX.Element {
       groups.get(label)!.emotes.push(e)
     }
     const ordered = [...groups]
-    // channel's own emotes always first, recent picks after
+
+    // the channel's own first
+
     if (!term) {
       const recent = loadRecent().flatMap((n) => all.find((e) => e.name === n) ?? [])
       if (recent.length) ordered.splice(1, 0, ['Frequently used', { emotes: recent }])
@@ -96,7 +103,8 @@ export function EmotePicker({ scope, onPick, onClose }: Props): JSX.Element {
     return out
   }, [all, q, scope, columns])
 
-  // virtualized, only visible rows exist, so thousands of emotes are fine
+  // only draws what's visible, so thousands are fine
+
   const v = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,

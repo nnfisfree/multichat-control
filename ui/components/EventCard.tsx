@@ -5,11 +5,13 @@ import { BadgeIcon } from './BadgeIcons'
 import { BmcLogo, DollarIcon, FourthwallLogo, PlatformIcon, PlatformLink, StreamElementsLogo, StreamlabsLogo } from './Icons'
 import { PreviewCard } from './LinkPreview'
 
-/** Short type label. Channel points get a round coin. With `months`, a resub reads "SUB ×14". */
+/** With `months` it reads "SUB ×14". */
+
 export function EventBadge({ e, months }: { e: Pick<StreamEvent, 'type' | 'text'> & Partial<Pick<StreamEvent, 'platform' | 'source'>>; months?: number }): JSX.Element {
   const label = eventBadge(e)
-  // Tips say TIP next to the logo of whatever the money came through: SE, SL, BMC, or the platform
-  // itself (YouTube Super Chat).
+
+  // TIP next to the logo it came through
+
   if (e.type === 'donation' || e.type === 'paid') {
     const from = e.source ? ALERT_SOURCE_LABEL[e.source] : e.type === 'paid' && e.platform ? PLATFORM_LABEL[e.platform] : undefined
     const logo = e.source === 'streamelements' ? <StreamElementsLogo size={14} />
@@ -18,33 +20,32 @@ export function EventBadge({ e, months }: { e: Pick<StreamEvent, 'type' | 'text'
       : e.source === 'fourthwall' ? <FourthwallLogo size={14} />
       : e.type === 'paid' && e.platform ? <PlatformIcon platform={e.platform} size={13} look="badge" />
       : <DollarIcon size={13} />
-    // shop purchases (merch from Fourthwall, StreamElements, Streamlabs; BMC shop extras) say MERCH
     const word = isPurchase(e) ? 'MERCH' : 'TIP'
     const what = word === 'MERCH' ? 'Merch' : 'Tip'
     return <span className={`ev-badge badge-tip has-icon${e.source ? ` from-${e.source}` : e.platform ? ` from-${e.platform}` : ''}`} title={from ? `${what} via ${from}` : what}>{logo}{word}</span>
   }
   const cls = `ev-badge badge-${e.type}${e.platform ? ` on-${e.platform}` : ''}${e.source ? ` from-${e.source}` : ''}${label === 'OFF' ? ' badge-off' : ''}`
-  // the channel points coin just holds Twitch's glyph
   if (e.type === 'redemption') return <span className={cls} title="Channel points" aria-label="Channel points"><BadgeIcon type="redemption" /></span>
   const icon = BadgeIcon({ type: e.type })
   if (months) return <span className={`${cls} has-icon has-months`} title={`${label === 'MEM' ? 'Member' : 'Subscribed'} for ${months} months`}>{icon}{label}<span className="badge-months">×{months}</span></span>
   return <span className={icon ? `${cls} has-icon` : cls}>{icon}{label}</span>
 }
 
-/** The SE, SL, BMC or Fourthwall logo, on events that came through an alert service. */
 export function SourceTag({ e }: { e: Pick<StreamEvent, 'source' | 'type'> }): JSX.Element | null {
-  // tips already show the service logo in their TIP badge
+
+  // the TIP badge already has the logo
+
   if (!e.source || e.type === 'donation') return null
   const logo = e.source === 'buymeacoffee' ? <BmcLogo size={16} /> : e.source === 'fourthwall' ? <FourthwallLogo size={16} /> : e.source === 'streamelements' ? <StreamElementsLogo size={16} /> : <StreamlabsLogo size={16} />
   return <span className={`src-tag ${e.source}`} title={`From ${ALERT_SOURCE_LABEL[e.source]}`}>{logo}</span>
 }
 
-/** Test alerts disappear on restart. */
+/** gone after a restart */
+
 export function TestTag({ e }: { e: Pick<StreamEvent, 'test'> }): JSX.Element | null {
   return e.test ? <span className="test-tag" title="A test alert. It goes away when the app restarts">TEST</span> : null
 }
 
-/** Platform icon, or for tips, BMC and Fourthwall, the service's own logo. */
 export function EventIcon({ e, size, card, link }: { e: StreamEvent; size: number; card?: boolean; link?: boolean }): JSX.Element {
   const from = standaloneSource(e)
   if (!from && link) return <PlatformLink platform={e.platform} size={size} look={card ? 'card' : undefined} />
@@ -57,10 +58,12 @@ export function EventIcon({ e, size, card, link }: { e: StreamEvent; size: numbe
   return <span className={`pf src-${from}`} title={ALERT_SOURCE_LABEL[from]}>{logo}</span>
 }
 
-// rows shown on a merch card; the rest are named in one line under them
+// the others get one line below
+
 const ITEM_ROWS = 3
 
-/** The item's picture, or a T-shirt outline when there's none or it won't load. */
+/** a T-shirt if there's no picture */
+
 function ItemPicture({ src }: { src?: string }): JSX.Element {
   const [broken, setBroken] = useState(false)
   if (!src || broken) {
@@ -73,7 +76,6 @@ function ItemPicture({ src }: { src?: string }): JSX.Element {
   return <img className="ev-item-img" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} onError={() => setBroken(true)} />
 }
 
-/** What was bought (Fourthwall merch): a small picture of each item, its name, colour and size. */
 function ShopItems({ items }: { items: ShopItem[] }): JSX.Element {
   const rest = items.slice(ITEM_ROWS)
   return (
@@ -92,7 +94,6 @@ function ShopItems({ items }: { items: ShopItem[] }): JSX.Element {
   )
 }
 
-/** An event inline in chat, so subs, gifts and raids can't be missed. In a pop-up the badge also shows resub months. */
 export function EventCard({ e, popup }: { e: StreamEvent; popup?: boolean }): JSX.Element {
   return (
     <div className={`ev ev-${e.type} on-${e.platform}${standaloneSource(e) ? ` from-${standaloneSource(e)}` : ''}${e.big ? ' ev-big' : ''}${e.type === 'powerup' && /celebration/i.test(e.subject ?? '') ? ' ev-celebration' : ''}`}>

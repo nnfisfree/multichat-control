@@ -1,5 +1,4 @@
-//! Logins and authenticated requests. Tokens stay in Rust and only go to their own service's hosts. The one
-//! exception is StreamElements, whose socket needs its token in the page (`socket_token`).
+// Logins and requests. Tokens stay in Rust, except StreamElements', which its socket needs in the page.
 
 use crate::secrets;
 use crate::storage::log;
@@ -17,7 +16,8 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-/// Public client: it has no secret, so shipping the id is fine.
+// a public client has no secret, so the id can be in the code
+
 const TWITCH_CLIENT_ID: &str = "4m3nuqjxsh7i77pmmhicljsoomghwd";
 const TWITCH_SCOPES: &str = "user:read:chat user:write:chat user:read:emotes \
 moderator:manage:announcements moderator:manage:shoutouts moderator:manage:chat_settings \
@@ -68,7 +68,9 @@ impl Service {
             Self::Fourthwall => "Fourthwall",
         }
     }
-    /// The only hosts this service's token is ever sent to.
+
+    // the only hosts this token is ever sent to
+
     fn hosts(self) -> &'static [&'static str] {
         match self {
             Self::Twitch => &["api.twitch.tv", "id.twitch.tv"],
@@ -85,14 +87,18 @@ impl Service {
             Self::Twitch => "https://id.twitch.tv/oauth2/token",
             Self::Kick => "https://id.kick.com/oauth/token",
             Self::Youtube => "https://oauth2.googleapis.com/token",
-            // unused: website logins and pasted tokens have nothing to refresh with
+
+            // website logins and pasted tokens can't be refreshed
+
             Self::StreamElements | Self::Streamlabs | Self::BuyMeACoffee | Self::Fourthwall => "",
         }
     }
     fn header(self, host: &str, access: &str) -> String {
         match self {
             Self::Twitch if host == "id.twitch.tv" => format!("OAuth {access}"),
-            // the shop's Open API login, saved already base64'd as "username:password"
+
+            // the shop's API login, already base64
+
             Self::Fourthwall => format!("Basic {access}"),
             _ => format!("Bearer {access}"),
         }
@@ -105,12 +111,15 @@ struct Tokens {
     access: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     refresh: Option<String>,
-    /// Streamlabs tokens never expire, so they're saved without an expiry.
+
+    // Streamlabs tokens never expire
+
     #[serde(default = "never")]
     expires_at: f64,
 }
 
-/// Year 2255, for tokens that don't expire.
+// the year 2255
+
 fn never() -> f64 {
     9e15
 }
@@ -145,7 +154,9 @@ fn built_in(s: Service) -> Option<Creds> {
     let (id, secret) = match s {
         Service::Youtube => (option_env!("NNF_YOUTUBE_CLIENT_ID"), option_env!("NNF_YOUTUBE_CLIENT_SECRET")),
         Service::Kick => (option_env!("NNF_KICK_CLIENT_ID"), option_env!("NNF_KICK_CLIENT_SECRET")),
-        // StreamElements and Streamlabs log in through their website (sitelogin.rs): no app keys
+
+        // StreamElements and Streamlabs log in on their website, see sitelogin.rs
+
         Service::Twitch | Service::BuyMeACoffee | Service::StreamElements | Service::Streamlabs | Service::Fourthwall => return None,
     };
     match (id, secret) {
@@ -154,7 +165,6 @@ fn built_in(s: Service) -> Option<Creds> {
     }
 }
 
-/// Every login uses the app's built-in developer apps, never the user's own.
 fn creds(s: Service) -> Option<Creds> {
     match s {
         Service::Twitch => Some(Creds { id: TWITCH_CLIENT_ID.into(), secret: None }),
@@ -190,8 +200,8 @@ fn tokens_from(body: &Value, old_refresh: Option<String>) -> Result<Tokens, Stri
     })
 }
 
-/// `stale` is the token that just failed. If another request already refreshed it in the meantime
-/// we use the newer one instead of refreshing twice.
+// `stale` is the token that failed. If another request already refreshed it, use that one.
+
 async fn refresh(app: &AppHandle, s: Service, stale: Option<&str>) -> Result<Tokens, String> {
     let _guard = REFRESHING.lock().await;
     let current = load_tokens(s).ok_or_else(|| format!("Not logged in to {}.", s.label()))?;
@@ -209,7 +219,9 @@ async fn refresh(app: &AppHandle, s: Service, stale: Option<&str>) -> Result<Tok
     let status = res.status();
     let body: Value = res.json().await.unwrap_or(Value::Null);
     if status.is_client_error() {
-        // login is gone (revoked or too old): forget it so the app asks again
+
+        // revoked or too old: forget it so the app asks again
+
         save_tokens(s, None);
         changed(app, s, false);
         log(s.key(), &format!("login expired: {}", error_text(&body, status.as_str())));
@@ -258,7 +270,6 @@ async fn send(method: &str, url: &url::Url, headers: &HashMap<String, String>, b
     Ok(HttpReply { status, body: res.text().await.unwrap_or_default() })
 }
 
-/// Authenticated request as one of the user's accounts. The token gets added here.
 #[tauri::command]
 pub async fn api_request(app: AppHandle, service: String, method: String, url: String, headers: Option<HashMap<String, String>>, body: Option<String>) -> Result<HttpReply, String> {
     let s = Service::parse(&service)?;
@@ -275,8 +286,9 @@ pub async fn api_request(app: AppHandle, service: String, method: String, url: S
     }
     let t = fresh(&app, s).await?;
     let reply = send(&method, &u, &headers, body.as_ref(), Some(("Authorization", &s.header(&host, &t.access)))).await?;
-    // A pasted token (Buy Me a Coffee) has nothing to renew: hand the 401 back and let the engine
-    // decide, one stray 401 during a server hiccup shouldn't end the login.
+
+    // Pasted tokens can't renew. Pass the 401 on, one hiccup shouldn't log anyone out.
+
     if reply.status != 401 || t.refresh.is_none() {
         return Ok(reply);
     }
@@ -284,8 +296,8 @@ pub async fn api_request(app: AppHandle, service: String, method: String, url: S
     send(&method, &u, &headers, body.as_ref(), Some(("Authorization", &s.header(&host, &t.access)))).await
 }
 
-/// Unauthenticated request: emote lists, Kick's channel page and so on. The webview can't make
-/// these itself because most of those servers don't send CORS headers.
+// The webview can't make these requests itself, most of these servers send no CORS headers.
+
 #[tauri::command]
 pub async fn net_fetch(method: String, url: String, headers: Option<HashMap<String, String>>, body: Option<String>) -> Result<HttpReply, String> {
     let u = checked_url(&url)?;
@@ -309,7 +321,8 @@ async fn post_form(url: &str, form: &[(&str, String)]) -> Result<(u16, Value), S
     Ok((status, res.json().await.unwrap_or(Value::Null)))
 }
 
-/// Twitch device flow: we show a code, the user confirms it on twitch.tv.
+// Twitch shows a code, the user confirms it on twitch.tv.
+
 async fn twitch_login(app: &AppHandle) -> Result<Tokens, String> {
     let id = TWITCH_CLIENT_ID.to_string();
     let (status, d) = post_form("https://id.twitch.tv/oauth2/device", &[("client_id", id.clone()), ("scopes", TWITCH_SCOPES.into())]).await?;
@@ -346,7 +359,8 @@ async fn twitch_login(app: &AppHandle) -> Result<Tokens, String> {
 
 struct Loopback { authorize: &'static str, port: u16, host: &'static str, path: &'static str, scope: &'static str, extra: &'static [(&'static str, &'static str)] }
 
-/// Kick and YouTube only: Twitch uses its device code, the others never go through here.
+// Kick and YouTube only
+
 fn loopback_of(s: Service) -> Loopback {
     match s {
         Service::Kick => Loopback { authorize: "https://id.kick.com/oauth/authorize", port: 53682, host: "localhost", path: "/callback", scope: KICK_SCOPES, extra: &[] },
@@ -362,8 +376,8 @@ fn page(ok: bool) -> String {
     format!("<!doctype html><meta charset=\"utf-8\"><title>MultichatControl</title><body style=\"background:#150a3c;color:#fff;font:18px sans-serif;display:grid;place-items:center;height:90vh\"><div>{text}</div>")
 }
 
-/// Opens the browser and waits for the OAuth redirect on a local port. PKCE plus the state value
-/// mean a random request to that port can't complete or hijack the login.
+// Waits for the login on a local port. PKCE and state keep other requests out.
+
 async fn loopback_login(app: &AppHandle, s: Service) -> Result<Tokens, String> {
     let c = creds(s).ok_or_else(|| format!("This copy of the app has no {} login built in yet.", s.label()))?;
     let cfg = loopback_of(s);
@@ -453,8 +467,8 @@ pub async fn auth_login(app: AppHandle, service: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Saves a pasted token (only BMC, which has no OAuth). We try it once first so a typo shows up
-/// right away instead of as a silent failure later.
+// Buy Me a Coffee has no OAuth. Try the token once, so a typo shows up right away.
+
 #[tauri::command]
 pub async fn auth_set_token(app: AppHandle, service: String, token: String) -> Result<(), String> {
     let s = Service::parse(&service)?;
@@ -468,7 +482,10 @@ pub async fn auth_set_token(app: AppHandle, service: String, token: String) -> R
     let u = checked_url("https://developers.buymeacoffee.com/api/v1/supporters?page=1")?;
     let reply = send("GET", &u, &HashMap::new(), None, Some(("Authorization", &s.header("", &token)))).await?;
     match reply.status {
-        200..=299 | 404 => {} // BMC returns 404 for "no supporters yet" on brand-new pages
+
+        // BMC answers 404 on new pages without supporters
+
+        200..=299 | 404 => {}
         401 | 403 => return Err("Buy Me a Coffee didn't accept that token. Make a new one and paste it again.".into()),
         code => return Err(format!("Buy Me a Coffee answered with error {code}. Try again in a minute.")),
     }
@@ -488,7 +505,9 @@ pub fn auth_cancel(service: String) -> Result<(), String> {
 pub async fn auth_logout(app: AppHandle, service: String) -> Result<(), String> {
     let s = Service::parse(&service)?;
     if let Some(t) = load_tokens(s) {
-        // revoking is just being polite, a failure doesn't block the logout
+
+        // just being polite, logging out works without it
+
         let revoke = match s {
             Service::Twitch => Some(("https://id.twitch.tv/oauth2/revoke".to_string(), vec![("client_id", creds(s).map(|c| c.id).unwrap_or_default()), ("token", t.access.clone())])),
             Service::Youtube => t.refresh.clone().map(|r| ("https://oauth2.googleapis.com/revoke".to_string(), vec![("token", r)])),
@@ -500,7 +519,9 @@ pub async fn auth_logout(app: AppHandle, service: String) -> Result<(), String> 
         }
     }
     save_tokens(s, None);
-    // website logins: sign out on the site too, so the next login starts fresh
+
+    // sign out on the website too, so the next login starts fresh
+
     if matches!(s, Service::StreamElements | Service::Streamlabs | Service::Fourthwall) {
         crate::sitelogin::site_logout(&app, s.key()).await;
     }
@@ -509,8 +530,8 @@ pub async fn auth_logout(app: AppHandle, service: String) -> Result<(), String> 
     Ok(())
 }
 
-/// Saves the key a website login (sitelogin.rs) handed back. StreamElements' key is a JWT that
-/// carries its own expiry; Streamlabs' is the account token its dashboard uses.
+// StreamElements' key is a JWT with its own expiry, Streamlabs' never expires.
+
 pub(crate) fn save_site_login(app: &AppHandle, service: &str, key: &str) -> Result<(), String> {
     let s = Service::parse(service)?;
     if !matches!(s, Service::StreamElements | Service::Streamlabs | Service::Fourthwall) || key.len() < 16 || key.len() > 4096 {
@@ -532,8 +553,8 @@ pub(crate) fn save_site_login(app: &AppHandle, service: &str, key: &str) -> Resu
     Ok(())
 }
 
-/// Tries a Fourthwall login (the shop's Open API username:password, base64'd) once before it's
-/// saved, so a login that can't read the shop fails right away instead of later.
+// Try the login once before saving, so a bad one fails now and not later.
+
 pub(crate) async fn check_fourthwall(key: &str) -> Result<(), String> {
     if key.len() < 16 || key.len() > 1024 || !key.chars().all(|c| c.is_ascii_alphanumeric() || "+/=".contains(c)) {
         return Err("That login didn't work. Try again.".into());
@@ -547,12 +568,12 @@ pub(crate) async fn check_fourthwall(key: &str) -> Result<(), String> {
     }
 }
 
-/// The saved website-login key, for the one place that needs it in Rust (Streamlabs' hidden page).
+// only for Streamlabs' hidden page
+
 pub(crate) fn site_key(service: &str) -> Option<String> {
     load_tokens(Service::parse(service).ok()?).map(|t| t.access)
 }
 
-/// Is there a saved login, and can we log in at all (is there a developer app).
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AuthState { logged_in: bool, configured: bool }
@@ -560,19 +581,20 @@ pub struct AuthState { logged_in: bool, configured: bool }
 #[tauri::command]
 pub fn auth_state(service: String) -> Result<AuthState, String> {
     let s = Service::parse(&service)?;
-    // StreamElements and Streamlabs log in through their website, no developer app needed
+
+    // no developer app needed for these
+
     let configured = matches!(s, Service::BuyMeACoffee | Service::StreamElements | Service::Streamlabs | Service::Fourthwall) || creds(s).is_some();
     Ok(AuthState { logged_in: load_tokens(s).is_some(), configured })
 }
 
-/// Platforms this build has a built-in login for (shown in Settings).
 #[tauri::command]
 pub fn built_in_logins() -> Value {
     json!({ "youtube": built_in(Service::Youtube).is_some(), "kick": built_in(Service::Kick).is_some() })
 }
 
-/// StreamElements wants its token inside the socket's subscribe message, so this one service gets
-/// its (refreshed) token handed to the engine. No other token ever leaves Rust.
+// StreamElements wants its token inside the socket message. No other token leaves Rust.
+
 #[tauri::command]
 pub async fn socket_token(app: AppHandle, service: String) -> Result<String, String> {
     let s = Service::parse(&service)?;
@@ -582,8 +604,8 @@ pub async fn socket_token(app: AppHandle, service: String) -> Result<String, Str
     Ok(fresh(&app, s).await?.access)
 }
 
-/// Answer to a WebSocket password challenge, computed here so the password never leaves Rust.
-/// OBS, Streamer.bot and Speaker.bot use the same scheme: base64(sha256(base64(sha256(password + salt)) + challenge)).
+// OBS, Streamer.bot and Speaker.bot share this: base64(sha256(base64(sha256(password + salt)) + challenge)).
+
 fn challenge_answer(secret_name: &str, salt: &str, challenge: &str) -> String {
     let password = secrets::get(secret_name).unwrap_or_default();
     let b64 = base64::engine::general_purpose::STANDARD;
@@ -601,20 +623,20 @@ pub fn sb_auth(salt: String, challenge: String) -> String {
     challenge_answer("streamerbot.password", &salt, &challenge)
 }
 
-/// Streamlabs Desktop has no challenge: its Remote Control API wants the token itself. Rust builds
-/// the whole auth request, so the webview only ever passes it straight to the socket.
+// Streamlabs Desktop wants the token itself, so Rust builds the whole message.
+
 #[tauri::command]
 pub fn slobs_auth(id: u32) -> Option<String> {
     let token = secrets::get("streamlabs.token")?;
     Some(serde_json::json!({ "jsonrpc": "2.0", "id": id, "method": "auth", "params": { "resource": "TcpServerService", "args": [token] } }).to_string())
 }
 
-/// A token that's valid right now, refreshed first if it's about to expire. Never leaves Rust.
+// refreshed first if it's about to expire, never leaves Rust
+
 pub(crate) async fn access_token(app: &AppHandle, service: &str) -> Result<String, String> {
     Ok(fresh(app, Service::parse(service)?).await?.access)
 }
 
-/// Refreshes a token the service just rejected.
 pub(crate) async fn renew(app: &AppHandle, service: &str, stale: &str) -> Result<(), String> {
     refresh(app, Service::parse(service)?, Some(stale)).await.map(|_| ())
 }
