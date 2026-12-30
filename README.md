@@ -9,7 +9,8 @@
 ![Size](https://img.shields.io/badge/Size-9%20MB-a838e0?style=for-the-badge)
 [![License](https://img.shields.io/badge/License-MIT-27a9e8?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik01IDJoMTNhMiAyIDAgMCAxIDIgMnYxNEg2LjVhMS41MDAgMS41MDAgMCAwIDAgMCAzSDIwdjFINi41MDBBMi41MDAgMi41MDAgMCAwIDEgNCAxOS41MDBWM2ExIDEgMCAwIDEgMS0xem0zIDR2Mmg4VjZIOHoiLz48L3N2Zz4%3D)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/nnfisfree)
-[![Verified by Google](https://img.shields.io/badge/%E2%9C%94%20Verified%20by%20Google-YouTube%20login-34a853?style=for-the-badge&logo=google&logoColor=white)](#-youtube-login-verified-by-google)
+[![Verified by Google](https://img.shields.io/badge/%E2%9C%94%20Verified%20by%20Google-YouTube%20login-34a853?style=for-the-badge&logo=google&logoColor=white)](#-youtube-verified-by-google-with-a-higher-daily-limit)
+[![YouTube quota: 1,010,000 units a day](https://img.shields.io/badge/YouTube%20quota-1%2C010%2C000%20units%20a%20day-ff0033?style=for-the-badge)](#-100-times-the-daily-limit)
 
 ![Twitch](https://img.shields.io/badge/Twitch-9146ff?style=flat-square&logo=twitch&logoColor=white)
 ![YouTube](https://img.shields.io/badge/YouTube-ff0033?style=flat-square)
@@ -270,7 +271,7 @@ New to all this? The **[step-by-step guide](https://multichat.nonamefound.lol/#g
 
 <br />
 
-✅ **Verified by Google.** Pick your account and click **Continue**: Google's login page shows no warnings. [What that means](#-youtube-login-verified-by-google).
+✅ **Verified by Google.** Pick your account and click **Continue**: Google's login page shows no warnings. [What that means](#-youtube-verified-by-google-with-a-higher-daily-limit).
 
 The app connects by itself whenever you start a broadcast.
 
@@ -447,13 +448,21 @@ These limits come from the platforms, not the app.
 
 </details>
 
-## ✅ YouTube login: verified by Google
+## ✅ YouTube: verified by Google, with a higher daily limit
 
 <p align="center"><img src="docs/media/google-verified.webp" width="900" alt="Google's email approving MultichatControl's OAuth verification on December 5, 2026 for the youtube.force-ssl scope, with the sentence &quot;We've approved your OAuth App Verification request&quot; and the scope highlighted in green. The email address, reply token and project number are hidden for privacy." /></p>
 
 MultichatControl's YouTube login has been **reviewed and verified by Google**. Google checked the app, its website, its privacy policy and a video of everything it does with your YouTube account, and approved it. Its login page shows no warnings, and there's no limit on how many people can use it.
 
 **What the permission is used for:** reading and sending live chat and moderating it needs YouTube's `youtube.force-ssl` permission, which Google describes in broad words ("see, edit and delete your YouTube videos…") because chat comes in the same package. The app only uses it to read your live chat, send what you write, and moderate when you choose to. It never touches your videos, comments or captions; your login stays encrypted on your PC and is sent only to Google; there's no server of its own; and the code is open for anyone to check. You can remove its access any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions), or with **Log out** in the app.
+
+### 📈 100 times the daily limit
+
+<p align="center"><img src="docs/media/youtube-quota.webp" width="900" alt="YouTube's email approving MultichatControl's quota request on December 29, 2026, with &quot;Your application has been approved&quot; and &quot;New daily limit: 1,010,000 units&quot; highlighted in green. The email address, reply token and most of the project number are hidden for privacy." /></p>
+
+YouTube gives every app a daily limit for its chat, shared by everyone who uses the app. After reviewing MultichatControl, **YouTube raised ours from 10,000 to 1,010,000 units a day** on December 29, 2026. An hour of live chat uses about 1,200, so there's now room for hundreds of hours of streams every day.
+
+The approval runs for 6 months, then we ask again. It's an approval for the limit, not an endorsement of the app by YouTube.
 
 ## 🛡️ Privacy and security
 
