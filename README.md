@@ -38,7 +38,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="Every chat, one window: MultichatControl in the default MCC Black skin, with northern lights and the hooded logo cheering behind the chat. Twitch, YouTube, Kick and TikTok messages in one list with a Twitch clip preview, a Streamlabs tip, a YouTube Super Chat and a TikTok gift between them, and the message box and stream status below" />
+<img src="docs/media/chat.webp" width="800" alt="Every chat, one window: MultichatControl in the default MCC Black skin, with northern lights and the hooded logo cheering behind the chat. Twitch, YouTube, Kick and TikTok messages in one list with a YouTube link preview, a TikTok gift and new subs between them, viewer numbers in the tabs on top, and the message box and stream status below" />
 
 <sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
 
@@ -54,7 +54,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 >
 > **👀 Names you can always read.** Black, white and very dark or pale names now fit the background of your skin, 7TV name paints too.
 >
-> <img src="docs/media/shared-chat.webp" width="800" alt="Streaming together? A Twitch Shared Chat in MultichatControl: a purple bar on top of chat with the pictures of the channels, and messages from partner channels tagged from MossyOwl and from RetroKai, each in that streamer's colours, between normal Twitch, YouTube, Kick and TikTok messages" />
+> <img src="docs/media/shared-chat.webp" width="800" alt="Streaming together? A Twitch Shared Chat in MultichatControl: a slim bar on top of chat with the pictures of the channels, and messages from partner channels with a small tag, from RetroKai and from NordicNova, between normal Twitch, YouTube, Kick and TikTok messages" />
 
 ## 🚀 Features
 
@@ -182,7 +182,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="It rains over chat: confetti for a follow, then Bits, then banknotes for a tip and purple gift boxes for a gift bomb, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: Kick gift subs, a TikTok gift and YouTube gift memberships" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a YouTube Super Chat, a TikTok gift, a Kick resub and a Twitch gift bomb" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
 <td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Quick actions on a Twitch message: Reply, Copy and a more-actions button, with a menu for Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message" /><br /><b>Reply, copy and quick actions on every message</b></td>
@@ -193,7 +193,8 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td align="center"><img src="docs/media/stats.webp" alt="The status card above the message box: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/skins.webp" width="70%" alt="Settings on the Appearance page: a big preview of MCC Black, and all 18 skins split into Dark and Light, with a glowing ring and a green checkmark on the one in use" /><br /><b>18 skins, one click each</b></td>
+<td align="center"><img src="docs/media/skins.webp" alt="Settings on the Appearance page: a big preview of MCC Black, and all 18 skins split into Dark and Light, with a glowing ring and a green checkmark on the one in use" /><br /><b>18 skins, one click each</b></td>
+<td align="center"><img src="docs/media/usercard.webp" alt="The user card of a Twitch viewer: account age, following since, subscription, 64 gifted subs and 15,525 Bits, buttons to reply, time out, ban or give a shoutout, and every message they wrote with a search box" /><br /><b>Click a name to see who’s talking</b></td>
 </tr>
 </table>
 
@@ -541,7 +542,7 @@ KICK_CLIENT_SECRET=
 
 Never commit `.env.local` (it's git-ignored). Anything built into an exe can be extracted from it, so only use apps made for this purpose.
 
-**Publishing your own builds?** Register your own Twitch app as a **Public** client and set its Client ID as `TWITCH_CLIENT_ID` in `core/src/auth.rs` (a Confidential app's logins drop after about 4 hours). Then set `UPDATE_REPO` in `core/src/updater.rs` to your repository, so your users get your updates, and make your own update signing key with `node scripts/update-key.mjs --new` and put its public key in `UPDATE_KEYS` in the same file: the app only installs updates signed with a key it knows.
+**Publishing your own builds?** Register your own Twitch app as a **Public** client and set its Client ID as `TWITCH_CLIENT_ID` in `core/src/auth.rs` (a Confidential app's logins drop after about 4 hours). Then set `UPDATE_REPO` in `core/src/updater.rs` to your repository, so your users get your updates, and put the public half of your own Ed25519 signing key in `UPDATE_KEYS` in the same file (32 raw bytes, base64): the app only installs updates signed with a key it knows.
 
 </details>
 
@@ -552,10 +553,6 @@ Never commit `.env.local` (it's git-ignored). Anything built into an exe can be 
 | `npm run dev` | Run with real connections |
 | `npm run typecheck` | Type checking |
 | `npm run build` | Build `core/target/release/Multichat-Control.exe` |
-| `npm run release -- --dry` | Build the download into `release/` and check it for personal data, without publishing |
-| `npm run release -- --notes notes.md` | Build, check, sign and publish a GitHub release (`--pre` for a test version) |
-| `npm run release -- --notes notes.md --from-run <id>` | The same, with the code-signed exe from a "Release build" run on GitHub |
-| `npm run store` | Pack the release exe as `release/Multichat-Control-x.y.z.msix` for the Microsoft Store (see [store/README.md](store/README.md)) |
 
 ```text
 ui/            The interface (React): components, skins and styles
@@ -566,10 +563,9 @@ core/          The Rust side (Tauri): window, logins and tokens, encrypted secre
   src/         YouTube's live chat, TikTok's LIVE connection, Twitch's rewards panel and
                Raid Now, updater, tray
 shared/        Types, message parsing, the name filter and the supporters list
-.github/       The Actions that build and code-sign releases, and rebuild the supporters list
+.github/       The Action that rebuilds the supporters list
 assets/        Icon and logos
-proto/         YouTube's live chat definition
-scripts/       The build, release, update-key and supporters-list commands
+scripts/       The build and supporters-list commands
 docs/          README images (the website and policies live at multichat.nonamefound.lol)
 ```
 
