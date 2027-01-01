@@ -3,6 +3,7 @@ import { ALERT_SOURCE_LABEL, PLATFORMS, type AlertSource, PLATFORM_LABEL, type C
 import { BmcLogo, FourthwallLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotLogo, StreamElementsLogo, StreamerbotLogo, StreamlabsLogo } from './Icons'
 import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
+import { useAct, useClickAway } from '../lib/util'
 
 type Tone = 'good' | 'wait' | 'warn' | 'bad' | 'off'
 
@@ -102,7 +103,7 @@ function useServices(): Service[] {
   const statuses = useStore((s) => s.statuses)
   const integrations = useStore((s) => s.integrations)
   const choice = useStore((s) => s.settings?.alertService ?? 'none')
-  const panelSignedIn = useStore((s) => s.panelSignedIn)
+  const panels = useStore((s) => s.panels)
   const demo = useStore((s) => !!s.boot?.demo)
   const obs = useStore((s) => s.obs)
   const obsEnabled = useStore((s) => s.settings?.obsEnabled ?? false)
@@ -115,12 +116,15 @@ function useServices(): Service[] {
 
   // Not everyone uses the rewards panel, so it only counts once signed in.
 
-  if (!demo && live(statuses.twitch?.status) && panelSignedIn !== null) {
-    list.splice(1, 0, {
-      key: 'panel', label: 'Twitch Rewards panel', icon: <Icon.gem />, pending: false, actions: [],
-      ...(panelSignedIn
+  for (const site of ['twitch', 'kick'] as const) {
+    const signedIn = panels[site].signedIn
+    if (demo || signedIn === null || !live(statuses[site]?.status)) continue
+    const name = PLATFORM_LABEL[site]
+    list.splice(list.findIndex((s) => s.key === site) + 1, 0, {
+      key: `panel-${site}`, label: `${name} Rewards panel`, icon: <Icon.gem />, pending: false, actions: [],
+      ...(signedIn
         ? { tone: 'good' as const, text: 'Signed in', tracked: true }
-        : { tone: 'off' as const, text: 'Not signed in', tracked: false, hint: 'Open the gem panel and click Sign in to Twitch.' })
+        : { tone: 'off' as const, text: 'Not signed in', tracked: false, hint: `Open the gem panel, pick ${name} and click Sign in to ${name}.` })
     })
   }
   if (choice !== 'none') list.push(alertService(choice, integrations[choice]))
@@ -223,14 +227,7 @@ export function ConnectBar(): JSX.Element | null {
 
 function Row({ s, waiting }: { s: Service; waiting?: boolean }): JSX.Element {
   const [open, setOpen] = useState(false)
-  const [err, setErr] = useState('')
-  const run = (fn: () => Promise<unknown>) => (): void => {
-    setErr('')
-    fn().catch((e) => {
-      const text = String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-      if (!/cancelled/i.test(text)) setErr(text)
-    })
-  }
+  const { err, act: run } = useAct()
   const expandable = s.actions.length > 0 || !!s.hint
   return (
     <li className={`conn-row ${s.tone}${waiting ? ' waiting' : ''}${open ? ' open' : ''}`}>
@@ -282,13 +279,12 @@ export function ConnectionsMenu(): JSX.Element {
   const { tracked, up, pending } = counts(list)
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  useClickAway(box, open, () => setOpen(false))
   useEffect(() => {
     if (!open) return
-    const close = (e: MouseEvent): void => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
     const esc = (e: KeyboardEvent): void => { if (e.key === 'Escape') setOpen(false) }
-    window.addEventListener('mousedown', close)
     window.addEventListener('keydown', esc)
-    return () => { window.removeEventListener('mousedown', close); window.removeEventListener('keydown', esc) }
+    return () => window.removeEventListener('keydown', esc)
   }, [open])
 
   // an app that isn't open is no problem, so the dot stays green

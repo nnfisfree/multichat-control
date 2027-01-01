@@ -9,11 +9,12 @@ export function TitleBar({ demo, tools }: { demo: boolean; tools?: ReactNode }):
   // no pin until the settings are there
 
   const onTop = useStore((s) => s.settings?.alwaysOnTop)
+  const version = useStore((s) => s.boot?.version)
   return (
     <header className="titlebar" data-tauri-drag-region>
       <div className="title-left" data-tauri-drag-region>
         <img className="brand-icon" src={icon} alt="" data-tauri-drag-region />
-        <span className="brand" data-tauri-drag-region>{APP_NAME}</span>
+        <span className="brand" data-tauri-drag-region>{APP_NAME}{version && <span className="brand-version" data-tauri-drag-region>v{version}</span>}</span>
         {demo && <span className="demo-tag" data-tauri-drag-region>DEMO</span>}
       </div>
       {tools && <div className="title-tools">{tools}</div>}

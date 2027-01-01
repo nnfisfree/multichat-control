@@ -2,8 +2,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import {
-  ALERT_SOURCES, DEFAULT_SETTINGS, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState, type SbRun, type SpeakerbotState, type EventType,
-  type PanelBounds, type Platform, type Settings, type UpdateState, windowCorner
+  ALERT_SOURCES, DEFAULT_SETTINGS, NO_PANELS, PLATFORMS, type Bootstrap, type PickedAlertSource, type HubBatch, type NnfApi, type ObsState, type StreamerbotState, type SbRun, type SpeakerbotState, type EventType,
+  type PanelBounds, type PanelSite, type PanelState, type PanelStates, type Platform, type Settings, type UpdateState, windowCorner
 } from '../shared/types'
 import { ChatLog } from './chat-log'
 import { core, onAuthChanged } from './core'
@@ -53,6 +53,10 @@ export async function startEngine(): Promise<void> {
   const demo = info.demo
   await loadStore()
 
+  // every demo starts with OBS, Settings can still switch it
+
+  if (demo) store.settings.streamApp = 'obs'
+
   const hub = new Hub()
   const batchListeners = new Set<(b: HubBatch) => void>()
   const settingsListeners = new Set<(s: Settings) => void>()
@@ -61,7 +65,7 @@ export async function startEngine(): Promise<void> {
   const runListeners = new Set<(r: SbRun[]) => void>()
   const spListeners = new Set<(s: SpeakerbotState) => void>()
   const updateListeners = new Set<(s: UpdateState) => void>()
-  const panelListeners = new Set<(v: boolean) => void>()
+  const panelListeners = new Set<(v: PanelStates) => void>()
   const on = <T>(set: Set<(v: T) => void>) => (cb: (v: T) => void) => { set.add(cb); return () => { set.delete(cb) } }
   const tell = <T>(set: Set<(v: T) => void>, v: T): void => { for (const cb of set) cb(v) }
   hub.attach((batch) => tell(batchListeners, batch))
@@ -86,13 +90,14 @@ export async function startEngine(): Promise<void> {
   if (!demo) await sbLog.init()
 
   let twitch: TwitchConnector | null = null
+  let kick: KickConnector | null = null
   const connectors = new Map<Platform, Connector>()
   for (const p of PLATFORMS) {
     const ctx = hub.context(p)
     const c: Connector = demo ? new DemoConnector(p, ctx, 20, info.demoHype)
       : p === 'twitch' ? (twitch = new TwitchConnector(ctx))
       : p === 'youtube' ? new YouTubeConnector(ctx)
-      : p === 'kick' ? new KickConnector(ctx)
+      : p === 'kick' ? (kick = new KickConnector(ctx))
       : new TikTokConnector(ctx)
     connectors.set(p, c)
     hub.register(c)
@@ -216,9 +221,9 @@ export async function startEngine(): Promise<void> {
   })
 
   let update: UpdateState = await invoke<UpdateState>('update_state').catch(() => ({ status: 'idle' } as UpdateState))
-  let panelSignedIn = await invoke<boolean | null>('panel_signed_in').catch(() => null)
+  let panels = await invoke<PanelStates>('panel_states').catch(() => NO_PANELS)
   await listen<UpdateState>('update:state', (e) => { update = e.payload; tell(updateListeners, e.payload) })
-  await listen<boolean>('panel:signedIn', (e) => { panelSignedIn = e.payload; tell(panelListeners, e.payload) })
+  await listen<{ platform: PanelSite; state: PanelState }>('panel:state', (e) => { panels = { ...panels, [e.payload.platform]: e.payload.state }; tell(panelListeners, panels) })
   let secrets = await core.secretState()
   const builtIn = await core.builtInLogins()
 
@@ -298,9 +303,7 @@ export async function startEngine(): Promise<void> {
       secrets: await core.secretState().catch(() => secrets),
       ...hub.snapshot(),
       demo,
-      builtInTwitchId: true,
       builtInYoutube: builtIn.youtube,
-      builtInKick: builtIn.kick,
       dataDir: info.dataDir,
       version: info.version,
       store: !!info.store,
@@ -309,7 +312,7 @@ export async function startEngine(): Promise<void> {
       streamerbot: sbState,
       sbRuns: sbRuns.list(),
       speakerbot: spState,
-      panelSignedIn
+      panels
     }),
     onBatch: on(batchListeners),
     onSettings: on(settingsListeners),
@@ -318,7 +321,7 @@ export async function startEngine(): Promise<void> {
     onSbRuns: on(runListeners),
     onSpeakerbot: on(spListeners),
     onUpdate: on(updateListeners),
-    onPanelSignedIn: on(panelListeners),
+    onPanels: on(panelListeners),
     send: (targets, text, replyTo) => hub.send(targets, text, replyTo),
     moderate: (p, req) => hub.moderate(p, req),
     automod: (id, allow) => hub.automod(String(id ?? ''), allow === true),
@@ -435,8 +438,39 @@ export async function startEngine(): Promise<void> {
         ]
       })
     },
-    showPanel: (b: PanelBounds) => invoke('panel_show', { bounds: b, channel: twitch?.channelLogin() ?? null }),
+    reset: async () => {
+      log('app', 'reset asked')
+
+      // the demo has no logins, and the real ones aren't its business
+
+      if (!demo) {
+        for (const s of ALERT_SOURCES) alerts[s].stop()
+        bmc.stop()
+        fourthwall.stop()
+        obs.stop()
+        sb.stop()
+        sp.stop()
+        sbLog.flush()
+        viewers.flush()
+        hub.forget('youtube')
+        chatLog.forget('youtube')
+        chatLog.flush()
+        await hub.stopAll()
+        await core.resetLogins()
+        for (const f of ['bmc-state.json', 'fourthwall-state.json']) await core.removeFile(f).catch(() => {})
+      }
+      localStorage.clear()
+      store.settings = { ...DEFAULT_SETTINGS }
+      await core.writeFile('settings.json', JSON.stringify(store.settings, null, 2))
+      location.reload()
+    },
+    showPanel: async (site: PanelSite, bounds: PanelBounds) => {
+      if (demo) return { ok: false, message: 'The demo has no logins. In the real app your rewards show up here.' }
+      return invoke('panel_show', { platform: site, bounds, channel: (site === 'kick' ? kick : twitch)?.channelLogin() ?? null })
+    },
     hidePanel: () => invoke('panel_hide'),
+    findReward: (site: PanelSite, text: string) => invoke('panel_find', { platform: site, text }),
+    reloadPanel: (site: PanelSite) => invoke('panel_reload', { platform: site }),
     obs: {
       setPassword: async (password) => {
         const state = await core.saveSecret('obsPassword', typeof password === 'string' && password ? password : null)

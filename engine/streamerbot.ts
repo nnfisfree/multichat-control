@@ -4,7 +4,7 @@ import { core } from './core'
 import { RUN_EVENTS, type SbRuns } from './streamerbot-runs'
 import { SB_TEST_EVENTS, sbTestEvent } from './streamerbot-tests'
 import { log } from './log'
-import { backoff } from './net'
+import { backoff, text } from './net'
 import { store } from './store'
 
 // in case we miss a change
@@ -15,8 +15,6 @@ const REFRESH_MS = 60000
 
 const HELLO_WAIT_MS = 1500
 const CHANGE_EVENTS = ['ActionAdded', 'ActionUpdated', 'ActionDeleted', 'CommandAdded', 'CommandUpdated', 'CommandDeleted']
-
-const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
 // "None" means no group
 
@@ -157,7 +155,7 @@ export class StreamerbotLink {
       this.pending.clear()
       this.runs.lost()
 
-      // it just hangs up on a wrong password
+      // wrong password? It just hangs up, no goodbye
 
       if (authenticating) {
         refused = true

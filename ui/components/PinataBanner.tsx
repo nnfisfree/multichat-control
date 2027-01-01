@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react'
 import type { Pinata, PinataHitLevel, PinataReward } from '../../shared/types'
 import { useStore } from '../lib/store'
+import { countdown, reducedMotion } from '../lib/util'
 import type { Tab } from './Tabs'
 
 // The pictures come from Twitch's own server. Sizes, timing and words follow twitch.tv.
@@ -56,8 +57,7 @@ const SETTLE = ((): { offset: number; a: number }[] => {
   return out
 })()
 
-const reducedMotion = (): boolean => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-const clock = (ms: number): string => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}s` }
+const clock = (ms: number): string => `${countdown(ms)}s`
 const mmss = (ms: number): string => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 function video(className: string, name: string, hevc = `${name}-hevc.mov`): HTMLVideoElement {

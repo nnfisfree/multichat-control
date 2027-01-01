@@ -2,7 +2,7 @@ import { ANIMATION_KINDS, DEFAULT_ANIMATIONS, DEFAULT_SETTINGS, animationPref, t
 
 export type Category = 'connections' | 'appearance' | 'chat' | 'events' | 'app' | 'about'
 
-/** Update this when a setting is added, moved or renamed. */
+/** Update this when a setting is added, moved or renamed. Nobody will remind you. */
 
 export interface SearchEntry { title: string; desc: string; cat: Category; target: string; words?: string; needs?: SearchNeed }
 
@@ -10,7 +10,7 @@ export interface SearchEntry { title: string; desc: string; cat: Category; targe
 
 export type SearchNeed = 'supporters' | 'tiktok'
 
-export const SEARCH_INDEX: SearchEntry[] = [
+const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Twitch, YouTube and Kick', desc: 'Log in, log out or reconnect your platforms', cat: 'connections', target: 'accounts-settings', words: 'account login logout reconnect google verified' },
   { title: 'TikTok', desc: 'Read-only TikTok LIVE chat and gifts, with your Euler Stream key', cat: 'connections', target: 'tiktok-settings', words: 'euler key username live' },
   { title: 'Alerts & Donations', desc: 'StreamElements or Streamlabs: tips and past subs, gifts and Bits', cat: 'connections', target: 'alerts-settings', words: 'streamelements streamlabs donation tip alert' },
@@ -48,6 +48,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { title: 'Welcome Card', desc: 'The card in chat with a Log in button per platform', cat: 'app', target: 'welcome-settings', words: 'setup' },
   { title: 'Confirm Big Actions', desc: 'Ask before an ad, raid or chat clear', cat: 'app', target: 'safety-settings', words: 'safety confirm ad raid clear' },
   { title: 'Clock and Channel Stats', desc: 'The clock and the status pill under the message box', cat: 'app', target: 'stats-settings', words: 'followers subscribers time' },
+  { title: 'Reset the App', desc: 'Default settings, and every login deleted', cat: 'app', target: 'reset-settings', words: 'reset default defaults factory start over clear delete logins logout everything wipe' },
   { title: 'Updates', desc: 'Check for new versions, test versions', cat: 'app', target: 'updates-settings', words: 'version update pre-release beta github' },
   { title: 'Backup', desc: 'Save your settings to a file, or load them on another PC', cat: 'app', target: 'backup-settings', words: 'backup export import save load restore move new pc file transfer' },
   { title: 'Copy Diagnostics', desc: 'Versions, connections and log lines to paste in a bug report', cat: 'app', target: 'help-settings', words: 'help bug report problem issue error log logs support github' },

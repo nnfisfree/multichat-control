@@ -89,6 +89,14 @@ pub fn set(key: &str, value: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+pub fn clear() -> Result<(), String> {
+    let _guard = LOCK.lock().unwrap();
+    match std::fs::remove_file(file()) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("The logins couldn't be deleted: {e}")),
+        _ => Ok(()),
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SecretState {
@@ -115,7 +123,7 @@ pub fn secret_state() -> SecretState {
 pub fn secret_save(key: String, value: Option<String>) -> Result<SecretState, String> {
     let name = match key.as_str() {
 
-        // left over from before 0.7.5, can only be deleted
+        // left over from older versions, can only be deleted
 
         "youtubeSecret" if value.is_none() => "youtube.clientSecret",
         "kickSecret" if value.is_none() => "kick.clientSecret",

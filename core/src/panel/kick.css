@@ -1,0 +1,42 @@
+html.nnf-rewards body * { visibility: hidden !important; }
+html.nnf-rewards [data-nnf="root"], html.nnf-rewards [data-nnf="root"] *,
+html.nnf-rewards [data-sonner-toaster], html.nnf-rewards [data-sonner-toaster] *,
+html.nnf-rewards [role="tooltip"], html.nnf-rewards [role="tooltip"] * { visibility: visible !important; }
+html.nnf-rewards, html.nnf-rewards body { background: var(--nnf-window) !important; overflow: hidden !important; }
+
+/* a transform on a wrapper would pull the panel out of view */
+
+html.nnf-rewards [data-nnf="flat"] { transform: none !important; translate: none !important; scale: none !important; perspective: none !important;
+  will-change: auto !important; backdrop-filter: none !important; container-type: normal !important; content-visibility: visible !important;
+  overflow: visible !important; contain: none !important; filter: none !important; }
+html.nnf-rewards [data-nnf="root"] { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; margin: 0 !important;
+  transform: none !important; translate: none !important; z-index: 2147483646 !important; background: var(--nnf-window) !important; color: var(--nnf-text); animation: none !important; }
+html.nnf-rewards [data-nnf="root"] > div { height: 100% !important; max-height: none !important; background: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+html.nnf-rewards [data-nnf="root"] > div > div { height: 100% !important; max-height: none !important; padding: 0 !important; overflow: hidden !important; }
+html.nnf-rewards [data-nnf="root"] > div > div > div { height: 100% !important; min-height: 0 !important; padding: 12px 0 0 14px !important; }
+
+/* our window already has a title, a balance and a close button */
+
+html.nnf-rewards #rewards-panel div:has(> h3), html.nnf-rewards #rewards-panel div:has(> h4) > button:last-child { display: none !important; }
+html.nnf-rewards #rewards-panel div:has(> h3) + div { margin-top: 0 !important; }
+html.nnf-rewards #rewards-panel .overflow-y-auto { padding: 2px 14px 14px 0 !important; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, #53fc18 55%, transparent) transparent; }
+
+html.nnf-rewards #rewards-panel .grid { grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)) !important; gap: 9px !important; }
+html.nnf-rewards #rewards-panel .grid > button { gap: 0 !important; overflow: hidden; background: var(--nnf-alt); border-radius: calc(11px * var(--nnf-round)); box-shadow: inset 0 0 0 1px var(--nnf-line); transition: transform .15s, box-shadow .15s; }
+html.nnf-rewards #rewards-panel .grid > button:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px #53fc18, 0 6px 18px rgba(83, 252, 24, .22); }
+html.nnf-rewards #rewards-panel .grid > button > div { min-height: 84px !important; padding: 10px !important; border-radius: 0 !important; background-image: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(0, 0, 0, .38)); }
+html.nnf-rewards #rewards-panel .grid > button > p { display: grid; place-items: center; width: 100%; min-height: 42px; padding: 5px 7px; font-size: 12.5px !important; font-weight: 600 !important; line-height: 1.3; color: var(--nnf-text) !important; }
+html.nnf-rewards #rewards-panel .p-1\.5 svg { color: #fff !important; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .55)); }
+html.nnf-rewards #rewards-panel .p-1\.5 { padding: 3px !important; }
+html.nnf-rewards #rewards-panel .rounded-full { background: rgba(0, 0, 0, .55) !important; font-weight: 700 !important; }
+html.nnf-rewards #rewards-panel form > div > div { border-radius: calc(11px * var(--nnf-round)) !important; background-image: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(0, 0, 0, .38)); }
+html.nnf-rewards #rewards-panel form p { font-size: 13px !important; text-align: center; color: var(--nnf-text) !important; }
+html.nnf-rewards #rewards-panel form input { background: var(--nnf-alt) !important; color: var(--nnf-text) !important; border-color: var(--nnf-line) !important; border-radius: calc(8px * var(--nnf-round)) !important; }
+html.nnf-rewards #rewards-panel form input:focus { border-color: #53fc18 !important; }
+html.nnf-rewards #rewards-panel form button { border-radius: calc(8px * var(--nnf-round)) !important; }
+
+[data-nnf-hide] { display: none !important; }
+#nnf-none { position: fixed; inset: 0; display: grid; place-content: center; font: 14px 'Segoe UI', sans-serif; color: var(--nnf-muted); pointer-events: none; z-index: 2147483647; }
+#nnf-notice { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; font: 15px 'Segoe UI', sans-serif; color: var(--nnf-text, #efeff1); background: var(--nnf-window, #0b0e0f); z-index: 2147483647; }
+#nnf-notice button { justify-self: center; padding: 8px 18px; font: 600 14px 'Segoe UI', sans-serif; color: #07140e; background: #53fc18; border: 0; border-radius: calc(8px * var(--nnf-round, 0)); cursor: pointer; }
+#nnf-notice button:hover { background: #8dff63; }

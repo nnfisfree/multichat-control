@@ -33,7 +33,7 @@ const NOISE = /ended by YouTube \(ok\)|^\[disk\]|^\[app\] close |^\[app\] closin
 const SAFE_TEXT = new Set<keyof Settings>(['theme', 'streamApp', 'closeAction', 'alertService'])
 const SKIP = new Set<keyof Settings>(['youtubeMarksAt', 'obsTipSeen', 'obsSetUp', 'setupDismissed', 'youtubeNoticeSeen'])
 
-export function cleaner(names: (string | undefined)[]): (text: string) => string {
+function cleaner(names: (string | undefined)[]): (text: string) => string {
   const own = [...new Set(names.map((n) => (n ?? '').replace(/^@/, '').trim()).filter((n) => n.length > 1))].sort((a, b) => b.length - a.length)
   const escaped = own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   const mine = own.length ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${escaped.join('|')})(?![\\p{L}\\p{N}_])`, 'giu') : null
@@ -55,7 +55,7 @@ export function cleaner(names: (string | undefined)[]): (text: string) => string
 
 /** repeats are counted, not listed */
 
-export function logTail(log: string, clean: (text: string) => string, room: number): string[] {
+function logTail(log: string, clean: (text: string) => string, room: number): string[] {
   const out: { stamp: string; text: string; times: number }[] = []
   for (const raw of log.split(/\r?\n/)) {
     const m = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) (.+)$/.exec(raw)

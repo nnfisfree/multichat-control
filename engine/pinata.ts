@@ -27,7 +27,7 @@ export const isPinataType = (type: unknown): boolean => typeof type === 'string'
 
 /** Twitch doesn't say where the sizes start, so this is a guess */
 
-export function hitLevel(points: number): PinataHitLevel {
+function hitLevel(points: number): PinataHitLevel {
   if (points >= 5000) return 'smash'
   if (points >= 1000) return 'slam'
   if (points >= 100) return 'whack'

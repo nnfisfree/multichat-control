@@ -1,6 +1,6 @@
 import type { StreamEvent } from '../shared/types'
 
-// A gift bomb is one row with its single gifts inside. Every service words them differently.
+// A gift bomb is one row with its single gifts inside. Every service words them differently, of course.
 
 // "gifted a sub to X" from SE and SL, "gifted a Tier 1 sub to" from Twitch
 
@@ -17,7 +17,7 @@ const LOOK_BACK = 800
 
 /** undefined if it isn't a single gift */
 
-export function giftRecipient(e: StreamEvent): string | undefined {
+function giftRecipient(e: StreamEvent): string | undefined {
   if (e.type !== 'gift' || e.test) return undefined
   if (e.giftTo) return e.giftTo
   if (!SINGLE_GIFT.test(e.text)) return undefined
@@ -26,7 +26,7 @@ export function giftRecipient(e: StreamEvent): string | undefined {
 
 /** Infinity for "some", 0 if it isn't a bomb */
 
-export function bombSize(e: StreamEvent): number {
+function bombSize(e: StreamEvent): number {
   if (e.type !== 'gift' || e.test || e.giftTo) return 0
   const m = GIFT_BOMB.exec(e.text)
   return m ? Number(m[1]) || Infinity : 0

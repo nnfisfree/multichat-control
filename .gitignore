@@ -51,3 +51,7 @@ dist/
 *.md
 !/README.md
 !/CHANGELOG.md
+
+# house rules for Claude, nobody else has to suffer them
+
+CLAUDE.md

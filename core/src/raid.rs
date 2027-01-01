@@ -1,4 +1,4 @@
-// Twitch's API has no "Raid Now", so this clicks the button on Twitch's own chat page.
+// Twitch's API has no "Raid Now", so this clicks the button on Twitch's own chat page. Yes, really.
 
 use crate::panel::{is_twitch, popout_url, ActionResult};
 use crate::storage::log;
@@ -39,7 +39,7 @@ fn open(app: &AppHandle, channel: &str) -> Result<Webview, String> {
         .map_err(|e| format!("Could not open Twitch's page: {e}"))
 }
 
-fn close(app: &AppHandle) {
+pub fn close(app: &AppHandle) {
     if let Some(w) = app.get_webview(LABEL) {
         let _ = w.close();
     }

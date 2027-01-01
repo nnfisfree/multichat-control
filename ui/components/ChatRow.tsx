@@ -8,6 +8,7 @@ import { useStore } from '../lib/store'
 import { login as startLogin } from '../lib/login'
 import { mentionsStreamer } from '../lib/mentions'
 import { nameColor, paintShadow, useBackdrop } from '../lib/nameColor'
+import { DeletedText } from './DeletedText'
 import { EventCard } from './EventCard'
 import { LinkPreviewFor } from './LinkPreview'
 import { ModBar } from './ModBar'
@@ -183,7 +184,7 @@ export const ChatRow = memo(function ChatRow({ m, showPlatform, showTime, onMenu
         {m.shared?.name && <FromChannel c={m.shared} />}
         <span className="colon">: </span>
         {m.deleted
-          ? <span className="deleted" title={plainText(m.parts)}>[message deleted]</span>
+          ? <DeletedText m={m}><span className={m.kind === 'action' ? 'body action was-deleted' : 'body was-deleted'}><Pieces parts={parts} /></span></DeletedText>
           : <span className={m.kind === 'action' ? 'body action' : 'body'}><Pieces parts={parts} /></span>}
       </div>
       {m.held && m.platform === 'twitch' && <AutoModNotice status={m.held.status} />}

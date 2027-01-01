@@ -319,10 +319,10 @@ fn user(u: &Option<User>) -> Value {
 
 fn identity(i: &Option<Identity>) -> Value {
     let i = i.clone().unwrap_or_default();
-    json!({ "mod": i.moderator, "sub": i.subscriber, "anchor": i.anchor, "gifter": i.gift_giver, "follower": i.follower })
+    json!({ "mod": i.moderator, "sub": i.subscriber, "anchor": i.anchor, "gifter": i.gift_giver })
 }
 
-// TikTok sends ms, but sometimes seconds
+// TikTok sends ms, or seconds when it feels like it
 
 fn head(c: &Option<Common>, fallback_id: i64) -> (String, i64) {
     let c = c.clone().unwrap_or_default();

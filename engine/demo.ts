@@ -1,5 +1,6 @@
 import { parseText, type PreviewTarget } from '../shared/parts'
 import { PLATFORMS, type HistorySession, type ObsState, type ObsStats, type SbAction, type StreamerbotState, type UserEntry, type UserProfile, type UsersInfo } from '../shared/types'
+import { cheerUrl, DEMO_EMOTES, DEMO_LINES } from './demo-emotes'
 import type { SbRuns } from './streamerbot-runs'
 import type {
   ActionDef, ActionResult, ChannelStats, ChatMessage, CommandOutcome, Emote, EventType, HypeTrain, LinkPreview, ModerationRequest, Platform, SevenTvLook, SharedChannel, StreamEvent
@@ -23,53 +24,12 @@ const DEMO_PREVIEWS: Record<PreviewTarget['kind'], LinkPreview> = {
 
 export const demoPreview = (t: PreviewTarget): LinkPreview => ({ ...DEMO_PREVIEWS[t.kind] })
 
-const emoteUrl = (bg: string, face: string): string =>
-  'data:image/svg+xml,' + encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${bg}"/><text x="16" y="22" font-size="16" text-anchor="middle" fill="#fff" font-family="sans-serif">${face}</text></svg>`
-  )
-
-const EMOTE_DEFS: Record<Platform, [string, Emote['provider'], string, string, string][]> = {
-  twitch: [
-    ['nnfHype', 'twitch', 'My Channel Emotes', '#9146ff', '!'], ['nnfLove', 'twitch', 'My Channel Emotes', '#d22bd2', '<3'],
-    ['friendWave', 'twitch', 'StreamerFriend Emotes', '#27a9e8', 'W'], ['friendGG', 'twitch', 'StreamerFriend Emotes', '#27a9e8', 'G'],
-    ['PogChamp', 'twitch', 'Twitch Global', '#7a4ee0', 'O'], ['Kappa', 'twitch', 'Twitch Global', '#6b5fa0', 'K'],
-    ['catJAM', '7tv', '7TV Channel', '#2aa5c9', '^'], ['KEKW', 'bttv', 'BTTV Channel', '#d84848', 'X'],
-    ['monkaS', 'ffz', 'FFZ Channel', '#3d9a5b', '?']
-  ],
-  kick: [
-    ['KICKHYPE', 'kick', 'Kick Channel', '#53fc18', 'K'], ['GGkick', 'kick', 'Kick Global', '#3bc411', 'G'],
-    ['peepoKick', '7tv', '7TV Kick', '#2aa5c9', 'p']
-  ],
-  youtube: [['😀', 'emoji', 'Emoji', '', ''], ['🔥', 'emoji', 'Emoji', '', ''], ['🎉', 'emoji', 'Emoji', '', '']],
-
-  // TikTok is read-only, nothing to pick
-
-  tiktok: []
-}
-
-const GROUP_ICON: Record<string, string> = {
-  'My Channel Emotes': emoteUrl('#8d1fc8', 'D'),
-  'StreamerFriend Emotes': emoteUrl('#27a9e8', 'S')
-}
-
-const emotesFor = (p: Platform): Emote[] => EMOTE_DEFS[p].map(([name, provider, group, bg, face]) => ({
-  id: name, name, provider, platform: p, group, groupIcon: GROUP_ICON[group], url: bg ? emoteUrl(bg, face) : ''
-}))
-
 const CHATTERS: Record<Platform, string[]> = {
   twitch: ['PixelNomad', 'LunaByte', 'TurboTaco', 'NovaRush_', 'CosmicKiwi', 'QuietStorm'],
   youtube: ['Pixel Pete', 'Marta G.', 'Leo the Lion', 'gamer_dad_77'],
   kick: ['kickfan99', 'snowbyte', 'zerocool_x', 'mira.gg'],
   tiktok: ['dancequeen.22', 'Tomás 🎮', 'lilmochi', 'skate_or_die', 'nadia.k']
 }
-const LINES = [
-  'dude haha', 'that was insane', 'nnfHype nnfHype nnfHype', 'gg', 'KEKW', 'catJAM catJAM', 'what game is next?',
-  'first time here, love the stream', 'https://example.com/clip check this out', 'PogChamp that play', 'lol', 'KICKHYPE lets go',
-  'how long have you been streaming today? this run has been really fun to watch and I hope you keep going for a while',
-  '🔥🔥🔥', 'monkaS', 'hello from the demo!', '@DemoStreamer can you read this? 👀', '@demostreamer what are your settings?',
-  'https://youtu.be/dEmOVid3o01 this song slaps', 'https://clips.twitch.tv/DemoJumpThatWorked-n1ce LMAO look at this',
-  'https://kick.com/demostreamer/clips/clip_01DEMOCLIP000000000000 replay this'
-]
 const COLORS = ['#4fd1ff', '#ff7ad9', '#7dff9b', '#ffb454', '#b794ff', '#ff6b6b']
 
 function DEMO_GIFT(bg: string, face: string): string {
@@ -129,6 +89,19 @@ const EVENTS: Record<Platform, { type: EventType; text: string; subject?: string
 // real 7TV looks
 
 const LOOKS: Record<string, SevenTvLook> = {
+  'DemoStreamer': { paint: { name: 'Celestial', image: 'linear-gradient(150deg, #FFFFFFFF 25%, #D9E43FFF 50%, #717AFEFF 60%, #3447A8FF 80%, #3D4A8AFF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #50529BFF)' }, badge: { id: '7tv-01JAT9BH1BBRB8Q45AJVVND54R', title: '7TV Subscriber (3 Years, 6 Months)', url: 'https://cdn.7tv.app/badge/01JAT9BH1BBRB8Q45AJVVND54R/2x.webp' } },
+  'TurboTaco': { paint: { name: 'Sunset', image: 'linear-gradient(90deg, #FFAA64FF 0%, #A01973FF 50%, #460A8CFF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #A01973FF)' } },
+  'QuietStorm': { paint: { name: 'Thunder Storm K', image: 'linear-gradient(0deg, #A9D9FEFF 0%, #5D8DB1FF 20%, #2D5676FF 40%, #324757FF 60%, #343950FF 60%, #13182FFF 80%, #1A1D2EFF 100%)', size: '100% 100%' }, badge: { id: '7tv-01H85D5AM800020G66EN3RFP9A', title: '7TV Subscriber (2 Years, 3 Months)', url: 'https://cdn.7tv.app/badge/01H85D5AM800020G66EN3RFP9A/2x.webp' } },
+  'snowbyte': { paint: { name: 'Ice Cold', image: 'linear-gradient(90deg, #437FF9FF 0%, #437FF9FF 20%, #4AA5F8FF 20%, #4AA5F8FF 40%, #EDF7F8FF 40%, #EDF7F8FF 60%, #A7F9F9FF 60%, #A7F9F9FF 80%, #6DCEFCFF 80%, #6DCEFCFF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #437FF9FF) drop-shadow(0px 0px 4px #437FF9FF)' }, badge: { id: '7tv-01GAF9GYD8000E8VNG1S1RMTBF', title: '7TV Subscriber (1 Year)', url: 'https://cdn.7tv.app/badge/01GAF9GYD8000E8VNG1S1RMTBF/2x.webp' } },
+  'zerocool_x': { paint: { name: 'Neurotoxin', image: 'url("https://cdn.7tv.app/paint/01J3NRPGXR000BGCABFSNSMJDQ/layer/01JAMR34J8BEHFWBGWNQMD7WYQ/2x.webp")', size: 'cover', shadow: 'drop-shadow(0px 0px 0.1px #EF60FFFF)' } },
+  'MossyMoth': { paint: { name: 'Jungle', image: 'linear-gradient(90deg, #1A5117FF 0%, #1A5117FF 20%, #00BD79FF 20%, #00BD79FF 40%, #FFFF00FF 40%, #FFFF00FF 60%, #FFE500FF 60%, #FFE500FF 80%, #73AD23FF 80%, #73AD23FF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.5px #1A5117FF)' } },
+  'EchoFox': { paint: { name: 'Fire & Ice', image: 'linear-gradient(291deg, #1D1AFFFF 19%, #2EE7FFFF 39%, #FFFFFFFF 46%, #FF0000FF 53%, #FF7B00FF 89%)', size: '100% 100%' }, badge: { id: '7tv-01GAF994D8000E8VNG1S1RMTBC', title: '7TV Subscriber (3 Months)', url: 'https://cdn.7tv.app/badge/01GAF994D8000E8VNG1S1RMTBC/2x.webp' } },
+  'PrismPuffin': { paint: { name: 'Rainbow', image: 'linear-gradient(90deg, #F95C7BFF 0%, #F95C7BFF 16%, #F9B951FF 16%, #F9B951FF 33%, #F5E555FF 33%, #F5E555FF 49%, #B1DF5FFF 49%, #B1DF5FFF 65%, #63C1E2FF 65%, #63C1E2FF 82%, #A28BE9FF 82%, #A28BE9FF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #A28BE9FF)' } },
+  'SleepyOtter': { paint: { name: 'Pacific Chill oA', image: 'linear-gradient(0deg, #3EDBEAFF 0%, #67EFF9FF 20%, #9EF4FFFF 35%, #6EE2BCFF 55%, #33D790FF 80%, #00BB6BFF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #00FBFFFF)' }, badge: { id: '7tv-01GXP5DNHR000CV9HPMT8GM9JZ', title: '7TV Subscriber (1 Year, 9 Months)', url: 'https://cdn.7tv.app/badge/01GXP5DNHR000CV9HPMT8GM9JZ/2x.webp' } },
+  'ByteBandit': { paint: { name: 'Radical', image: 'linear-gradient(0deg, #4D0585FF 0%, #E642FFFF 50%, #FFFFFFFF 50%, #3E56DAFF 75%, #4D0585FF 100%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 0.1px #9426EDFF) drop-shadow(0px 0px 3px #6200B3FF)' }, badge: { id: '7tv-01FNXRJNPG0005RKDHEQMRMQN3', title: '7TV Subscriber (6 Months)', url: 'https://cdn.7tv.app/badge/01FNXRJNPG0005RKDHEQMRMQN3/2x.webp' } },
+  'PixelPanda': { paint: { name: 'Bubblegum', image: 'linear-gradient(65deg, #00000040 1%, #50505040 25%, #82828240 25%, #C8C8C840 35%, #FF34B3FF 35%, #FF34B3FF 75%, #5670F5FF 75%, #5670F5FF 99%)', size: '100% 100%' } },
+  'RetroRaven': { paint: { name: '80\'s Pool', image: 'linear-gradient(360deg, #0AB6FFFF 0%, #0AB6FFFF 25%, #99E0FFFF 25%, #99E0FFFF 50%, #9900FFFF 50%, #9900FFFF 75%, #FF00C8FF 75%)', size: '100% 100%', shadow: 'drop-shadow(0px 0px 1px #FF6666FF)' }, badge: { id: '7tv-01H85BS7G000020G66EN3RFP99', title: '7TV Subscriber (2 Years)', url: 'https://cdn.7tv.app/badge/01H85BS7G000020G66EN3RFP99/2x.webp' } },
+  'MochiMonkey': { paint: { name: 'Peppermint', image: 'repeating-linear-gradient(135deg, #F79196FF 0%, #F79196FF 20%, #F3F3F5FF 20%, #F3F3F5FF 40%, #B3E1CEFF 40%, #B3E1CEFF 60%)', size: '100% 100%' } },
   'PixelNomad': { paint: { name: 'Rainbow Road B', image: 'url("https://cdn.7tv.app/paint/01GD0NK7R0000DP5QEBFTV76CT/layer/01JAMR1RGXNVY6S7VA6D8YKWQF/2x.webp")', size: 'cover' }, badge: { id: '7tv-01JAT9B20KQK8DK8FT13XV83YC', title: '7TV Subscriber (3 Years)', url: 'https://cdn.7tv.app/badge/01JAT9B20KQK8DK8FT13XV83YC/2x.webp' } },
   'LunaByte': { paint: { name: 'Outer Space', image: 'url("https://cdn.7tv.app/paint/01HSVMYFRG0007F5QFAKKG3XS2/layer/01JG9AGKB8JPC823J1MQH0D3FD/2x.webp")', size: 'cover', shadow: 'drop-shadow(0px 0px 0.1px #F07AFFFF)' }, badge: { id: '7tv-01FEGX9TZR000E2A0BEAW5DD6M', title: '7TV Subscriber (Founder)', url: 'https://cdn.7tv.app/badge/01FEGX9TZR000E2A0BEAW5DD6M/2x.webp' } },
   'NovaRush_': { paint: { name: 'Inferno B', image: 'url("https://cdn.7tv.app/paint/01GE4PYJX0000DVM5C2W93N2GX/layer/01JAMR1SMP7P1SX1ZKQ3WVZWV1/2x.webp")', size: 'cover', shadow: 'drop-shadow(0px 0px 0.5px #FF8800FF) drop-shadow(0px 0px 1px #000000FF)' } },
@@ -173,6 +146,10 @@ const GIFTEES = [
   'IvyIguana', 'ToastyToucan', 'DuskDolphin', 'KiwiKoala', 'PrismPuffin', 'MochiMonkey', 'SaltySeal', 'BreezyBadger', 'CrispyCrane', 'LemonLemur'
 ]
 
+// the ones with a 7TV look, they write more often
+
+const DRESSED = GIFTEES.filter((name) => LOOKS[name])
+
 const DEMO_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#9146ff"/></linearGradient></defs>' + '<rect width="64" height="64" fill="url(#g)"/><circle cx="32" cy="26" r="12" fill="#ffe3c7"/><path d="M10 64c2-14 12-20 22-20s20 6 22 20z" fill="#1b1440"/><path d="M19 24c0-10 6-15 13-15s13 5 13 15c-3-5-8-7-13-7s-10 2-13 7z" fill="#3a1f12"/></svg>')
 
 /** Works like the real connectors, just without the network. */
@@ -193,7 +170,7 @@ export class DemoConnector implements Connector {
 
   private enabled(): Emote[] {
     const on = store.settings.emoteProviders
-    return emotesFor(this.platform).filter((e) => !(e.provider === 'bttv' && !on.bttv) && !(e.provider === '7tv' && !on.seventv) && !(e.provider === 'ffz' && !on.ffz))
+    return DEMO_EMOTES[this.platform].filter((e) => !(e.provider === 'bttv' && !on.bttv) && !(e.provider === '7tv' && !on.seventv) && !(e.provider === 'ffz' && !on.ffz))
   }
 
   async refreshEmotes(): Promise<void> {
@@ -203,7 +180,7 @@ export class DemoConnector implements Connector {
   private msg(name: string, text: string, over: Partial<ChatMessage> = {}): ChatMessage {
     const i = CHATTERS[this.platform].indexOf(name)
     const login = name.toLowerCase()
-    if (LOOKS[name]) this.ctx.cosmetic?.(name, LOOKS[name])
+    if (LOOKS[name]) this.ctx.cosmetic?.(over.author?.id ?? name, LOOKS[name])
     if (this.platform === 'twitch' && i >= 0 && store.settings.showPronouns) this.ctx.pronoun(login, PRONOUNS[i % PRONOUNS.length])
     return {
       id: `${this.platform}-${++this.seq}`,
@@ -230,14 +207,14 @@ export class DemoConnector implements Connector {
 
   private tickChat(): void {
     if (this.partners.length && Math.random() < 0.45) {
-      const name = pick(GIFTEES)
-      const m = this.msg(name, pick(LINES.filter((l) => !l.includes('https://'))), { shared: pick(this.partners) })
+      const name = pick(Math.random() < 0.6 ? DRESSED : GIFTEES)
+      const m = this.msg(name, pick(DEMO_LINES.twitch.filter((l) => !l.includes('https://'))), { shared: pick(this.partners) })
       return this.ctx.message({ ...m, author: { ...m.author, color: COLORS[name.length % COLORS.length] }, ...(Math.random() < 0.05 ? { kind: 'announcement' as const, label: 'Announcement' } : {}) })
     }
     const r = Math.random()
     if (this.platform === 'twitch' && r < 0.05) {
       const bits = pick([100, 500, 1000])
-      this.ctx.message(this.msg(pick(CHATTERS.twitch), '', { kind: 'cheer', label: `${bits} BITS`, parts: [{ type: 'emote', name: `Cheer${bits}`, url: emoteUrl('#9146ff', 'B') }, { type: 'text', text: `${bits} let's go!` }] }))
+      this.ctx.message(this.msg(pick(CHATTERS.twitch), '', { kind: 'cheer', label: `${bits} BITS`, parts: [{ type: 'emote', name: `Cheer${bits}`, url: cheerUrl(bits) }, { type: 'text', text: `${bits} let's go!` }] }))
       return
     }
     if (this.platform === 'twitch' && r < 0.06) {
@@ -248,18 +225,19 @@ export class DemoConnector implements Connector {
       const who = pick(CHATTERS.twitch)
       const kind = pick(['effect', 'giant', 'highlight'] as const)
       if (kind === 'effect') this.ctx.message(this.msg(who, pick(['this stream is too good', 'GG everyone, what a run', 'hello chat, rainbow time']), { effect: 'message-effect', effectId: 'demo' }))
-      else if (kind === 'giant') this.ctx.message(this.msg(who, 'look at this', { effect: 'giant', parts: [{ type: 'text', text: 'look at this ' }, { type: 'emote', name: 'nnfHype', url: emoteUrl('#e91e63', 'H'), giant: true }] }))
-      else this.ctx.message(this.msg(who, pick(LINES), { kind: 'highlight', label: 'HIGHLIGHTED MESSAGE' }))
+      else if (kind === 'giant') this.ctx.message(this.msg(who, 'look at this', { effect: 'giant', parts: [{ type: 'text', text: 'look at this ' }, { type: 'emote', name: 'PogChamp', url: this.lookup.get('PogChamp')!.url.replace('/2.0', '/3.0'), giant: true }] }))
+      else this.ctx.message(this.msg(who, pick(DEMO_LINES.twitch), { kind: 'highlight', label: 'HIGHLIGHTED MESSAGE' }))
       return
     }
 
     // links come with big preview cards, keep them rare
 
-    let line = pick(LINES)
-    if (line.includes('https://') && Math.random() > 0.2) line = pick(LINES.filter((l) => !l.includes('https://')))
+    const lines = DEMO_LINES[this.platform]
+    let line = pick(lines)
+    if (line.includes('https://') && Math.random() > 0.2) line = pick(lines.filter((l) => !l.includes('https://')))
     this.ctx.message(this.msg(pick(CHATTERS[this.platform]), line, {
       firstTime: r < 0.04,
-      reply: r > 0.93 ? { author: pick(CHATTERS[this.platform]), text: pick(LINES) } : undefined
+      reply: r > 0.93 ? { author: pick(CHATTERS[this.platform]), text: pick(lines) } : undefined
     }))
   }
 
@@ -538,7 +516,7 @@ export const demoHistory = (() => {
     return {
       id: `${id}-${i}`, platform, ts: start + i * 45000, kind: 'chat' as const, history: true,
       author: { id: name, name, login: name.toLowerCase(), color: COLORS[(i * 5) % COLORS.length], badges: [] },
-      parts: parseText(LINES[(i * 3) % LINES.length])
+      parts: parseText(DEMO_LINES[platform][(i * 7) % DEMO_LINES[platform].length], new Map(DEMO_EMOTES[platform].filter((e) => e.url).map((e) => [e.name, { name: e.name, url: e.url }])))
     }
   })
   const sessions = (): HistorySession[] => (cleared ? [] : [

@@ -8,7 +8,7 @@ export interface PronounDef { subject: string; object: string; singular: boolean
 
 /** "He/Him", "They/Them", or just "Any" */
 
-export function formatPronoun(defs: Record<string, PronounDef>, id: string | null | undefined, alt?: string | null): string | null {
+function formatPronoun(defs: Record<string, PronounDef>, id: string | null | undefined, alt?: string | null): string | null {
   const main = id ? defs[id] : undefined
   if (!main) return null
   const second = alt ? defs[alt] : undefined

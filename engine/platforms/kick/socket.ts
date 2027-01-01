@@ -19,7 +19,7 @@ export interface KickSocketHandlers {
   onState(state: 'connected' | 'reconnecting', detail?: string): void
 }
 
-/** Kick doesn't document this. It's JSON lines, `{}` for ping and pong, and events in `push`. */
+/** Kick doesn't document this, so surprise: it's JSON lines, `{}` for ping and pong, and events in `push`. */
 
 export class KickSocket {
   private ws: WebSocket | null = null

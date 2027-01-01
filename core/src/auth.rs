@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -305,7 +305,7 @@ pub async fn net_fetch(method: String, url: String, headers: Option<HashMap<Stri
 }
 
 fn cancel_flag(s: Service) -> &'static AtomicBool {
-    static FLAGS: [AtomicBool; 6] = [const { AtomicBool::new(false) }; 6];
+    static FLAGS: [AtomicBool; 7] = [const { AtomicBool::new(false) }; 7];
     &FLAGS[s as usize]
 }
 
@@ -501,23 +501,66 @@ pub fn auth_cancel(service: String) -> Result<(), String> {
     Ok(())
 }
 
+// just being polite, logging out works without it
+
+async fn revoke(s: Service) {
+    let Some(t) = load_tokens(s) else { return };
+    let request = match s {
+        Service::Twitch => Some(("https://id.twitch.tv/oauth2/revoke", vec![("client_id", creds(s).map(|c| c.id).unwrap_or_default()), ("token", t.access)])),
+        Service::Youtube => t.refresh.map(|r| ("https://oauth2.googleapis.com/revoke", vec![("token", r)])),
+        Service::Kick => Some(("https://id.kick.com/oauth/revoke", vec![("token", t.access), ("token_type_hint", "access_token".to_string())])),
+        _ => None,
+    };
+    if let Some((url, form)) = request {
+        let mut request = client().post(url).form(&form);
+
+        // Kick wants the app's own login here, and ends both tokens at once
+
+        if s == Service::Kick {
+            let Some(c) = creds(s) else { return };
+            request = request.basic_auth(c.id, c.secret);
+        }
+        match request.send().await {
+            Ok(r) if !r.status().is_success() => log(s.key(), &format!("the website did not end the login: {}", r.status())),
+            Err(_) => log(s.key(), "could not reach the website to end the login"),
+            _ => {}
+        }
+    }
+}
+
+// Every login and key at once, and the websites' cookies with them.
+
+#[tauri::command]
+pub async fn logins_reset(app: AppHandle) -> Result<(), String> {
+    let all = async { tokio::join!(revoke(Service::Twitch), revoke(Service::Youtube), revoke(Service::Kick)) };
+    let _ = tokio::time::timeout(Duration::from_secs(6), all).await;
+    for (label, w) in app.webview_windows() {
+        if label != "main" {
+            let _ = w.destroy();
+        }
+    }
+    crate::panel::close(&app);
+    crate::raid::close(&app);
+    secrets::clear()?;
+    let main = app.get_webview("main").ok_or("The window is gone.")?;
+    main.clear_all_browsing_data().map_err(|e| e.to_string())?;
+
+    // clearing runs in the background, so wait until the cookies are gone
+
+    for _ in 0..30 {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        if main.cookies().is_ok_and(|c| c.is_empty()) {
+            log("app", "logins, keys and cookies deleted");
+            return Ok(());
+        }
+    }
+    Err("Some website logins couldn't be deleted. Please try again.".into())
+}
+
 #[tauri::command]
 pub async fn auth_logout(app: AppHandle, service: String) -> Result<(), String> {
     let s = Service::parse(&service)?;
-    if let Some(t) = load_tokens(s) {
-
-        // just being polite, logging out works without it
-
-        let revoke = match s {
-            Service::Twitch => Some(("https://id.twitch.tv/oauth2/revoke".to_string(), vec![("client_id", creds(s).map(|c| c.id).unwrap_or_default()), ("token", t.access.clone())])),
-            Service::Youtube => t.refresh.clone().map(|r| ("https://oauth2.googleapis.com/revoke".to_string(), vec![("token", r)])),
-            Service::Kick => Some(("https://id.kick.com/oauth/revoke".to_string(), vec![("token", t.access.clone()), ("token_hint_type", "access_token".to_string())])),
-            _ => None,
-        };
-        if let Some((url, form)) = revoke {
-            let _ = client().post(url).form(&form).send().await;
-        }
-    }
+    revoke(s).await;
     save_tokens(s, None);
 
     // sign out on the website too, so the next login starts fresh
@@ -590,7 +633,7 @@ pub fn auth_state(service: String) -> Result<AuthState, String> {
 
 #[tauri::command]
 pub fn built_in_logins() -> Value {
-    json!({ "youtube": built_in(Service::Youtube).is_some(), "kick": built_in(Service::Kick).is_some() })
+    json!({ "youtube": built_in(Service::Youtube).is_some() })
 }
 
 // StreamElements wants its token inside the socket message. No other token leaves Rust.

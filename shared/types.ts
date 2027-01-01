@@ -345,7 +345,6 @@ export interface IntegrationState {
 }
 
 
-
 export interface HypeTrain {
   platform: Platform
   level: number
@@ -490,7 +489,7 @@ export type CloseAction = 'exit' | 'ask' | 'tray'
 
 export interface EmoteProviders { bttv: boolean; seventv: boolean; ffz: boolean }
 
-export interface UpdateInfo {
+interface UpdateInfo {
   version: string
   notes: string
   page: string
@@ -885,15 +884,13 @@ export interface Bootstrap {
   raid: RaidInfo | null
   sharedChat: SharedChat | null
   update: UpdateState
-  panelSignedIn: boolean | null
+  panels: PanelStates
   obs: ObsState
   streamerbot: StreamerbotState
   sbRuns: SbRun[]
   speakerbot: SpeakerbotState
   demo: boolean
-  builtInTwitchId: boolean
   builtInYoutube: boolean
-  builtInKick: boolean
   dataDir: string
   version: string
 
@@ -969,7 +966,14 @@ export interface HubBatch {
 
 /** so Twitch's rewards panel matches the app */
 
-export interface PanelColors { window: string; base: string; alt: string; text: string; muted: string; accent: string; accentHover: string; onAccent: string; line: string }
+export interface PanelColors { window: string; base: string; alt: string; text: string; muted: string; accent: string; accentHover: string; onAccent: string; line: string; round: number }
+export type PanelSite = 'twitch' | 'kick'
+
+/** signedIn is null until we know. The balances are the page's own text, like "3.1K". */
+
+export interface PanelState { signedIn: boolean | null; points: string | null; bits: string | null }
+export type PanelStates = Record<PanelSite, PanelState>
+export const NO_PANELS: PanelStates = { twitch: { signedIn: null, points: null, bits: null }, kick: { signedIn: null, points: null, bits: null } }
 export interface PanelBounds { x: number; y: number; width: number; height: number; colors?: PanelColors }
 
 /** Everything the UI can call, as window.nnf. The engine does the work. */
@@ -979,7 +983,7 @@ export interface NnfApi {
   onBatch(cb: (batch: HubBatch) => void): () => void
   onSettings(cb: (settings: Settings) => void): () => void
   onUpdate(cb: (state: UpdateState) => void): () => void
-  onPanelSignedIn(cb: (signedIn: boolean) => void): () => void
+  onPanels(cb: (panels: PanelStates) => void): () => void
   onObs(cb: (state: ObsState) => void): () => void
   obs: { setPassword(password: string): Promise<SecretState>; setStreamlabsToken(token: string): Promise<SecretState>; reconnect(): Promise<void> }
   onStreamerbot(cb: (state: StreamerbotState) => void): () => void
@@ -1061,8 +1065,14 @@ export interface NnfApi {
   /** no names and no chat */
 
   diagnostics(): Promise<string>
-  showPanel(bounds: PanelBounds): Promise<ActionResult>
+
+  /** default settings and no logins, then the page starts over */
+
+  reset(): Promise<void>
+  showPanel(site: PanelSite, bounds: PanelBounds): Promise<ActionResult>
   hidePanel(): Promise<void>
+  findReward(site: PanelSite, text: string): Promise<void>
+  reloadPanel(site: PanelSite): Promise<void>
   window(action: 'minimize' | 'maximize' | 'close'): void
 }
 

@@ -8,6 +8,9 @@ pub fn stream_app_version(app: String) -> Option<String> {
 }
 
 #[cfg(windows)]
+pub use imp::processes;
+
+#[cfg(windows)]
 mod imp {
     use std::ffi::c_void;
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
@@ -19,7 +22,9 @@ mod imp {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    fn running(matches: impl Fn(&str) -> bool) -> Vec<(String, Vec<u16>)> {
+    // every running program: its id and its name in lowercase
+
+    pub fn processes() -> Vec<(u32, String)> {
         let mut out = Vec::new();
         unsafe {
             let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -31,25 +36,33 @@ mod imp {
             let mut ok = Process32FirstW(snap, &mut e) != 0;
             while ok {
                 let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
-                let name = String::from_utf16_lossy(&e.szExeFile[..len]).to_lowercase();
-                if matches(&name) {
-                    let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, e.th32ProcessID);
-                    if !h.is_null() {
-                        let mut buf = vec![0u16; 1024];
-                        let mut size = buf.len() as u32;
-                        if QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut size) != 0 {
-                            buf.truncate(size as usize);
-                            buf.push(0);
-                            if !out.iter().any(|(_, p)| *p == buf) {
-                                out.push((name.clone(), buf));
-                            }
-                        }
-                        CloseHandle(h);
-                    }
-                }
+                out.push((e.th32ProcessID, String::from_utf16_lossy(&e.szExeFile[..len]).to_lowercase()));
                 ok = Process32NextW(snap, &mut e) != 0;
             }
             CloseHandle(snap);
+        }
+        out
+    }
+
+    fn running(matches: impl Fn(&str) -> bool) -> Vec<(String, Vec<u16>)> {
+        let mut out: Vec<(String, Vec<u16>)> = Vec::new();
+        for (id, name) in processes().into_iter().filter(|(_, n)| matches(n)) {
+            unsafe {
+                let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id);
+                if h.is_null() {
+                    continue;
+                }
+                let mut buf = vec![0u16; 1024];
+                let mut size = buf.len() as u32;
+                if QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut size) != 0 {
+                    buf.truncate(size as usize);
+                    buf.push(0);
+                    if !out.iter().any(|(_, p)| *p == buf) {
+                        out.push((name, buf));
+                    }
+                }
+                CloseHandle(h);
+            }
         }
         out
     }

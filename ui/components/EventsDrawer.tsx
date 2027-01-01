@@ -6,6 +6,7 @@ import { EventBadge, EventIcon, SourceTag, TestTag } from './EventCard'
 import { isMembership, shownAmount, standaloneSource, subMonths } from '../../shared/events'
 import { inEventsTab } from '../../shared/event-prefs'
 import { PreviewCard } from './LinkPreview'
+import { useClickAway } from '../lib/util'
 
 const ALL_TYPES = Object.keys(EVENT_TYPE_LABEL) as EventType[]
 
@@ -92,12 +93,8 @@ function ClearMenu({ testIds, allIds }: { testIds: string[]; allIds: string[] })
   const [open, setOpen] = useState(false)
   const [confirmAll, setConfirmAll] = useState(false)
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return setConfirmAll(false)
-    const close = (e: MouseEvent): void => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    window.addEventListener('mousedown', close)
-    return () => window.removeEventListener('mousedown', close)
-  }, [open])
+  useClickAway(box, open, () => setOpen(false))
+  useEffect(() => { if (!open) setConfirmAll(false) }, [open])
   const clear = (ids: string[]): void => {
     setOpen(false)
     void removeEvents(ids)
@@ -126,12 +123,7 @@ function ClearMenu({ testIds, allIds }: { testIds: string[]; allIds: string[] })
 function TypesMenu({ hidden, onChange }: { hidden: EventType[]; onChange(hidden: EventType[]): void }): JSX.Element {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent): void => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    window.addEventListener('mousedown', close)
-    return () => window.removeEventListener('mousedown', close)
-  }, [open])
+  useClickAway(box, open, () => setOpen(false))
   const shown = ALL_TYPES.filter((t) => !hidden.includes(t)).length
   const label = shown === ALL_TYPES.length ? 'All types' : shown === 0 ? 'No types' : `${shown} of ${ALL_TYPES.length} types`
   const flip = (t: EventType): void => onChange(hidden.includes(t) ? hidden.filter((x) => x !== t) : [...hidden, t])

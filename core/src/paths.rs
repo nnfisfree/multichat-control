@@ -63,6 +63,13 @@ fn writable(dir: &PathBuf) -> bool {
 
 pub fn data_dir() -> &'static PathBuf {
     DATA_DIR.get_or_init(|| {
+
+        // a throwaway folder for tests, dev builds only
+
+        if let Some(dir) = std::env::var_os("NNF_DATA_DIR").filter(|_| cfg!(debug_assertions)) {
+            let _ = std::fs::create_dir_all(&dir);
+            return dir.into();
+        }
         if let Some(dir) = store_package().and_then(store_data_dir) {
             return dir;
         }

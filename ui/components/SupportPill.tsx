@@ -34,41 +34,29 @@ const confettiOnEnter = (amount: number) => (e: MouseEvent<HTMLButtonElement>): 
 }
 const markLeave = (e: MouseEvent<HTMLButtonElement>): void => { lastLeave.set(e.currentTarget, Date.now()) }
 
-/** `big` is for the Support page */
-
-export function SupportPill({ big = false }: { big?: boolean }): JSX.Element {
+export function SupportPill(): JSX.Element {
   return (
     <button
-      className={big ? 'support-pill big' : 'support-pill'}
+      className="support-pill"
       title="Sponsor MultichatControl on GitHub ❤"
       aria-label="Support MultichatControl on GitHub Sponsors"
-      onMouseEnter={confettiOnEnter(big ? 150 : 110)}
+      onMouseEnter={confettiOnEnter(150)}
       onMouseLeave={markLeave}
       onClick={() => void window.nnf.openExternal(SPONSOR_URL)}
     >
-      <span className="support-cup"><SponsorHeart size={big ? 22 : 14} /></span>
-      <span className="support-text">{big ? 'Sponsor on GitHub' : 'Support the project'}</span>
+      <span className="support-cup"><SponsorHeart size={22} /></span>
+      <span>Sponsor on GitHub</span>
     </button>
   )
 }
 
-const Heart = ({ size = 14 }: { size?: number }): JSX.Element => (
-  <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 14.6 6.9 13.6C3 10.1.5 7.8.5 5 .5 2.7 2.3 1 4.6 1c1.3 0 2.5.6 3.4 1.6C8.9 1.6 10.1 1 11.4 1 13.7 1 15.5 2.7 15.5 5c0 2.8-2.5 5.1-6.4 8.6L8 14.6z" /></svg>
-)
+/** the small one in the bar under the chat box */
 
-/** Two small buttons: GitHub Sponsors and Buy Me a Coffee. */
-
-export function SupportIcons(): JSX.Element {
-  const celebrate = confettiOnEnter(70)
-  const go = (url: string) => (): void => void window.nnf.openExternal(url)
+export function SponsorButton(): JSX.Element {
   return (
-    <span className="support-icons">
-      <button className="support-ico gh" title="Sponsor MultichatControl on GitHub" aria-label="Sponsor MultichatControl on GitHub" onMouseEnter={celebrate} onMouseLeave={markLeave} onClick={go(SPONSOR_URL)}>
-        <GithubMark size={13} />
-      </button>
-      <button className="support-ico heart" title="Buy me a coffee ☕" aria-label="Support MultichatControl on Buy Me a Coffee" onMouseEnter={celebrate} onMouseLeave={markLeave} onClick={go(BMC_URL)}>
-        <Heart size={13} />
-      </button>
-    </span>
+    <button className="sponsor-btn" title="Sponsor MultichatControl on GitHub" aria-label="Sponsor MultichatControl on GitHub"
+      onMouseEnter={confettiOnEnter(70)} onMouseLeave={markLeave} onClick={() => void window.nnf.openExternal(SPONSOR_URL)}>
+      <GithubMark size={15} /><span>Fuel the next update</span>
+    </button>
   )
 }

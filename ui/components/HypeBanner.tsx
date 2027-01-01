@@ -1,14 +1,10 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Icon } from './Icons'
 import { useStore } from '../lib/store'
+import { countdown } from '../lib/util'
 import type { Tab } from './Tabs'
 
 const TITLE = { regular: 'Hype Train', golden_kappa: 'Golden Kappa Train', treasure: 'Treasure Train', mythic: 'Mythic Train', pinata: 'Piñata' }
-
-const clock = (ms: number): string => {
-  const s = Math.max(0, Math.ceil(ms / 1000))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
 
 export function HypeBanner({ tab }: { tab: Tab }): JSX.Element | null {
   const train = useStore((s) => s.hype)
@@ -35,7 +31,7 @@ export function HypeBanner({ tab }: { tab: Tab }): JSX.Element | null {
         <div className="hype-head">
           <span className="hype-title"><Icon.train /> {TITLE[train.type]}</span>
           <span className="hype-percent">{percent}%</span>
-          <time>{clock(train.expiresAt - now)}</time>
+          <time>{countdown(train.expiresAt - now)}</time>
         </div>
         <div className="hype-bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${percent}%` }} /></div>
         {train.top.length > 0 && (

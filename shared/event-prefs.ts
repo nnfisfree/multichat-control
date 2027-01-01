@@ -49,7 +49,7 @@ export const PLATFORM_EVENTS: Record<PrefPlatform, EventRowInfo[]> = {
   ]
 }
 
-export const isPrefPlatform = (p: Platform): p is PrefPlatform => (PREF_PLATFORMS as readonly string[]).includes(p)
+const isPrefPlatform = (p: Platform): p is PrefPlatform => (PREF_PLATFORMS as readonly string[]).includes(p)
 
 export const defaultShow = (type: EventType): EventShow => ({ chat: !!chatEventGroup(type), feed: true })
 

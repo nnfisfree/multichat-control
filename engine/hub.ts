@@ -1,6 +1,7 @@
 import type { AlertContext } from './integrations/alerts'
 import type { Connector, ConnectorContext } from './platforms/connector'
 import { eventToMessage } from '../shared/events'
+import { MAX_EVENTS, MAX_MESSAGES } from '../shared/app-config'
 import { plainText, serializeFor } from '../shared/parts'
 import { spamReasons } from '../shared/spam'
 import type {
@@ -17,8 +18,6 @@ import { store } from './store'
 import { youtubeExpired } from '../shared/app-config'
 import { bombFor, foldGifts, idsOf, singlesOf, withGifts } from './gifts'
 
-const MAX_MESSAGES = 3000
-const MAX_EVENTS = 1500
 const FLUSH_MS = 60
 
 // Twitch and SE/SL can both report the same sub.

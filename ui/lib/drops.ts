@@ -1,3 +1,5 @@
+import { rand } from './util'
+
 /** Made after the "Bits Cloud" and "Gift Cloud" overlays. A narrow chat gets fewer pieces. */
 
 export type DropKind = 'bits' | 'gifts' | 'money'
@@ -27,7 +29,6 @@ const BASE_RAIN = 8.5
 
 const MIN_FALL_SCALE = 0.45
 
-const rand = (a: number, b: number): number => a + (b - a) * Math.random()
 const clamp = (x: number): number => Math.max(0, Math.min(1, x))
 const ease = (x: number): number => 1 - Math.pow(1 - clamp(x), 3)
 const smooth = (x: number): number => { x = clamp(x); return x * x * (3 - 2 * x) }

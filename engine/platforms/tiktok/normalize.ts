@@ -4,7 +4,7 @@ import type { Badge, ChatMessage, MessagePart, StreamEvent } from '../../../shar
 /** From decode_batch in core/src/tiktok/mod.rs. It's unofficial, so any field can be missing. */
 
 export interface TikTokUser { id?: string; login?: string; name?: string; avatar?: string }
-export interface TikTokIdentity { mod?: boolean; sub?: boolean; anchor?: boolean; gifter?: boolean; follower?: boolean }
+interface TikTokIdentity { mod?: boolean; sub?: boolean; anchor?: boolean; gifter?: boolean }
 export interface TikTokItem {
   kind: 'chat' | 'emote' | 'gift' | 'follow' | 'share' | 'social' | 'like' | 'sub' | 'viewers' | 'control'
   id?: string
@@ -34,9 +34,9 @@ export interface TikTokItem {
   action?: number
 }
 
-/** TikTok doesn't say, this is what most people count with */
+/** TikTok won't say what a diamond is worth, this is what most people count with */
 
-export const USD_PER_DIAMOND = 0.005
+const USD_PER_DIAMOND = 0.005
 
 let seq = 0
 export const tiktokEvent = (over: Omit<StreamEvent, 'id' | 'platform' | 'ts' | 'details'> & { id?: string; ts?: number; details?: Record<string, string> }): StreamEvent => ({
@@ -56,7 +56,7 @@ function badges(i: TikTokIdentity = {}): Badge[] {
 
 /** Stickers come separately, with their place in the text. */
 
-export function chatParts(text: string, emotes: TikTokItem['emotes'] = []): MessagePart[] {
+function chatParts(text: string, emotes: TikTokItem['emotes'] = []): MessagePart[] {
   const usable = (emotes ?? []).filter((e) => e.url).sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
   if (!usable.length) return parseText(text)
   const chars = Array.from(text)
@@ -93,7 +93,7 @@ const coins = (n: number): string => `${n.toLocaleString('en-US')} coin${n === 1
 
 /** "<$0.01" for tiny gifts, so a Rose doesn't look free */
 
-export function usd(diamonds: number): string {
+function usd(diamonds: number): string {
 
   // whole cents, or 199 diamonds become $0.99
 

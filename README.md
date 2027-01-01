@@ -129,7 +129,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td valign="top">
 
 ### 🎛️ One-click control
-- Twitch's real **Rewards & Power-ups panel**, custom Power-ups included
+- **Rewards window for Twitch and Kick**: Twitch's real Rewards & Power-ups and Kick's real channel points, one click apart, with search
 - **Every Twitch chat command** in the message box: raids, polls, predictions, modes, pins and more
 - **The / list**, split into Twitch, app, Streamer.bot and Speaker.bot commands, with search
 - **Raid bar** like OBS's: picture, game, viewers, title, countdown, **Raid Now** and Cancel
@@ -214,7 +214,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <summary>Need a portable copy instead?</summary>
 <br />
 
-Take **`Multichat-Control-x.y.z-portable.exe`** from **[Releases](https://github.com/nnfisfree/multichat-control/releases/latest)** and put it in its own folder: it keeps its data in a `user-data` folder next to itself. Each release lists the exe's **SHA-256 checksum** (and a `SHA256SUMS.txt`), so you can check your copy is exactly the one published.
+Take **`MultichatControl-x.y.z-portable.exe`** from **[Releases](https://github.com/nnfisfree/multichat-control/releases/latest)** and put it in its own folder: it keeps its data in a `user-data` folder next to itself. Each release lists the exe's **SHA-256 checksum** (and a `MultichatControl-x.y.z-SHA256.txt`), so you can check your copy is exactly the one published.
 
 Windows will probably warn you the first time you open it: [here's why, and what to click](#%EF%B8%8F-windows-warns-about-the-portable-exe). Its future versions arrive through the app's own update banner.
 
@@ -283,6 +283,8 @@ The app connects by itself whenever you start a broadcast.
 <br />
 
 Click **Log in** and approve the app on Kick's page. That's all.
+
+**Channel points:** click the gem icon, pick **Kick**, then **Sign in to Kick** there once. It stays signed in.
 
 </details>
 
@@ -392,7 +394,7 @@ These limits come from the platforms, not the app.
 
 <br />
 
-- No public API can redeem a reward or Power-up, so the panel is Twitch's own page. **Power-ups there spend real Bits.**
+- No public API can redeem a reward or Power-up, so the Rewards window shows Twitch's and Kick's own pages. **Power-ups there spend real Bits.**
 - Only the app that created a reward can edit it or fulfil its redemptions. Rewards from the Twitch dashboard are read-only here, and their redemptions still appear in Events.
 - The API keeps dated history only for follows, past streams, polls, predictions and the Hype Train record. Older subs, gifts, Bits and raids come from Streamlabs or StreamElements, or build up as the app sees them.
 - The rewards panel and **Raid Now** use Twitch's own page, so a Twitch redesign can stop them until the app is updated. A raid still goes when the countdown ends.
@@ -420,6 +422,7 @@ These limits come from the platforms, not the app.
 - Official events need a public web server, so **reading uses the same unofficial live connection as Kick's website**. Sending and moderation use the official API, and the app warns you if reading stops.
 - Kick only times people out in whole minutes, so **Timeout 1 second** deletes that user's recent messages instead.
 - The follower count, user-card details and clip previews come from Kick's public website data and can be missing.
+- Kick rewards have no custom pictures, only a custom colour, so that's what the Rewards window shows.
 
 </details>
 
@@ -473,7 +476,7 @@ The approval runs for 6 months, then we ask again. It's an approval for the limi
 | 👀 **Read-only where it should be** | OBS, Streamlabs Desktop and Meld are only read, never controlled. Streamer.bot only runs what you send with `/sb`, and Speaker.bot only says what you send it or turn on. |
 | 🧱 **Chat can't run code** | Messages are plain text, links open only in your browser, and Twitch's panel is isolated from the app. |
 | ✅ **Verified updates** | An update is only installed if it matches GitHub's checksum **and** carries the project's release signature, made with a key that never leaves the maintainer's PC. `user-data` is never touched. The Store version is signed by Microsoft and updated by the Store. |
-| 🌍 **Who the app talks to** | The platforms and services you connect (TikTok through [Euler Stream](https://www.eulerstream.com)), GitHub for updates and the supporters list, and BetterTTV, 7TV (emotes, name paints and badges), FrankerFaceZ and pronouns.alejo.io for the features you leave on. |
+| 🌍 **Who the app talks to** | The platforms and services you connect (TikTok through [Euler Stream](https://www.eulerstream.com)), GitHub for updates and the supporters list, widgets.nonamefound.lol for the widgets in **About** (only when you open that page), and BetterTTV, 7TV (emotes, name paints and badges), FrankerFaceZ and pronouns.alejo.io for the features you leave on. |
 
 The full **[privacy policy](https://multichat.nonamefound.lol/privacy/)** has every detail.
 

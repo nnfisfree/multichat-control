@@ -55,7 +55,7 @@ function pick(o: any, ...keys: string[]): any {
 
 /** "2026-11-14 18:03:11" (UTC), ISO or unix seconds. Returns ms, 0 if there's nothing. */
 
-export function bmcTime(v: unknown): number {
+function bmcTime(v: unknown): number {
   if (typeof v === 'number') return v < 1e12 ? v * 1000 : v
   const s = typeof v === 'string' ? v.trim() : ''
   if (!s) return 0
@@ -67,7 +67,7 @@ export function bmcTime(v: unknown): number {
 
 /** Rounded, because a membership from Jan 31 renews on Feb 28. */
 
-export function monthsBetween(a: number, b: number): number {
+function monthsBetween(a: number, b: number): number {
   if (!a || !b || b <= a) return 0
   return Math.round((b - a) / (30.436875 * 86_400_000))
 }
@@ -77,7 +77,7 @@ const periodMonths = (s: any): number => (isYearly(s) ? 12 : 1)
 
 /** a guess, BMC doesn't list pauses */
 
-export function monthsSoFar(s: any): number {
+function monthsSoFar(s: any): number {
   const started = bmcTime(pick(s, 'subscription_created_on', 'started_at'))
   const period = bmcTime(pick(s, 'subscription_current_period_start', 'current_period_start'))
   const step = periodMonths(s)
@@ -131,7 +131,7 @@ export class BuyMeACoffee implements AlertService {
         r = await this.get(`${path}${sep}page=${page}`)
       } catch (err) {
 
-        // BMC answers 404 for an empty list
+        // BMC answers 404 for an empty list. Sure, why not.
 
         if (err instanceof HttpError && err.status === 404) break
         throw err

@@ -13,7 +13,7 @@ export interface Command {
   run(): Promise<string>
 }
 
-export const COMMANDS: Command[] = [
+const COMMANDS: Command[] = [
   {
     name: '/clearhistory',
     description: "Clears the chat here and deletes the saved chat of past streams on this PC. Your viewers' chat isn't affected.",
@@ -56,7 +56,7 @@ export const SB_PREFIX = '/sb'
 
 /** without the ones that are off */
 
-export function streamerbotCommands(sb: StreamerbotState): CommandInfo[] {
+function streamerbotCommands(sb: StreamerbotState): CommandInfo[] {
   if (sb.status !== 'connected') return []
   const actions = sb.actions.filter((a) => a.enabled).map((a): CommandInfo => ({
     name: `${SB_PREFIX} ${a.name}`, usage: `${SB_PREFIX} ${a.name}`, group: 'streamerbot',
@@ -71,9 +71,9 @@ export function streamerbotCommands(sb: StreamerbotState): CommandInfo[] {
 
 /** `/tts text` reads it, `/tts stop` and others control it */
 
-export const SP_PREFIX = '/tts'
+const SP_PREFIX = '/tts'
 
-export const SP_CONTROLS: { words: string; control: SpeakerbotControl; description: string }[] = [
+const SP_CONTROLS: { words: string; control: SpeakerbotControl; description: string }[] = [
   { words: 'stop', control: 'stop', description: 'Stops what Speaker.bot is saying right now' },
   { words: 'pause', control: 'pause', description: 'Pauses the Speaker.bot queue' },
   { words: 'resume', control: 'resume', description: 'Resumes the Speaker.bot queue' },
@@ -86,7 +86,7 @@ export const SP_CONTROLS: { words: string; control: SpeakerbotControl; descripti
   { words: 'mode command', control: 'mode-command', description: 'Speaker.bot reads only messages that use its TTS commands' }
 ]
 
-export function speakerbotCommands(on: boolean): CommandInfo[] {
+function speakerbotCommands(on: boolean): CommandInfo[] {
   if (!on) return []
   return [
     { name: SP_PREFIX, usage: `${SP_PREFIX} text`, group: 'speakerbot', description: 'Reads the text aloud in Speaker.bot, with the voice from Settings' },

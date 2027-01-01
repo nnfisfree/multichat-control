@@ -195,7 +195,7 @@ export class TwitchConnector implements Connector {
     if (this.checkTimer) clearInterval(this.checkTimer)
     this.checkTimer = setInterval(() => void this.check(), CHECK_MS)
 
-    // Twitch doesn't tell us about pins, so ask every 20 s
+    // Twitch doesn't tell us about pins, so ask every 20 s: are we pinned yet?
 
     if (this.pinTimer) clearInterval(this.pinTimer)
     this.pinTimer = setInterval(() => void this.refreshPin(), 20000)

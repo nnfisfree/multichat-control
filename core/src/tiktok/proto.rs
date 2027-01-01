@@ -107,8 +107,6 @@ pub struct Identity {
     pub gift_giver: bool,
     #[prost(bool, tag = "2")]
     pub subscriber: bool,
-    #[prost(bool, tag = "4")]
-    pub follower: bool,
     #[prost(bool, tag = "5")]
     pub moderator: bool,
     #[prost(bool, tag = "6")]

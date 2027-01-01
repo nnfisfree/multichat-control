@@ -14,7 +14,7 @@ const SETUP_MS = 30000
 
 /** the ids change between OBS versions */
 
-export function encoderName(id: string): string {
+function encoderName(id: string): string {
   const e = id.toLowerCase()
   const codec = /hevc|h265|265/.test(e) ? 'HEVC' : /av1/.test(e) ? 'AV1' : 'H.264'
   if (e.includes('nvenc')) return `NVIDIA NVENC ${codec}`
@@ -74,7 +74,7 @@ export class ObsLink {
 
   private last: { bytes: number; at: number; recBytes: number; streaming: boolean } | null = null
 
-  // OBS's own time runs 2 to 5 times too fast with Enhanced Broadcasting, so we count ourselves.
+  // Time flies: with Enhanced Broadcasting OBS's clock runs 2 to 5 times too fast, so we count ourselves.
 
   private liveClock: { start: number | null; firstAt: number; firstMs: number } | null = null
 

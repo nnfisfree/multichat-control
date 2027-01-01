@@ -1,3 +1,5 @@
+import { rand, reducedMotion } from './util'
+
 /** The canvas is only there while pieces are in the air. */
 
 type Shape = 'ribbon' | 'dot' | 'spark' | 'gem'
@@ -22,8 +24,6 @@ let canvas: HTMLCanvasElement | null = null
 let pieces: Piece[] = []
 let frame = 0
 let last = 0
-
-const rand = (a: number, b: number): number => a + Math.random() * (b - a)
 
 /** the skin's colours, some gold and a bit of white */
 
@@ -114,8 +114,6 @@ function ensureCanvas(): void {
   last = performance.now()
   frame = requestAnimationFrame(tick)
 }
-
-const reducedMotion = (): boolean => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** `launch` gives each piece its start, speed and time */
 

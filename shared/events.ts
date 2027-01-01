@@ -15,7 +15,7 @@ export function subMonths(e: Pick<StreamEvent, 'type' | 'months' | 'text' | 'amo
 
 // the short badge on the right
 
-export const EVENT_BADGE: Record<EventType, string> = {
+const EVENT_BADGE: Record<EventType, string> = {
   redemption: 'CP', sub: 'SUB', gift: 'GIFT', cheer: 'BITS', bits: 'BITS', raid: 'RAID', powerup: 'PWR', follow: 'FLW',
   paid: 'TIP', hypetrain: 'HYPE', poll: 'POLL', prediction: 'PRED', goal: 'GOAL', ad: 'AD', shoutout: 'SO',
   moderation: 'MOD', stream: 'LIVE', donation: 'TIP', announcement: 'ANN', other: 'INFO'

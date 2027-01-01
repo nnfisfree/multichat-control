@@ -1,22 +1,20 @@
 import { Socket as WebSocket } from './socket'
 import type { ActionResult, SpeakerbotControl, SpeakerbotState } from '../shared/types'
 import { log } from './log'
-import { backoff } from './net'
+import { backoff, text } from './net'
 import { store } from './store'
 
 // Speaker.bot 0.1.7 says nothing when we connect, so don't wait long for a Hello.
 
 const HELLO_WAIT_MS = 1500
 
-// the docs say 7680, but it really uses 7580
+// the docs say 7680, the app uses 7580, guess who's right
 
 const KNOWN_PORTS = [7580, 7680]
 
 // so a wall of text can't block the queue for minutes
 
 const MAX_SPEAK = 500
-
-const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
 // not documented, so anything but an error is fine
 

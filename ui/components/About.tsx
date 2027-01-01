@@ -1,21 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import logo from '../../assets/logo.webp'
-import { BmcLogo } from './Icons'
+import { BmcLogo, PlatformIcon } from './Icons'
 import { BMC_URL, GithubMark, SPONSOR_URL, SponsorHeart, SupportPill } from './SupportPill'
 import { BUNDLED_SUPPORTERS, SUPPORTERS_URL, cleanSupporters, type Supporter } from '../../shared/supporters'
 import { ANONYMOUS } from '../../shared/moderation'
+import type { Platform } from '../../shared/types'
 import { useStore } from '../lib/store'
-
+import { ScrollRow } from './ScrollRow'
+import { WidgetStrip } from './WidgetStrip'
 
 const open = (url: string) => (): void => void window.nnf.openExternal(url)
-
-function SupportButtons(): JSX.Element {
-  return (
-    <div className="support-buttons">
-      <button className="support-btn bmc" onClick={open(BMC_URL)}><BmcLogo size={20} /> Buy Me a Coffee</button>
-    </div>
-  )
-}
 
 const money = (s: Supporter): string =>
   new Intl.NumberFormat(undefined, { style: 'currency', currency: s.currency, minimumFractionDigits: s.amount % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(s.amount)
@@ -59,10 +53,7 @@ function fetchSupporters(): Promise<Supporter[] | null> {
   if (!loading) checkedAt = Date.now()
   loading ??= (async () => {
     try {
-      const ctl = new AbortController()
-      const t = setTimeout(() => ctl.abort(), 8000)
-      const res = await fetch(SUPPORTERS_URL, { cache: 'no-cache', signal: ctl.signal })
-      clearTimeout(t)
+      const res = await fetch(SUPPORTERS_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) })
       const list = res.ok ? cleanSupporters(await res.json()) : null
       if (list) {
         latest = list
@@ -105,33 +96,23 @@ function useSupporters(): Supporter[] {
   return list
 }
 
-/** no amounts here */
-
 function Collaborators({ list }: { list: Supporter[] }): JSX.Element | null {
   if (!list.length) return null
   return (
-    <section className="sup-wall collab" aria-label="Collaborators">
-      <header className="sup-head">
-        <h3>🛠️ Collaborators</h3>
-        <span className="sup-count">Thank you for building this with me</span>
-      </header>
+    <section aria-label="Collaborators">
+      <div className="about-row"><span className="about-kicker">Building this with me</span></div>
       <div className="collab-list">
         {list.map((s, i) => (
           <article key={`${s.name}-${i}`} className="collab-card">
-            <button className="collab-face" title={s.url ? `Open ${s.name}'s profile` : s.name} disabled={!s.url} onClick={s.url ? open(s.url) : undefined}>
-              <span className="sup-crown" aria-hidden="true">👑</span>
-              <SupporterAvatar s={s} />
-            </button>
+            <button className="collab-face" title={s.url ? `Open ${s.name}'s profile` : s.name} disabled={!s.url} onClick={s.url ? open(s.url) : undefined}><SupporterAvatar s={s} /></button>
             <div className="collab-info">
               <button className="collab-name" disabled={!s.url} onClick={s.url ? open(s.url) : undefined}>{s.name}</button>
               <div className="collab-role">
-                {s.title && <span className="collab-badge">{s.title}</span>}
+                {s.title && <b>{s.title}</b>}
                 {!!s.projects?.length && <>
-                  <span className="collab-of">{s.title ? '& creator of' : 'Creator of'}</span>
+                  <span>{s.title ? 'creator of' : 'Creator of'}</span>
                   {s.projects.map((pr) => (
-                    <button key={pr.name} className="collab-repo" disabled={!pr.url} title={pr.url ? `Open ${pr.name} on GitHub` : pr.name} onClick={pr.url ? open(pr.url) : undefined}>
-                      <GithubMark /> {pr.name}{pr.url && <span className="collab-arrow" aria-hidden="true">↗</span>}
-                    </button>
+                    <button key={pr.name} disabled={!pr.url} title={pr.url ? `Open ${pr.name} on GitHub` : pr.name} onClick={pr.url ? open(pr.url) : undefined}><GithubMark /> {pr.name}{pr.url && ' ↗'}</button>
                   ))}
                 </>}
               </div>
@@ -144,20 +125,18 @@ function Collaborators({ list }: { list: Supporter[] }): JSX.Element | null {
   )
 }
 
-/** biggest first, then an empty seat for the next one */
+const SEATS = 6
 
-function SupporterWall(): JSX.Element {
-  const all = useSupporters()
-  const list = all.filter((s) => !s.collaborator).sort((a, b) => b.amount - a.amount)
+/** biggest first, then a seat for the next one */
+
+function SupporterWall({ list }: { list: Supporter[] }): JSX.Element {
   return (
-    <>
-    <Collaborators list={all.filter((s) => s.collaborator)} />
-    <section className="sup-wall" aria-label="Supporters">
-      <header className="sup-head">
-        <h3>💜 Wall of Supporters</h3>
-        <span className="sup-count">{list.length} {list.length === 1 ? 'hero' : 'heroes'}</span>
-      </header>
-      <div className="sup-grid">
+    <section aria-label="Supporters">
+      <div className="about-row">
+        <span className="about-kicker">Wall of supporters</span>
+        <span className="sup-count">{list.length ? `${list.length} ${list.length === 1 ? 'hero' : 'heroes'}` : '0 heroes so far'}</span>
+      </div>
+      <ScrollRow className="sup-row" label="supporters">
         {list.map((s, i) => (
           <button key={`${s.name}-${i}`} className={i === 0 ? 'sup-card top' : 'sup-card'} title={s.url ? `Open ${s.name}'s profile` : s.name} disabled={!s.url} onClick={s.url ? open(s.url) : undefined}>
             {i === 0 && <span className="sup-crown" aria-label="Top supporter">👑</span>}
@@ -171,10 +150,63 @@ function SupporterWall(): JSX.Element {
         <button className="sup-card next" onClick={open(SPONSOR_URL)} title="Sponsor the project on GitHub: you'll show up here by yourself">
           <span className="sup-avatar empty" aria-hidden="true">?</span>
           <b className="sup-name">Wanna be next?</b>
-          <span className="sup-cta">Sponsor on GitHub <SponsorHeart size={10} /></span>
+          <span className="sup-cta">Sponsor <SponsorHeart size={10} /></span>
         </button>
-      </div>
+        {Array.from({ length: Math.max(0, SEATS - 1 - list.length) }, (_, i) => <span key={i} className="sup-card ghost" aria-hidden="true"><i /><i /><i /></span>)}
+      </ScrollRow>
     </section>
+  )
+}
+
+const SITE_URL = 'https://multichat.nonamefound.lol/'
+
+function TellFriend(): JSX.Element {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const t = setTimeout(() => setCopied(false), 2500)
+    return () => clearTimeout(t)
+  }, [copied])
+  return (
+    <button className="about-link" style={{ '--c': 'var(--blue-2)' } as CSSProperties} title="Copies the website's address" onClick={() => void navigator.clipboard.writeText(SITE_URL).then(() => setCopied(true), () => {})}>
+      <span aria-live="polite">{copied ? '✅ Link copied' : '📣 Tell a friend'}</span>
+    </button>
+  )
+}
+
+function SupportPage(): JSX.Element {
+  const all = useSupporters()
+  return (
+    <>
+      <div className="sup-duo">
+        <section className="sup-letter">
+          <header>
+            <img src={logo} alt="" draggable={false} />
+            <div><h2>NoNameFound</h2><div className="story-role">the guy behind the app</div></div>
+          </header>
+          <p>MultichatControl is a <b>passion project</b> I build in my spare time, with way too much coffee. ☕</p>
+          <p>If it makes your streaming life a little easier, even the price of a coffee helps me add features, fix bugs and keep it <b>free and open source for everyone</b>.</p>
+          <p>Donations are always optional: everyone gets the same features.</p>
+          <p className="story-pull">Every little bit means the world to me.</p>
+        </section>
+        <section className="sup-pay" aria-label="Become a sponsor">
+          <SponsorHeart size={54} />
+          <h2>Become a sponsor</h2>
+          <span title="No GitHub account? You can make one with Google or Apple.">One-time or monthly, any amount</span>
+          <SupportPill />
+          <small>or</small>
+          <button className="sup-bmc" onClick={open(BMC_URL)}><BmcLogo size={18} /> Buy Me a Coffee</button>
+          <p>Sponsors join the wall by themselves. Buy Me a Coffee tips don't, because that's also my stream tip jar.</p>
+        </section>
+      </div>
+      <Collaborators list={all.filter((s) => s.collaborator)} />
+      <SupporterWall list={all.filter((s) => !s.collaborator).sort((a, b) => b.amount - a.amount)} />
+      <div className="about-row"><span className="about-kicker">Can't donate? This helps just as much</span></div>
+      <div className="about-links center">
+        <TellFriend />
+        <button className="about-link" style={{ '--c': 'var(--bad)' } as CSSProperties} onClick={open(`${REPO_URL}/issues/new`)}>🐛 Report a bug</button>
+        <button className="about-link" style={{ '--c': 'var(--orange)' } as CSSProperties} onClick={open(`${REPO_URL}/issues/new`)}>💡 Suggest a feature</button>
+      </div>
     </>
   )
 }
@@ -183,67 +215,33 @@ const REPO_URL = 'https://github.com/nnfisfree/multichat-control'
 
 // the platforms' own colours, from theme.css
 
-const LINKS: { name: string; handle?: string; url: string; color: string }[] = [
-  { name: 'Twitch', handle: 'nonamefound', url: 'https://www.twitch.tv/nonamefound', color: 'var(--twitch)' },
-  { name: 'YouTube', handle: '@NoNameFoundTV', url: 'https://www.youtube.com/@NoNameFoundTV', color: 'var(--youtube)' },
-  { name: 'Kick', handle: 'nonameonlive', url: 'https://kick.com/nonameonlive', color: 'var(--kick)' },
-  { name: 'GitHub', handle: 'nnfisfree', url: 'https://github.com/nnfisfree', color: 'var(--text)' },
-  { name: 'nonamefound.lol', url: 'https://nonamefound.lol/', color: 'var(--blue)' }
+const LINKS: { name: string; handle?: string; url: string; color: string; platform?: Platform }[] = [
+  { name: 'Twitch', handle: 'nonamefound', url: 'https://www.twitch.tv/nonamefound', color: 'var(--twitch)', platform: 'twitch' },
+  { name: 'YouTube', handle: '@NoNameFoundTV', url: 'https://www.youtube.com/@NoNameFoundTV', color: 'var(--youtube)', platform: 'youtube' },
+  { name: 'Kick', handle: 'nonameonlive', url: 'https://kick.com/nonameonlive', color: 'var(--kick)', platform: 'kick' }
 ]
 
-// update every release, the last one is "now"
+// add every release at the end, only the last five are shown
 
-const TIMELINE: [version: string, date: string, what: string][] = [
-  ['First release', 'Nov 7', 'NNF MultiChat'],
-  ['0.2', 'Nov 10', 'Rebuilt, lighter'],
-  ['0.4', 'Nov 20', 'TikTok LIVE'],
-  ['0.5', 'Nov 25', 'StreamElements & Streamlabs'],
-  ['0.6', 'Nov 30', 'Speaker.bot, pop‑ups'],
-  ['0.7', 'Dec 4', 'Status dock'],
-  ['0.7.5', 'Dec 7', 'Verified by Google'],
-  ['0.7.6', 'Dec 9', 'AutoMod notices'],
-  ['0.8.1', 'Dec 10', 'Twitch Piñatas'],
-  ['0.8.2', 'Dec 13', 'Chat search, signed updates'],
-  ['0.8.3', 'Dec 15', 'Microsoft Store'],
-  ['0.8.4', 'Dec 17', 'A calmer look'],
-  ['0.8.5', 'Dec 17', 'Streamer.bot actions'],
-  ['0.8.6', 'Dec 20', 'Always on Top'],
-  ['0.8.7', 'Dec 21', 'Gift bombs in one row'],
-  ['0.9', 'Dec 27', 'Twitch Shared Chat'],
-  ['1.0.1', 'Dec 30', 'First official release']
+const TIMELINE: { version: string; date: string; what: string; star?: [big: string, small: string] }[] = [
+  { version: '0.8.5', date: 'Dec 17', what: 'Streamer.bot actions' },
+  { version: '0.8.6', date: 'Dec 20', what: 'Always on Top' },
+  { version: '0.8.7', date: 'Dec 21', what: 'Gift bombs in one row' },
+  { version: '0.9', date: 'Dec 27', what: 'Twitch Shared Chat' },
+  { version: '1.0.1', date: 'Dec 30', what: 'First official release', star: ['100× YouTube quota', '1,010,000 units a day'] }
 ]
+const LATEST = TIMELINE.slice(-5)
+const STAR = LATEST.find((r) => r.star)
 
-// update every release
+// update every release, yes, by hand
 
-const RELEASES = 41
 const EXE_SIZE = '8.9 MB'
 
-function LinkButton({ name, handle, url, color }: (typeof LINKS)[number]): JSX.Element {
+function LinkButton({ name, handle, url, color, platform }: (typeof LINKS)[number]): JSX.Element {
   return (
     <button className="about-link" style={{ '--c': color } as CSSProperties} title={url} onClick={open(url)}>
-      <span className="about-link-dot" aria-hidden="true" />{name}{handle && <small>{handle}</small>}
+      {platform ? <span className="about-link-logo"><PlatformIcon platform={platform} size={18} /></span> : <span className="about-link-dot" aria-hidden="true" />}{name}{handle && <small>{handle}</small>}
     </button>
-  )
-}
-
-/** like the terminal on nonamefound.lol */
-
-function Neofetch(): JSX.Element {
-  const version = useStore((s) => s.boot?.version ?? '')
-  const rows: [string, string][] = [
-    ['OS', 'Linux, obviously'], ['Role', 'streamer · IT engineer'], ['Live on', 'Twitch · YouTube · Kick'],
-    ['Since', '2017'], ['Loves', 'coding, streaming, gaming'], ['Building', `MultichatControl ${version}`.trim()], ['Web', 'nonamefound.lol']
-  ]
-  return (
-    <div className="about-term" aria-label="About NoNameFound, terminal style">
-      <div className="about-term-bar" aria-hidden="true"><i /><i /><i /><span>kitty — nnf@nonamefound</span></div>
-      <pre>
-        <span className="t-prompt">nnf@nonamefound ~ &gt;</span> neofetch{'\n'}
-        <span className="t-head">NoNameFound</span>{'\n'}-----------{'\n'}
-        {rows.map(([k, v]) => <span key={k}><span className="t-key">{k.padEnd(10)}</span>{v}{'\n'}</span>)}
-        <span className="t-prompt">nnf@nonamefound ~ &gt;</span> <span className="t-cursor" />
-      </pre>
-    </div>
   )
 }
 
@@ -264,39 +262,27 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
       <>
         <header className="story-hero">
           <img src={logo} alt="NoNameFound logo" />
-          <div>
-            <h2>NoNameFound</h2>
-            <div className="story-role">streamer · IT engineer</div>
-            <div className="story-chips">
-              <span>🐧 Linux, obviously</span>
-              <span>💜 On Twitch since 2017</span>
-              <span>⌨️ coding · 📡 streaming · 🎮 gaming</span>
-              <span className="fun">🌾 Korean farmer (says my Twitch bio)</span>
-            </div>
+          <h2>NoNameFound</h2>
+          <div className="story-role">streamer · IT engineer</div>
+          <div className="story-chips">
+            <span>🐧 Linux, obviously</span>
+            <span>💜 On Twitch since 2017</span>
+            <span className="fun">🌾 Korean farmer</span>
           </div>
+          <p>Hey there! I'm <b>NoNameFound</b>, just a streamer like you. Not a big company or a team of developers, just one guy who enjoys building things and sharing them. I tried different tools to manage my stream, but none of them perfectly fit my needs.</p>
+          <p className="story-pull">So, one day, I thought: "Why not just build my own?"</p>
+          <div className="about-links center">{LINKS.map((l) => <LinkButton key={l.name} {...l} />)}</div>
         </header>
-        <div className="story-two">
-          <div>
-            <h3>👋 Who Am I?</h3>
-            <p>Hey there! I'm <b>NoNameFound</b>, just a streamer like you, a passionate <b>Linux enthusiast</b>, and someone who loves <b>coding, streaming, and gaming</b>.</p>
-            <p>I'm not a big company or a team of developers. I'm just one guy who enjoys building things, solving problems, and sharing what he creates with others.</p>
-          </div>
-          <Neofetch />
+        <WidgetStrip />
+        <div className="about-row">
+          <span className="about-kicker">Fresh from the keyboard · our last five releases</span>
+          {STAR && <span className="rel-star" title={STAR.star![1]}>{STAR.star![0]} in {STAR.version}</span>}
         </div>
-        <h3>💡 Why I Created MultichatControl</h3>
-        <p>The idea behind <b>MultichatControl</b> came from a simple frustration: I tried different tools and applications to manage my streaming experience, but none of them perfectly fit my needs.</p>
-        <p>There was always something missing, something I wished worked differently, or a feature I really wanted.</p>
-        <p className="story-pull">So, one day, I thought: "Why not just build my own?"</p>
-        <p>And that's how MultichatControl was born.</p>
-        <p>What started as a personal project became something I wanted to share with the entire streaming community. Because if I needed a tool like this, chances are someone else does too!</p>
-        <span className="about-kicker">From idea to today · under two months, {RELEASES} versions</span>
-        <ol className="story-timeline">
-          {TIMELINE.map(([v, date, what], i) => (
-            <li key={v} className={i === TIMELINE.length - 1 ? 'now' : ''}><b>{v}</b><span className="tl-date">{date}</span>{what}</li>
+        <ol className="rel-row">
+          {LATEST.map((r, i) => (
+            <li key={r.version} className={i === LATEST.length - 1 ? 'now' : ''}><b>{r.version}</b> <span className="rel-date">{r.date}</span><span className="rel-what">{r.what}</span></li>
           ))}
         </ol>
-        <span className="about-kicker">Come hang out in chat</span>
-        <div className="about-links">{LINKS.map((l) => <LinkButton key={l.name} {...l} />)}</div>
       </>
     )
   },
@@ -305,22 +291,22 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
     label: 'Free & Open',
     body: () => (
       <>
-        <div className="free-head">
-          <h3>❤️ Free, Open Source, and Privacy First</h3>
-          <p>I strongly believe that useful software should be accessible to everyone.</p>
-          <p>That's why <b>MultichatControl is completely FREE and OPEN SOURCE</b>, and it always will be.</p>
-        </div>
-        <div className="free-stats">
-          {([['0 €', 'forever'], ['0', 'trackers or ads'], ['0', 'servers of mine'], ['MIT', 'licence'], ['1 file', `${EXE_SIZE}, no install`]] as const).map(([big, small]) => (
-            <div key={small}><b>{big}</b><span>{small}</span></div>
-          ))}
-        </div>
+        <header className="story-hero free-hero">
+          <SponsorHeart size={46} />
+          <h2>Free, Open Source, and Privacy First</h2>
+          <p>I strongly believe that useful software should be accessible to everyone. That's why <b>MultichatControl is completely FREE and OPEN SOURCE</b>, and it always will be.</p>
+          <div className="free-stats">
+            {([['0 €', 'forever'], ['0', 'trackers or ads'], ['0', 'servers of mine'], ['MIT', 'licence'], ['1 file', `${EXE_SIZE}, no install`]] as const).map(([big, small]) => (
+              <div key={small}><b>{big}</b><span>{small}</span></div>
+            ))}
+          </div>
+        </header>
         <div className="about-cards">
           {FEATURES.map(([icon, title, text]) => (
-            <div key={title} className="about-card"><span className="about-card-icon">{icon}</span><b>{title}</b><span>{text}</span></div>
+            <div key={title} className="about-card"><b><span aria-hidden="true">{icon}</span> {title}</b><span>{text}</span></div>
           ))}
         </div>
-        <span className="about-kicker">Where your data lives</span>
+        <div className="about-row free-row"><span className="about-kicker">Where your data lives</span></div>
         <div className="free-data">
           <div className="free-panel">
             <h4>💻 Stays on your PC</h4>
@@ -341,8 +327,8 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
             </ul>
           </div>
         </div>
-        <p className="free-callout"><b>Your data belongs to you, not to me.</b> I have absolutely no interest in collecting, monitoring, or selling anyone's information.</p>
-        <p className="free-end">Just a useful tool, built with passion, shared with everyone.</p>
+        <p className="free-end"><b className="story-pull">Your data belongs to you, not to me.</b><br />I have absolutely no interest in collecting, monitoring, or selling anyone's information.</p>
+        <span className="about-kicker free-tag">Just a useful tool, built with passion, shared with everyone</span>
         <div className="about-links center">
           <LinkButton name="Read the code on GitHub" url={REPO_URL} color="var(--text)" />
           <LinkButton name="Privacy policy" url="https://multichat.nonamefound.lol/privacy/" color="var(--good)" />
@@ -354,36 +340,18 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
   {
     id: 'support',
     label: 'Support',
-    body: () => (
-      <>
-        <h3>☕ Support MultichatControl</h3>
-        <SupporterWall />
-        <div className="support-letter">
-        <p>MultichatControl is a passion project, developed and maintained independently in my spare time.</p>
-        <p>Behind every feature, bug fix, and improvement are countless hours of coding, testing, debugging, and probably way too much coffee! ☕</p>
-        <p>If MultichatControl makes your streaming life a little easier, and you'd like to support its development, <b>please consider making a small donation</b>.</p>
-        <p>Even the price of a coffee can make a difference!</p>
-        <p>Your support helps me dedicate more time to improving the app, creating new features, fixing bugs, and keeping the project <b>free and open source for everyone</b>.</p>
-        <p>Donations are completely optional. You'll always have access to the same features whether you donate or not.</p>
-        <p>And if you can't donate, that's perfectly fine! Sharing MultichatControl with your friends, reporting bugs, suggesting features, or contributing to the code is just as appreciated.</p>
-        <p><b>Every little bit of support means the world to me. ❤️</b></p>
-        <p>Thank you for being part of this journey!</p>
-        <p className="about-sign">— <b>NoNameFound</b> 🎮🐧</p>
-        </div>
-        <SupportPill big />
-        <p className="support-how">Pick <b>one-time</b> or <b>monthly</b>, any amount, and you'll appear on the wall above by yourself.<br />No GitHub account? Make one in seconds with <b>Continue with Google</b> (or Apple).</p>
-        <p className="support-wall-note">💜 Only GitHub sponsors appear on the Wall of Supporters. Buy Me a Coffee is also my stream tip jar, so tips there can't be told apart and won't show on the wall.</p>
-        <SupportButtons />
-      </>
-    )
+    body: () => <SupportPage />
   },
   {
     id: 'memory',
     label: <>🕊️ In Memory</>,
     body: () => (
       <section className="memorial" aria-label="In Loving Memory">
-        <h3><span className="memorial-dove" aria-hidden="true">🕊️</span> In Loving Memory</h3>
-        <p className="memorial-dedication"><b>This project is lovingly dedicated to my beloved Dad, Francesco, and my beloved Mum, Adriana.</b></p>
+        <header className="memorial-head">
+          <span className="memorial-dove" aria-hidden="true">🕊️</span>
+          <h2>In Loving Memory</h2>
+          <p><b>This project is lovingly dedicated to my beloved Dad, Francesco, and my beloved Mum, Adriana.</b></p>
+        </header>
         <div className="memorial-pair">
           {([['Francesco', 'Dad'], ['Adriana', 'Mum']] as const).map(([name, who]) => (
             <div key={name} className="memorial-person">
@@ -392,12 +360,13 @@ const CHAPTERS: { id: string; label: ReactNode; body: () => JSX.Element }[] = [
             </div>
           ))}
         </div>
-        <div className="memorial-line" aria-hidden="true" />
-        <p>Everything I create carries a little piece of you both.</p>
-        <p>Your love, your memories, and everything you taught me will forever remain part of who I am and everything I do.</p>
-        <p><b>Forever loved, never forgotten, and always in my heart. ❤️</b></p>
-        <p className="memorial-always"><i>For you, Dad Francesco and Mum Adriana. Always.</i> ❤️🕊️❤️</p>
-        <p className="memorial-signature">Your son, Omar ❤️</p>
+        <div className="memorial-words">
+          <p>Everything I create carries a little piece of you both.</p>
+          <p>Your love, your memories, and everything you taught me will forever remain part of who I am and everything I do.</p>
+          <p className="memorial-heart"><b>Forever loved, never forgotten, and always in my heart. ❤️</b></p>
+          <p className="memorial-always"><i>For you, Dad Francesco and Mum Adriana. Always.</i> ❤️🕊️❤️</p>
+          <p className="memorial-signature">Your son, Omar ❤️</p>
+        </div>
       </section>
     )
   }
@@ -418,7 +387,7 @@ export function About({ chapter: start }: { chapter?: string } = {}): JSX.Elemen
           <button key={c.id} role="tab" aria-selected={c.id === chapter} className={c.id === chapter ? 'on' : ''} onClick={() => pick(c.id)}>{c.label}</button>
         ))}
       </nav>
-      <div className={current.id === 'memory' ? 'about-body memory' : 'about-body'} ref={page} role="tabpanel">
+      <div className="about-body" ref={page} role="tabpanel">
         <div className="about-inner"><current.body /></div>
       </div>
     </div>

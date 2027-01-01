@@ -4,7 +4,7 @@ const URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi
 
 /** Only http and https, so chat can't sneak anything else into a click. */
 
-export function safeUrl(raw: string): string | null {
+function safeUrl(raw: string): string | null {
   try {
     const u = new URL(raw)
     return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null
@@ -13,7 +13,7 @@ export function safeUrl(raw: string): string | null {
   }
 }
 
-export function linkify(text: string): MessagePart[] {
+function linkify(text: string): MessagePart[] {
   const out: MessagePart[] = []
   let last = 0
   for (const m of text.matchAll(URL_RE)) {

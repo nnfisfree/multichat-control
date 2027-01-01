@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent, type JSX } from 'react'
-import { PLATFORMS, PLATFORM_LABEL, READ_ONLY, type ActionDef, type Platform } from '../../shared/types'
+import { PLATFORMS, PLATFORM_LABEL, READ_ONLY, type ActionDef, type PanelSite, type Platform } from '../../shared/types'
 import { Icon, PlatformIcon } from './Icons'
 import { useStore } from '../lib/store'
 
 interface Props {
   scope: Platform | 'all'
   onClose(): void
-  onRewards(): void
+  onRewards(site: PanelSite): void
 }
 
 export function ActionDeck({ scope, onClose, onRewards }: Props): JSX.Element {
@@ -76,7 +76,7 @@ export function ActionDeck({ scope, onClose, onRewards }: Props): JSX.Element {
       </div>
       {note && <div className={note.ok ? 'notice good' : 'notice bad'} role="status">{note.text}</div>}
       <div className="deck-scroll">
-        {platform === 'twitch' && <button className="btn wide" onClick={onRewards}>Open Twitch Rewards &amp; Power-ups</button>}
+        {(platform === 'twitch' || platform === 'kick') && <button className="btn wide" onClick={() => onRewards(platform)}>{platform === 'twitch' ? 'Open Twitch Rewards & Power-ups' : 'Open Kick channel points'}</button>}
         {!actions && <div className="empty">Loading…</div>}
         {actions?.length === 0 && <div className="empty">No actions available. Log in to {PLATFORM_LABEL[platform]} first.</div>}
         {[...groups].map(([group, list]) => (

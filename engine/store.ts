@@ -18,7 +18,7 @@ export const store = {
 
 const OWN_APP_KEYS = [['twitchClientId', 'twitch'], ['youtubeClientId', 'youtube'], ['kickClientId', 'kick']] as const
 
-/** the look before 0.8.3, and square corners before 0.9.0 */
+/** how the window looked before, people get attached to these things */
 
 const OLD_WINDOW = { windowOpacity: 1, edgeLight: true, cornerRounding: 0 }
 
@@ -27,7 +27,7 @@ export async function loadStore(): Promise<void> {
     const text = await core.readFile('settings.json')
     if (!text) {
 
-      // no settings but saved events: someone from before 0.7.0, so they keep Catppuccin
+      // no settings but saved events: an old friend of the app, so they keep Catppuccin
 
       if (await core.readFile('events.json').catch(() => null)) store.settings = { ...DEFAULT_SETTINGS, theme: 'catppuccin', ...OLD_WINDOW }
       store.saveSettings({})

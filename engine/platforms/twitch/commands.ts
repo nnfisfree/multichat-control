@@ -8,7 +8,7 @@ const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400, w: 60480
 
 /** "90", "10m", "1h", "2d", "1mo" in seconds. A bare number uses `bareUnit`. */
 
-export function parseDuration(text: string | undefined, bareUnit: keyof typeof UNITS = 's'): number | null {
+function parseDuration(text: string | undefined, bareUnit: keyof typeof UNITS = 's'): number | null {
   const m = /^(\d+)\s*(mo|s|m|h|d|w)?$/i.exec(text?.trim() ?? '')
   return m ? Number(m[1]) * UNITS[(m[2] ?? bareUnit).toLowerCase()] : null
 }

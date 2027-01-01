@@ -7,7 +7,7 @@ import { platformProblem } from './Connections'
 import { SavedMessages } from './SavedMessages'
 import { SbActions, SbActionsButton } from './SbActions'
 import { Clock } from './Clock'
-import { SupportIcons } from './SupportPill'
+import { SponsorButton } from './SupportPill'
 import { AppLogo, Icon, PlatformIcon, SpeakerbotLogo, StreamerbotLogo } from './Icons'
 import { connected, updateSettings, useStore } from '../lib/store'
 import { readable, useBackdrop } from '../lib/nameColor'
@@ -423,7 +423,7 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
       )}
       <div className="composer">
         <button className={pop === 'commands' ? 'icon-btn on' : 'icon-btn'} aria-label="Commands" title="Commands" data-pop-toggle onClick={() => setPop(pop === 'commands' ? null : 'commands')}><Icon.slash /></button>
-        <button className={pop === 'rewards' ? 'icon-btn on' : 'icon-btn'} aria-label="Twitch rewards and Power-ups" title="Twitch Rewards & Power-ups" data-pop-toggle onClick={() => setPop(pop === 'rewards' ? null : 'rewards')}><Icon.gem /></button>
+        <button className={pop === 'rewards' ? 'icon-btn on' : 'icon-btn'} aria-label="Twitch and Kick rewards" title="Rewards (Twitch & Kick)" data-pop-toggle onClick={() => setPop(pop === 'rewards' ? null : 'rewards')}><Icon.gem /></button>
         <button className={pop === 'saved' ? 'icon-btn on' : 'icon-btn'} aria-label="Saved messages" title="Saved messages" data-pop-toggle onClick={() => setPop(pop === 'saved' ? null : 'saved')}><Icon.saved /></button>
         {sb.status === 'connected' && <SbActionsButton open={pop === 'sbactions'} onToggle={() => setPop(pop === 'sbactions' ? null : 'sbactions')} />}
         <textarea ref={input} rows={1} aria-label="Message" placeholder={placeholder} value={text}
@@ -447,9 +447,9 @@ export function Composer({ tab, pop, setPop, replyTo, clearReply, insert, onObsS
         <button className="send" aria-label="Send" disabled={!text.trim() || (!findCommand(text) && (busy || (!isSbCommand(text) && !destinations.length)))} onClick={() => void send()}><Icon.send /></button>
       </div>
       <div className="clock-row">
-        <span className="stats-cell"><StatusDock onFix={onObsSettings} /></span>
-        {showClock && <><Clock /><span className="dock-sep" /></>}
-        <SupportIcons />
+        <span className="bar-side">{showClock && <Clock />}</span>
+        <StatusDock onFix={onObsSettings} />
+        <span className="bar-side end"><SponsorButton /></span>
       </div>
       {mentionOpen && suggestions.length > 0 && (
         <div className="popover mentions" role="listbox" aria-label="Tag someone">

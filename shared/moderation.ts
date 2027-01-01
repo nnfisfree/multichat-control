@@ -44,7 +44,7 @@ const ALLOWED = ['nigeria', 'nigerian', 'niger']
 
 const SPAM = /(https?:\/\/|www\.|\.(com|net|org|io|gg|xyz|ru|tv|link|ly)\b|discord\.gg|t\.me\/|@[a-z0-9_]{3,})/i
 
-export function isOffensive(text: string): boolean {
+function isOffensive(text: string): boolean {
   if (SPAM.test(text)) return true
   const norm = normalize(text)
   if (!norm) return false

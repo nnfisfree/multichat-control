@@ -129,7 +129,7 @@ pub fn log(scope: &str, text: &str) {
     }
 }
 
-// saves a whole date crate
+// a whole date crate for one timestamp? no thanks
 
 fn time_stamp() -> String {
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);

@@ -31,7 +31,7 @@ const giftsOf = (e: StreamEvent): number => Number(/^gifted (\d+) subs?\b/i.exec
 
 /** "$10.00", "25,00 €", "1.234,56 €". The last sign is the decimal point if one or two digits follow. */
 
-export function moneyOf(amount: string | undefined): number {
+function moneyOf(amount: string | undefined): number {
   const raw = /\d[\d.,\s  ]*/.exec(amount ?? '')?.[0].replace(/[\s  ]/g, '').replace(/[.,]$/, '')
   if (!raw) return 0
   const sep = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','))

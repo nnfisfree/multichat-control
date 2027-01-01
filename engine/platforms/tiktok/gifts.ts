@@ -3,7 +3,7 @@ import { giftEvent, tiktokEvent, type TikTokItem, type TikTokUser } from './norm
 
 /** the last message can get lost */
 
-export const STREAK_IDLE_MS = 4000
+const STREAK_IDLE_MS = 4000
 
 /** TikTok sends one message per tap. Wait for the end, so chat gets one "Rose ×25" and not 25. */
 

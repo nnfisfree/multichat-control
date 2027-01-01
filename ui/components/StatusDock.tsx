@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { PLATFORM_LABEL, PLATFORMS, STREAM_APPS, type ObsStats } from '../../shared/types'
 import { connected, useStore } from '../lib/store'
+import { useClickAway } from '../lib/util'
 import { PlatformIcon, StreamAppLogo } from './Icons'
 import { formatCount, Heart, shortCount, Star, useChannelStats, type ChannelNumbers } from './ChannelNumbers'
 import { ObsGraph, recordObsSample } from './ObsGraph'
@@ -156,13 +157,13 @@ function Details({ s, now }: { s: ObsStats; now: number }): JSX.Element {
 /** the logos take turns until an app connects */
 
 const APP_ORDER = Object.keys(STREAM_APPS) as (keyof typeof STREAM_APPS)[]
-function WaitingLogos(): JSX.Element {
+function WaitingLogos({ size }: { size: number }): JSX.Element {
   const [i, setI] = useState(0)
   useEffect(() => {
     const t = setInterval(() => setI((n) => (n + 1) % APP_ORDER.length), 1800)
     return () => clearInterval(t)
   }, [])
-  return <span className="app-cycle" aria-hidden="true"><span key={i} className="app-cycle-logo"><StreamAppLogo app={APP_ORDER[i]} size={13} /></span></span>
+  return <span className="app-cycle" aria-hidden="true"><span key={i} className="app-cycle-logo"><StreamAppLogo app={APP_ORDER[i]} size={size} /></span></span>
 }
 
 const LAUNCH_MS = 2600
@@ -206,6 +207,32 @@ function LiveState({ s, now }: { s: ObsStats; now: number }): JSX.Element {
     <span className={s.stream.reconnecting ? 'dock-state bad' : 'dock-state live'}>
       <span className="dock-dot" /> {s.stream.reconnecting ? 'RECONNECTING' : 'LIVE'}{s.stream.durationKnown === false ? '' : ` ${clock(running(s.stream.durationMs, s.at, now))}`}
     </span>
+  )
+}
+
+/** ON AIR while live, RECONNECTING when the stream drops */
+
+function Sign({ s, launch, children }: { s?: ObsStats; launch: boolean; children: JSX.Element }): JSX.Element {
+  const live = !!s?.stream.active
+  const back = live && s.stream.reconnecting
+  return (
+    <span className={`sign${back ? ' back' : live ? ' on' : ''}${launch ? ' launch' : ''}`}>
+      {children}{back ? 'RECONNECTING' : live ? 'ON AIR' : 'OFF AIR'}
+    </span>
+  )
+}
+
+/** Meld has no numbers, so it only gets the time. */
+
+function LiveNumbers({ s, now }: { s: ObsStats; now: number }): JSX.Element {
+  const full = s.app !== 'meld'
+  const rate = s.stream.kbps
+  return (
+    <>
+      {s.stream.durationKnown !== false && <span className="bar-time">{clock(running(s.stream.durationMs, s.at, now))}</span>}
+      {full && dropRatio(s) > 0.01 && <span className={`dock-drop ${dropTone(s)}`}>{dropText(s)} dropped</span>}
+      {full && <span className="bar-stat"><b>{rate === undefined ? '…' : (rate / 1000).toFixed(2)}</b> Mb/s</span>}
+    </>
   )
 }
 
@@ -291,12 +318,7 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
 
   useEffect(() => { if (obs.stats) recordObsSample(obs.stats) }, [obs.stats])
   useEffect(() => () => { if (peekTimer.current) clearTimeout(peekTimer.current) }, [])
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent): void => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-    window.addEventListener('mousedown', close)
-    return () => window.removeEventListener('mousedown', close)
-  }, [open])
+  useClickAway(box, open, () => setOpen(false))
 
   const appShown = (enabled || demo) && obs.status !== 'off'
   if (!appShown && !platforms.length) return null
@@ -306,7 +328,7 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
 
   // a problem keeps the app's logo, waiting shows them in turns
 
-  const notYetLogo = (size: number): JSX.Element => (problem ? <StreamAppLogo app={app} size={size} /> : <WaitingLogos />)
+  const notYetLogo = (size: number): JSX.Element => (problem ? <StreamAppLogo app={app} size={size} /> : <WaitingLogos size={size} />)
   const notYetText = obs.detail ?? `Waiting for ${STREAM_APPS[app]}`
   const numbersOf = (p: (typeof platforms)[number]): ChannelNumbers | undefined => channels.find((n) => n.platform === p)
 
@@ -338,17 +360,26 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
   if (s) {
     appPart = (
       <>
-        <span className={`app-logo app-${s.app}${live ? ' on-air' : ''}${launch ? ' launch' : ''}`} aria-hidden="true"><StreamAppLogo app={s.app} size={14} /></span>
-        {live ? <LiveState s={s} now={now} /> : <span className="dock-dot ready" />}
-        {s.record.active && <span className="dock-state rec"><span className="dock-dot" /> REC</span>}
-
-        {/* the one number worth seeing without hovering */}
-
-        {live && s.app !== 'meld' && dropTone(s) && <span className={`dock-drop ${dropTone(s)}`}>{dropText(s)} dropped</span>}
+        <Sign s={s} launch={launch}>
+          <span className={`app-logo app-${s.app}${live ? ' on-air' : ''}${launch ? ' launch' : ''}`} aria-hidden="true"><StreamAppLogo app={s.app} size={17} /></span>
+        </Sign>
+        {s.record.active && <span className="sign rec"><span className="dock-dot" /><b>REC</b></span>}
+        {live ? <LiveNumbers s={s} now={now} /> : <span className="bar-app">{STREAM_APPS[s.app]}</span>}
+        {s.app !== 'meld' && (
+          <>
+            <span className="bar-stat extra"><b>{Math.round(s.fps)}</b> fps</span>
+            <span className="bar-stat extra"><b>{s.cpu.toFixed(1)}%</b> CPU</span>
+          </>
+        )}
       </>
     )
   } else if (appShown) {
-    appPart = <>{notYetLogo(13)}<span className="dock-dot" /></>
+    appPart = (
+      <>
+        <Sign launch={false}>{notYetLogo(17)}</Sign>
+        <span className={problem ? 'dock-problem' : 'dock-muted'}>{problem ? `Check ${STREAM_APPS[app]}` : `Waiting for ${STREAM_APPS[app]}`}</span>
+      </>
+    )
   }
   const appText = s
     ? `${appName(s)}: ${live ? (s.stream.reconnecting ? 'reconnecting' : 'live') : 'connected, not live'}${s.record.active ? ', recording' : ''}`
@@ -361,22 +392,22 @@ export function StatusDock({ onFix }: { onFix?(): void }): JSX.Element | null {
 
   return (
     <div className="dock" ref={box} onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}>
-      <button className={`dock-pill${s ? '' : appShown ? ' muted' : ''}${problem ? ' bad' : ''}`} aria-expanded={open} aria-label={label}
+      <button className={appShown ? 'dock-pill' : 'dock-pill solo'} aria-expanded={open} aria-label={label}
         onClick={click} onFocus={() => hover(true)} onBlur={() => hover(false)}>
         {appPart}
-        {appPart && platforms.length > 0 && <span className="dock-sep" />}
-        {platforms.map((p) => {
-          const follow = numbersOf(p)?.follow
-          return (
-            <span key={p} className={`dock-logo ${p}`}>
-              <PlatformIcon platform={p} size={13} />
-
-              {/* no app, so there's room for the numbers */}
-
-              {!appShown && follow !== undefined && <b>{shortCount(follow)}</b>}
-            </span>
-          )
-        })}
+        {platforms.length > 0 && (
+          <span className="bar-channels">
+            {platforms.map((p) => {
+              const follow = numbersOf(p)?.follow
+              return (
+                <span key={p} className={`dock-logo ${p}`}>
+                  <PlatformIcon platform={p} size={14} />
+                  {follow !== undefined && <b>{shortCount(follow)}</b>}
+                </span>
+              )
+            })}
+          </span>
+        )}
       </button>
       {open && s ? <Details s={s} now={now} /> : peek && (
         <div className="popover dock-card" role="dialog" aria-label="Stream status">

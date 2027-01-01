@@ -25,7 +25,7 @@ function roleOf(a: ChatMessage['author']): NameRole | undefined {
 
 /** the same person always gets the same colour */
 
-export function hashHue(key: string): number {
+function hashHue(key: string): number {
   let h = 2166136261
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
   return (h >>> 0) % 360
@@ -52,7 +52,7 @@ function pickColor(m: Pick<ChatMessage, 'platform' | 'author'>, prefs: PlatformP
 
 // h 0-360, s 0-1, l 0-1
 
-export type HSL = [number, number, number]
+type HSL = [number, number, number]
 
 // WCAG AA for normal text, and for large text over a moon or cloud
 
@@ -91,11 +91,11 @@ function fix([h, s, l]: HSL, back: Backdrop): string | undefined {
   return `hsl(${hue} ${sat}% ${x}%)`
 }
 
-export function contrast(a: number, b: number): number {
+function contrast(a: number, b: number): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-export function lum(h: number, s: number, l: number): number {
+function lum(h: number, s: number, l: number): number {
   const [r, g, b] = hslToRgb(h, s, l).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
@@ -107,7 +107,7 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   return [f(0), f(8), f(4)]
 }
 
-export function rgbToHsl(r: number, g: number, b: number): HSL {
+function rgbToHsl(r: number, g: number, b: number): HSL {
   const max = Math.max(r, g, b), min = Math.min(r, g, b)
   const l = (max + min) / 2
   const d = max - min

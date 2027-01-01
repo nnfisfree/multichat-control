@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { standaloneSource } from '../../shared/events'
+import { MAX_EVENTS, MAX_MESSAGES } from '../../shared/app-config'
 import { eventShown, inEventsTab } from '../../shared/event-prefs'
-import { PLATFORMS } from '../../shared/types'
+import { NO_PANELS, PLATFORMS } from '../../shared/types'
 import { isReloginNotice, reloginDone } from '../../shared/relogin'
-import type { SbRun, AlertSource, HistorySession, ObsState, StreamerbotState, SpeakerbotState, PinnedMessage, PlatformUsers, RaidInfo, SharedChat, Bootstrap, ChatMessage, ConnectionState, HubBatch, HypeTrain, IntegrationState, Pinata, Platform, Settings, StreamEvent, SecretState, SevenTvLook, UpdateState } from '../../shared/types'
-
-const MAX_MESSAGES = 3000
-const MAX_EVENTS = 1500
+import type { SbRun, AlertSource, HistorySession, ObsState, StreamerbotState, SpeakerbotState, PinnedMessage, PlatformUsers, RaidInfo, SharedChat, Bootstrap, PanelStates, ChatMessage, ConnectionState, HubBatch, HypeTrain, IntegrationState, Pinata, Platform, Settings, StreamEvent, SecretState, SevenTvLook, UpdateState } from '../../shared/types'
 
 // in case someone pauses and forgets
 
@@ -28,7 +26,7 @@ export interface State {
   actionsVersion: Partial<Record<Platform, number>>
   update: UpdateState | null
   integrations: Partial<Record<AlertSource, IntegrationState>>
-  panelSignedIn: boolean | null
+  panels: PanelStates
 
   /** oldest first, with a line before each stream */
 
@@ -59,7 +57,7 @@ export interface State {
   selfRedeemAt: number
 }
 
-let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panelSignedIn: null, history: [], historySessions: [], historyShown: 0, focus: null, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, sbRuns: [], speakerbot: { status: 'off' }, pinned: null, raid: null, sharedChat: null, selfRedeemAt: 0 }
+let state: State = { ready: false, boot: null, settings: null, secrets: { obsPassword: false, sbPassword: false, slToken: false, tiktokKey: false }, messages: [], events: [], statuses: {}, unreadEvents: 0, pronouns: {}, cosmetics: {}, hype: null, pinata: null, actionsVersion: {}, update: null, integrations: {}, panels: NO_PANELS, history: [], historySessions: [], historyShown: 0, focus: null, users: {}, obs: { status: 'off' }, streamerbot: { status: 'off', actions: [], commands: [] }, sbRuns: [], speakerbot: { status: 'off' }, pinned: null, raid: null, sharedChat: null, selfRedeemAt: 0 }
 const listeners = new Set<() => void>()
 let eventsOpen = false
 
@@ -158,7 +156,7 @@ async function init(): Promise<void> {
   window.nnf.onBatch(apply)
   window.nnf.onSettings((settings) => set({ settings }))
   window.nnf.onUpdate((update) => set({ update }))
-  window.nnf.onPanelSignedIn((panelSignedIn) => set({ panelSignedIn }))
+  window.nnf.onPanels((panels) => set({ panels }))
   window.nnf.onObs((obs) => set({ obs }))
   window.nnf.onStreamerbot((streamerbot) => set({ streamerbot }))
   window.nnf.onSbRuns((sbRuns) => set({ sbRuns }))
@@ -169,7 +167,7 @@ async function init(): Promise<void> {
     ready: true, boot, settings: boot.settings, secrets: boot.secrets, messages: boot.messages, events: boot.events, pronouns: boot.pronouns, cosmetics: boot.cosmetics ?? {}, hype: boot.hype, pinata: boot.pinata ?? null, update: boot.update,
     statuses: Object.fromEntries(boot.statuses.map((s) => [s.platform, s])),
     integrations: Object.fromEntries(boot.integrations.map((i) => [i.source, i])),
-    panelSignedIn: boot.panelSignedIn,
+    panels: boot.panels,
     obs: boot.obs,
     streamerbot: boot.streamerbot,
     sbRuns: boot.sbRuns,

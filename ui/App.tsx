@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useState, type JSX, type MouseEvent, useMemo } from 'react'
-import { PLATFORMS, windowCorner, type ActionResult, type ChatMessage, type Platform, type UserEntry } from '../shared/types'
+import { PLATFORMS, windowCorner, type ActionResult, type ChatMessage, type PanelSite, type Platform, type UserEntry } from '../shared/types'
 import { ActionDeck } from './components/ActionDeck'
 import { ChatList } from './components/ChatList'
 import { SearchBar, SearchResults, useChatSearch } from './components/ChatSearch'
@@ -78,6 +78,8 @@ function Main(): JSX.Element {
   const [users, setUsers] = useState(false)
   const [card, setCard] = useState<{ platform: Platform; user: UserEntry; x: number; y: number } | null>(null)
   const [pop, setPop] = useState<Pop>(null)
+  const [rewardsSite, setRewardsSite] = useState<PanelSite | null>(null)
+  useEffect(() => { if (pop !== 'rewards') setRewardsSite(null) }, [pop])
 
   // never opens on its own, the welcome card does the setup
 
@@ -255,8 +257,8 @@ function Main(): JSX.Element {
         </main>
         <Composer tab={tab} pop={pop} setPop={(p) => { setPop(p); if (p) { openEvents(false); openUsers(false) } }} replyTo={replyTo} clearReply={() => setReplyTo(null)} insert={insert} onObsSettings={() => setSettingsOpen({ cat: 'connections', target: 'obs-settings' })} onOpenUser={(u) => setCard({ platform: 'twitch', user: u, x: window.innerWidth / 2 - 210, y: 120 })} />
         {pop === 'emotes' && <EmotePicker scope={replyTo?.platform ?? tab} onPick={(text) => setInsert({ text, n: (insert?.n ?? 0) + 1 })} onClose={() => setPop(null)} />}
-        {pop === 'actions' && <ActionDeck scope={tab} onClose={() => setPop(null)} onRewards={() => setPop('rewards')} />}
-        {pop === 'rewards' && <RewardsPanel onClose={() => setPop(null)} />}
+        {pop === 'actions' && <ActionDeck scope={tab} onClose={() => setPop(null)} onRewards={(site) => { setRewardsSite(site); setPop('rewards') }} />}
+        {pop === 'rewards' && <RewardsPanel scope={rewardsSite ?? tab} onClose={() => setPop(null)} />}
       </div>
       {menu && <ContextMenu {...menu} onClose={closeMenu} onReply={setReplyTo} onResult={setToast} onCard={menu.m.author.id ? (m) => openCard(m, menu.x, menu.y) : undefined} />}
       {quick && <QuickMenu {...quick} onClose={closeQuick} onResult={setToast} onCard={openCard} />}

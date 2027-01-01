@@ -20,7 +20,7 @@ export function twitchClipPreview(c: any): LinkPreview | null {
   }
 }
 
-export function kickClipPreview(c: any): LinkPreview | null {
+function kickClipPreview(c: any): LinkPreview | null {
   if (!c?.id) return null
   const slug = /^[\w-]+$/.test(c.channel?.slug ?? '') ? c.channel.slug : ''
   return {

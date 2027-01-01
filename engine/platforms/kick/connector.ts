@@ -11,7 +11,7 @@ import { KickSocket } from './socket'
 
 const API = 'https://api.kick.com/public/v1'
 
-// Kick sometimes sends text or junk here
+// should be a number, but Kick likes surprises
 
 const count = (v: unknown): number | undefined => {
   const n = typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v
@@ -31,6 +31,10 @@ export class KickConnector implements Connector {
   private emoteCache: Emote[] | null = null
   private run = 0
   constructor(private ctx: ConnectorContext) {}
+
+  channelLogin(): string | undefined {
+    return this.slug || undefined
+  }
 
   private async api(method: string, path: string, body?: unknown): Promise<any> {
     if (!this.loggedIn) throw new Error('Not logged in to Kick.')
@@ -107,6 +111,7 @@ export class KickConnector implements Connector {
     const r = normalize(name, data, this.third)
     if (r.message) this.ctx.message(r.message)
     if (r.event) this.ctx.event(r.event)
+    if (r.event?.type === 'redemption' && r.event.actor?.toLowerCase() === this.name.toLowerCase()) this.ctx.selfRedeem?.()
     if (r.deleted) this.ctx.deleted(r.deleted)
     if (r.purgedUser) this.ctx.purged(r.purgedUser)
     if (r.purgedAll) this.ctx.purged()

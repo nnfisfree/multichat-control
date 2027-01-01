@@ -41,8 +41,12 @@ export const core = {
   setToken: (service: Service, token: string) => invoke<void>('auth_set_token', { service, token }),
   cancelLogin: (service: Service) => invoke<void>('auth_cancel', { service }),
   logout: (service: Service) => invoke<void>('auth_logout', { service }),
+
+  /** every login, key and website cookie */
+
+  resetLogins: () => invoke<void>('logins_reset'),
   authState: (service: Service) => invoke<{ loggedIn: boolean; configured: boolean }>('auth_state', { service }),
-  builtInLogins: () => invoke<{ youtube: boolean; kick: boolean }>('built_in_logins'),
+  builtInLogins: () => invoke<{ youtube: boolean }>('built_in_logins'),
   socketToken: (service: Service) => invoke<string>('socket_token', { service }),
   obsAuth: (salt: string, challenge: string) => invoke<string>('obs_auth', { salt, challenge }),
 

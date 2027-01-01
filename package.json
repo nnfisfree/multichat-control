@@ -19,10 +19,10 @@
     "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
-    "@fontsource/inter": "^6.0.1",
+    "@fontsource/inter": "^6.0.3",
     "@fontsource/orbitron": "^6.0.0",
     "@fontsource/rajdhani": "^6.0.0",
-    "@tanstack/react-virtual": "^3.15.5",
+    "@tanstack/react-virtual": "^3.15.7",
     "@tauri-apps/cli": "^2.13.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react'
 import { PlatformIcon } from './Icons'
 import { useStore } from '../lib/store'
+import { countdown } from '../lib/util'
 
 // give Twitch a moment to confirm it
 
@@ -9,11 +10,6 @@ const GRACE_MS = 20_000
 // Twitch unlocks its button after this
 
 const RAID_NOW_AFTER_MS = 10_000
-
-const clock = (ms: number): string => {
-  const s = Math.max(0, Math.ceil(ms / 1000))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
 
 const GameIcon = (): JSX.Element => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 6h10a5 5 0 0 1 4.9 6l-1 5a3 3 0 0 1-5.3 1.3L13.8 16h-3.6l-1.8 2.3A3 3 0 0 1 3.1 17l-1-5A5 5 0 0 1 7 6zm1 3v2H6v2h2v2h2v-2h2v-2h-2V9H8zm8.5 1a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm-2 2.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z" /></svg>
@@ -72,7 +68,7 @@ export function RaidBar(): JSX.Element | null {
           {note && <div className="raid-note" role="alert">{note}</div>}
         </div>
         <div className="raid-side">
-          <time aria-label="Time left">{going ? '0:00' : clock(left)}</time>
+          <time aria-label="Time left">{going ? '0:00' : countdown(left)}</time>
           <div className="raid-buttons">
             <button
               className="btn sm raid-now" disabled={!!busy || going || unlockIn > 0}

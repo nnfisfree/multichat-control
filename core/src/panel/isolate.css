@@ -21,3 +21,8 @@ html.nnf-rewards .rewards-popover-header button[aria-label="Close"] { display: n
 #nnf-notice { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; font: 15px 'Segoe UI', sans-serif; color: #efeff1; background: linear-gradient(135deg, #090b3f, #120d5c 45%, #1e1180 75%, #163a9c); z-index: 2147483647; }
 #nnf-notice button { justify-self: center; padding: 8px 18px; font: 600 14px 'Segoe UI', sans-serif; color: #fff; background: #9147ff; border: 0; border-radius: 0; cursor: pointer; }
 #nnf-notice button:hover { background: #a970ff; }
+[data-nnf-hide] { display: none !important; }
+#nnf-none { position: fixed; inset: 0; display: grid; place-content: center; font: 14px 'Segoe UI', sans-serif; color: #efeff1; pointer-events: none; z-index: 2147483647; }
+html.nnf-rewards .rewards-list { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 9px; align-items: start; }
+html.nnf-rewards .rewards-list > :not(:has(button)) { grid-column: 1 / -1; width: auto !important; }
+html.nnf-rewards .rewards-list > :has(button), html.nnf-rewards .rewards-list > :has(button) > div, html.nnf-rewards .rewards-list button, html.nnf-rewards .rewards-list button > div { width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }

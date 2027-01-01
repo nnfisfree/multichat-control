@@ -1,4 +1,5 @@
 import type { SbRun, SbVariable } from '../shared/types'
+import { text } from './net'
 
 /** Streamer.bot's own names */
 
@@ -21,7 +22,6 @@ const KEEP_MS = 7 * 86400000
 
 const HOUSEKEEPING = ['actionId', 'actionName', 'queueName', 'runningActionId', 'actionQueuedAt']
 
-const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 const time = (v: unknown): number | undefined => {
   const t = Date.parse(text(v))
   return Number.isFinite(t) ? t : undefined

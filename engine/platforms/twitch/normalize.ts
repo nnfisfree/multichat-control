@@ -23,7 +23,7 @@ export function logTrain(stage: 'begin' | 'end', e: any): void {
   log('twitch', `hype train ${stage}: type=${e?.type} level=${e?.level} total=${e?.total} shared=${e?.is_shared_train} fields=${keys}`)
 }
 
-export function cheermoteUrl(cheers: CheerMap, prefix: string, bits: number): string | undefined {
+function cheermoteUrl(cheers: CheerMap, prefix: string, bits: number): string | undefined {
   let url: string | undefined
   for (const t of cheers.get(prefix.toLowerCase()) ?? []) if (t.minBits <= bits) url = t.url
   return url
@@ -158,7 +158,7 @@ export function notification(e: any, badges: BadgeMap, third: EmoteLookup): { me
       return { event: event(id, { type: 'paid', actor: who, text: `donated to ${e.charity_donation?.charity_name}` }) }
     default:
 
-      // Twitch adds types without telling, so log each once
+      // Twitch adds types without telling anyone, so log each once
 
       if (e.notice_type && !unknownNotices.has(e.notice_type)) {
         unknownNotices.add(e.notice_type)

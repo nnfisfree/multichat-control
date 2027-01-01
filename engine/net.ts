@@ -6,9 +6,9 @@ export class HttpError extends Error {
   }
 }
 
-/** Every API words its errors differently. */
+/** Every API words its errors differently, a standard would be too easy. */
 
-export function errorText(body: unknown, fallback: string): string {
+function errorText(body: unknown, fallback: string): string {
   if (body && typeof body === 'object') {
     const b = body as Record<string, any>
 
@@ -55,6 +55,8 @@ export async function api(service: Service, method: string, url: string, body?: 
 export function message(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
+
+export const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 

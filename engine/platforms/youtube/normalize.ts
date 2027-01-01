@@ -11,7 +11,7 @@ export interface YtResult {
 
 /** gRPC says TEXT_MESSAGE_EVENT, REST says textMessageEvent. */
 
-export function canonicalType(t: unknown): string {
+function canonicalType(t: unknown): string {
   const s = String(t ?? '')
   if (!s.includes('_')) return s
   return s.toLowerCase().replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())

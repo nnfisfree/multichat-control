@@ -3,7 +3,7 @@ import type { Helix } from './connector'
 
 // Twitch sends it after 90 s
 
-export const RAID_COUNTDOWN_MS = 90_000
+const RAID_COUNTDOWN_MS = 90_000
 
 /** If a lookup fails the raid still goes, the bar just shows less. */
 

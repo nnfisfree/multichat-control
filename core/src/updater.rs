@@ -317,8 +317,7 @@ pub fn update_open_page(app: AppHandle) {
 pub fn wait_for_previous() {
     #[cfg(windows)]
     {
-        use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE, WAIT_TIMEOUT};
-        use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+        use windows_sys::Win32::Foundation::{CloseHandle, WAIT_TIMEOUT};
         use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
         let Ok(exe) = std::env::current_exe() else { return };
         if !exe.with_extension("exe.old").exists() {
@@ -327,32 +326,21 @@ pub fn wait_for_previous() {
         let me = std::process::id();
         let name = exe.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
         let started = std::time::Instant::now();
-        unsafe {
-            let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-            if snap == INVALID_HANDLE_VALUE {
-                return;
-            }
-            let mut e: PROCESSENTRY32W = std::mem::zeroed();
-            e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
-            let mut ok = Process32FirstW(snap, &mut e) != 0;
-            while ok {
-                let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
 
-                // a process keeps the name it started with
+        // a process keeps the name it started with
 
-                if e.th32ProcessID != me && String::from_utf16_lossy(&e.szExeFile[..len]).to_lowercase() == name {
-                    let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, e.th32ProcessID);
-                    if !h.is_null() {
-                        let left = 15_000u32.saturating_sub(started.elapsed().as_millis() as u32);
-                        if WaitForSingleObject(h, left) == WAIT_TIMEOUT {
-                            log("update", "the previous copy is still running after 15 s; starting anyway");
-                        }
-                        CloseHandle(h);
-                    }
+        for (id, _) in crate::appversion::processes().into_iter().filter(|(id, n)| *id != me && *n == name) {
+            unsafe {
+                let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, id);
+                if h.is_null() {
+                    continue;
                 }
-                ok = Process32NextW(snap, &mut e) != 0;
+                let left = 15_000u32.saturating_sub(started.elapsed().as_millis() as u32);
+                if WaitForSingleObject(h, left) == WAIT_TIMEOUT {
+                    log("update", "the previous copy is still running after 15 s; starting anyway");
+                }
+                CloseHandle(h);
             }
-            CloseHandle(snap);
         }
         log("update", &format!("waited {} ms for the previous copy to close", started.elapsed().as_millis()));
     }

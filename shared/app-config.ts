@@ -1,3 +1,8 @@
+/** The engine and the window keep the same number, or they argue about what exists. */
+
+export const MAX_MESSAGES = 3000
+export const MAX_EVENTS = 1500
+
 export const APP_NAME = 'MultichatControl'
 
 /** YouTube allows 30 days. 29, because we only check once a day. */

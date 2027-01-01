@@ -24,7 +24,7 @@ mod youtube;
 use serde::Serialize;
 use tauri::{Emitter, WebviewUrl, WebviewWindowBuilder};
 
-// These replace Tauri's defaults. --in-process-gpu leaves every <select> blank since WebView2 158.
+// These replace Tauri's defaults. Never add --in-process-gpu, unless you enjoy blank dropdowns (WebView2 158).
 
 pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
     --disable-background-timer-throttling --disable-renderer-backgrounding \
@@ -149,6 +149,7 @@ fn main() {
             auth::auth_set_token,
             auth::auth_cancel,
             auth::auth_logout,
+            auth::logins_reset,
             auth::auth_state,
             auth::built_in_logins,
             auth::socket_token,
@@ -175,7 +176,9 @@ fn main() {
             sockets::ws_close,
             panel::panel_show,
             panel::panel_hide,
-            panel::panel_signed_in,
+            panel::panel_find,
+            panel::panel_reload,
+            panel::panel_states,
             raid::raid_page,
             raid::raid_now,
             window::window_to_tray,

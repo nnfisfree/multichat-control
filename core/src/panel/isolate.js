@@ -1,25 +1,6 @@
-(() => {
-
-// WebView2 runs this before <html> exists
-
-const main = () => {
-  if (window.__nnfPanel || !location.pathname.startsWith('/popout/')) return
-
-  // Rust catches these URLs and blocks them
-
-  const tellApp = (kind, data) => { location.href = 'https://nnf-panel.invalid/' + kind + '#' + encodeURIComponent(JSON.stringify(data || {})) }
-
-  // Twitch's CSP blocks normal style tags, but not these
-
-  const sheets = { base: new CSSStyleSheet(), skin: new CSSStyleSheet() }
-  const adopt = () => { document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((s) => s !== sheets.base && s !== sheets.skin), sheets.base, sheets.skin] }
-  sheets.base.replaceSync(__NNF_CSS__)
-  adopt()
-  const root = document.documentElement
-  const state = window.__nnfPanel = { loadedAt: Date.now(), autoUntil: Date.now() + 10000, lastInput: 0, lastClick: 0, signedIn: null, hadDialog: false, missingSince: 0, blankSince: 0, gaveUp: false, reloading: 0, wantReload: false, userAsked: false, reason: '', onScreen: false }
-  const input = () => { state.lastInput = Date.now() }
-  document.addEventListener('pointerdown', input, true)
-  document.addEventListener('keydown', input, true)
+whenReady(() => {
+  const { root, state, notice, mark, filter, start } = preparePage(__NNF_CSS__)
+  Object.assign(state, { autoUntil: Date.now() + 10000, hadDialog: false, missingSince: 0, blankSince: 0, gaveUp: false, reloading: 0, wantReload: false, userAsked: false, reason: '' })
   const balance = () => {
     const box = document.querySelector('.chat-input__buttons-container')
     if (!box) return null
@@ -42,31 +23,6 @@ const main = () => {
     if (state.gaveUp) { state.gaveUp = false; refresh('you pressed Open', true); return }
     state.lastClick = 0; state.autoUntil = Date.now() + 5000; openPopover()
   } }
-  const notice = (text, action) => {
-    let box = document.getElementById('nnf-notice')
-    if (!text) return box && box.remove()
-    if (!box) {
-      box = document.createElement('div')
-      box.id = 'nnf-notice'
-      root.appendChild(box)
-    }
-    if (box.dataset.text === text) return
-    box.dataset.text = text
-    box.replaceChildren()
-    const p = document.createElement('div')
-    p.textContent = text
-    box.appendChild(p)
-    if (action) {
-      const b = document.createElement('button')
-      b.textContent = action.label
-      b.addEventListener('click', action.run)
-      box.appendChild(b)
-    }
-  }
-
-  // React wipes class names when it redraws, so use data attributes
-
-  const mark = (n, v) => { if (n.getAttribute('data-nnf') !== v) n.setAttribute('data-nnf', v) }
   const isolate = (dialog, content) => {
     if (dialog.getAttribute('data-nnf') !== 'root') {
       document.querySelectorAll('[data-nnf]').forEach((e) => e.removeAttribute('data-nnf'))
@@ -100,7 +56,10 @@ const main = () => {
     root.classList.remove('nnf-rewards')
     notice('Refreshing…')
   }
-  state.skin = (css) => { sheets.skin.replaceSync(css || ''); adopt() }
+  state.report = () => {
+    const text = (name) => document.querySelector(`[data-test-selector="${name}-balance-string"]`)?.textContent ?? null
+    return { points: text('copo'), bits: text('bits') }
+  }
 
   // Rust calls this after two quick refreshes, so the panel can't get stuck in a loop.
 
@@ -129,6 +88,10 @@ const main = () => {
     const dialog = content && content.closest('[role="dialog"]')
     if (dialog) {
       isolate(dialog, content)
+
+      // the children without a button are headings
+
+      filter([...content.querySelectorAll('.rewards-list > *')].filter((e) => e.querySelector('button')))
       root.classList.add('nnf-rewards')
       notice(null)
       state.hadDialog = true
@@ -192,19 +155,5 @@ const main = () => {
       openPopover()
     } else notice('Rewards & Power-ups closed.', reopen)
   }
-  let queued = false
-  const soon = () => {
-    if (queued) return
-    queued = true
-
-    // at most once per frame
-
-    requestAnimationFrame(() => { queued = false; tick() })
-  }
-  new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true })
-  setInterval(tick, 400)
-  tick()
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', main, { once: true })
-else main()
-})()
+  start(tick)
+})

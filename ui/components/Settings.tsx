@@ -4,6 +4,7 @@ import { BmcLogo, FourthwallLogo, Icon, PlatformIcon, StreamAppLogo, SpeakerbotL
 import { getState, setSecrets, updateSettings, useStore } from '../lib/store'
 import { makeBackup, openFile, readBackup, saveFile, type ReadBackup } from '../lib/backup'
 import { login as startLogin } from '../lib/login'
+import { errorLine, useAct } from '../lib/util'
 import { About } from './About'
 import { VerifiedBadge, YoutubeTerms } from './YoutubeNotice'
 import { ChatSettings, EVENT_TARGETS, EventsSettings, useLinkedSources, useTiktokReady } from './ChatSettings'
@@ -34,16 +35,8 @@ const rowToggle = (toggle: () => void) => (e: MouseEvent): void => {
 
 export function Account({ platform }: { platform: LoginPlatform }): JSX.Element {
   const st = useStore((s) => s.statuses[platform])
-  const [err, setErr] = useState('')
+  const { err, setErr, act } = useAct()
   const live = st?.status === 'connected' || st?.status === 'waiting' || st?.status === 'reconnecting'
-
-  const act = (fn: () => Promise<unknown>) => () => {
-    setErr('')
-    fn().catch((e) => {
-      const text = String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-      if (!/cancelled/i.test(text)) setErr(text)
-    })
-  }
   const login = (): void => {
     if (st?.status === 'needs-setup') setErr(`This copy of the app has no ${PLATFORM_LABEL[platform]} login built in yet.`)
     else act(() => startLogin(platform))()
@@ -91,11 +84,10 @@ function TikTokAccount({ startOpen }: { startOpen?: boolean }): JSX.Element {
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const clean = (e: any): string => String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
   const run = async (fn: () => Promise<unknown>): Promise<void> => {
     setBusy(true)
     setErr('')
-    try { await fn() } catch (e) { setErr(clean(e)) } finally { setBusy(false) }
+    try { await fn() } catch (e) { setErr(errorLine(e)) } finally { setBusy(false) }
   }
   const save = (): Promise<void> => run(async () => {
     setSecrets(await window.nnf.tiktok.connect(name, key.trim() || undefined))
@@ -163,14 +155,7 @@ const ALERT_STATUS: Record<IntegrationState['status'], string> = {
 function AlertsPicker(): JSX.Element {
   const choice = useStore((s) => s.settings!.alertService)
   const st = useStore((s) => (choice === 'none' ? undefined : s.integrations[choice]))
-  const [err, setErr] = useState('')
-  const act = (fn: () => Promise<unknown>) => () => {
-    setErr('')
-    fn().catch((e) => {
-      const text = String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-      if (!/cancelled/i.test(text)) setErr(text)
-    })
-  }
+  const { err, setErr, act } = useAct()
   const live = st?.status === 'connected' || st?.status === 'reconnecting' || st?.status === 'connecting'
 
   // when the row wraps, keep both lines at the same left edge
@@ -246,14 +231,7 @@ function FourthwallHelp(): JSX.Element {
 function FourthwallRow(): JSX.Element {
   const st = useStore((s) => s.integrations.fourthwall)
   const demo = useStore((s) => !!s.boot?.demo)
-  const [err, setErr] = useState('')
-  const act = (fn: () => Promise<unknown>) => () => {
-    setErr('')
-    fn().catch((e) => {
-      const text = String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-      if (!/cancelled/i.test(text)) setErr(text)
-    })
-  }
+  const { err, act } = useAct()
   const live = st?.status === 'connected' || st?.status === 'reconnecting' || st?.status === 'connecting' || st?.status === 'error'
   const status = !st || st.status === 'off' || st.status === 'needs-login' ? 'Not connected' : ALERT_STATUS[st.status]
   return (
@@ -294,12 +272,11 @@ function BmcRow(): JSX.Element {
   const [open, setOpen] = useState(false)
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
+  const { err, setErr, act } = useAct()
 
   // it's still saved, so Reconnect can try again
 
   const live = st?.status === 'connected' || st?.status === 'reconnecting' || st?.status === 'connecting' || st?.status === 'error'
-  const clean = (e: any): string => String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
   const connect = (): void => {
     setErr('')
     setOpen(true)
@@ -313,12 +290,11 @@ function BmcRow(): JSX.Element {
       setToken('')
       setOpen(false)
     } catch (e) {
-      setErr(clean(e))
+      setErr(errorLine(e))
     } finally {
       setBusy(false)
     }
   }
-  const act = (fn: () => Promise<unknown>) => () => { setErr(''); fn().catch((e) => setErr(clean(e))) }
   return (
     <article className="account bmc" id="bmc-settings">
       <header>
@@ -402,7 +378,7 @@ function ObsSettings(): JSX.Element {
     else if (obs.status === 'error') { setResult({ ok: false, text: obs.detail ?? `${name} refused the connection.` }); setChecking(null) }
   }, [obs.status, obs.detail, checking, name])
 
-  // no answer usually means it's closed
+  // no answer usually means it's closed, not rude
 
   useEffect(() => {
     if (checking === null) return
@@ -746,6 +722,34 @@ function BackupRows(): JSX.Element {
   )
 }
 
+function ResetRow(): JSX.Element {
+  const demo = useStore((s) => s.boot!.demo)
+  const [step, setStep] = useState<'idle' | 'sure' | 'busy'>('idle')
+  const [error, setError] = useState('')
+  const reset = (): void => {
+    setStep('busy')
+    window.nnf.reset().catch((e) => {
+      setError(`Couldn't finish the reset: ${(e as Error)?.message ?? String(e)}`)
+      setStep('idle')
+    })
+  }
+  const desc = step === 'busy' ? 'Resetting… the app starts over in a moment.'
+    : step === 'sure' ? `Are you sure? This can't be undone. ${demo ? "The demo only resets the settings, your logins aren't touched." : "You'll have to log in to everything again."}`
+    : error || 'Puts every setting back to default and deletes all your logins, passwords and keys. Your chat history and events stay, except those from YouTube.'
+  return (
+    <Row title="Reset the App" desc={desc}>
+      {step === 'idle'
+        ? <button className="btn bad" onClick={() => { setError(''); setStep('sure') }}>Reset…</button>
+        : (
+          <span className="backup-confirm">
+            <button className="btn bad" disabled={step === 'busy'} onClick={reset}>Yes, reset</button>
+            <button className="btn ghost" autoFocus disabled={step === 'busy'} onClick={() => setStep('idle')}>Cancel</button>
+          </span>
+        )}
+    </Row>
+  )
+}
+
 /** Shows exactly what gets copied. */
 
 function DiagnosticsRow(): JSX.Element {
@@ -899,7 +903,6 @@ function SkinPicker(): JSX.Element {
   )
 }
 
-export type { Category }
 export interface SettingsFocus { cat: Category; target?: string }
 const CATEGORIES: { id: Category; label: string; desc: string; icon: () => JSX.Element }[] = [
   { id: 'connections', label: 'Connections', desc: 'Your platforms, alerts, OBS, Streamer.bot and Speaker.bot', icon: Icon.plug },
@@ -1032,7 +1035,7 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
   const modal = useRef<HTMLDivElement>(null)
   const tabs = useRef<HTMLElement>(null)
 
-  // keep the open tab in sight, scrollIntoView didn't work here
+  // keep the open tab in sight, scrollIntoView had other plans
 
   useEffect(() => {
     const nav = tabs.current
@@ -1259,12 +1262,15 @@ export function Settings({ onClose, focus }: { onClose(): void; focus?: Settings
                     </Row>
                   </Section>
                   <Section id="stats-settings" title="Clock & Stats" desc="The clock and the status pill under the message box">
-                    <Row title="Show the Clock" desc="hh:mm:ss AM/PM, in the skin's colours. Point at it to see the date.">
+                    <Row title="Show the Clock" desc="hh:mm AM/PM with today's date, in the skin's colours. Point at it to see the full date.">
                       <Toggle label="Show the clock" on={s.showClock} onChange={(v) => void updateSettings({ showClock: v })} />
                     </Row>
                     <Row title="Show Channel Stats" desc="Followers and subscribers of each connected platform. Point at the status pill under the message box to see them. On YouTube, its subscribers; YouTube doesn't share member counts.">
                       <Toggle label="Show channel stats" on={s.showStats ?? true} onChange={(v) => void updateSettings({ showStats: v })} />
                     </Row>
+                  </Section>
+                  <Section id="reset-settings" title="Reset" desc="Start over, like a fresh install">
+                    <ResetRow />
                   </Section>
                   <Section id="updates-settings" title="Updates" desc={boot.store ? 'New versions come from the Microsoft Store' : "New versions come from the project's GitHub page"}>
                     <UpdatesRow />

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX, type PointerEvent } from 'react'
 import { plainText } from '../../shared/parts'
 import { PLATFORM_LABEL, type ActionResult, type ChatMessage, type ModerationRequest, type Platform, type UserCard, type UserEntry } from '../../shared/types'
+import { DeletedText } from './DeletedText'
 import { Icon, PlatformIcon } from './Icons'
 import { Pieces } from './ChatRow'
 import { paintShadow, readable, useBackdrop } from '../lib/nameColor'
@@ -196,7 +197,7 @@ export function UserCardPanel({ platform, user, x, y, onClose, onReply, onResult
               {shown.map((m) => (
                 <li key={m.id}>
                   <time>{stamp(m.ts)}</time>
-                  {m.deleted ? <span className="deleted">[message deleted]</span> : <span className="uc-text"><Pieces parts={m.parts} /></span>}
+                  {m.deleted ? <span className="uc-text"><DeletedText m={m}><span className="was-deleted"><Pieces parts={m.parts} /></span></DeletedText></span> : <span className="uc-text"><Pieces parts={m.parts} /></span>}
                 </li>
               ))}
             </ul>
