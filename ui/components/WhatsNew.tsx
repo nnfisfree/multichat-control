@@ -21,32 +21,32 @@ interface NewThing {
 
 const NEW_THINGS: NewThing[] = [
   {
-    icon: <Icon.users />,
-    title: 'A new user card',
-    text: 'Click a name for badges, gifted subs, Bits and every message they wrote. It opens next to your pointer, and you can drag it.'
+    icon: <Icon.timer />,
+    title: 'A new bottom bar',
+    text: 'Clock on the left, your stream and every platform in the middle, with a sign that lights up when you go live.',
+    show: { cat: 'app', target: 'stats-settings' }
   },
   {
-    icon: <Icon.all />,
-    title: 'A calmer top',
-    text: 'Connections, search, users and settings are in the title bar. Below are only your chats, each with its viewers, and Events.'
+    icon: <Icon.gem />,
+    title: 'Kick rewards',
+    text: 'The rewards window now has your Kick channel points next to the Twitch ones. Kick asks you to log in there once.'
   },
   {
-    icon: <Icon.palette />,
-    title: 'Real northern lights',
-    text: 'MCC Black and MCC Light move like the real thing, and use less of your graphics card.',
-    show: { cat: 'appearance', target: 'skins-settings' }
+    icon: <Icon.trash />,
+    title: 'Read deleted messages',
+    text: 'Click "message deleted" to see what it said on Twitch, YouTube and Kick. Another click hides it.'
   },
   {
-    icon: <Icon.copy />,
-    title: 'Copy Diagnostics',
-    text: 'Something wrong? Copy what a bug report needs with one click, and see first what gets copied.',
-    show: { cat: 'app', target: 'help-settings' }
+    icon: <Icon.info />,
+    title: 'A shorter About',
+    text: 'The last five releases, and my stream widgets, which update by themselves.',
+    show: { cat: 'about', target: 'story' }
   },
   {
-    icon: <Icon.check />,
-    title: 'YouTube limit',
-    text: "A stream that ended but was still listed as live could use up YouTube's daily limit. Not anymore.",
-    fixed: true
+    icon: <Icon.reset />,
+    title: 'Reset the App',
+    text: 'Start over with the default settings and no logins. It asks twice, just in case.',
+    show: { cat: 'app', target: 'reset-settings' }
   }
 ]
 

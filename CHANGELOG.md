@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0
+
+A new bottom bar, Kick rewards next to the Twitch ones, and deleted messages you can read with a click.
+
+**New**
+
+- **A new bottom bar.** The clock and date are on the left. In the middle, a sign lights up when you go live, next to your stream time, bitrate, FPS and CPU, and your followers on every platform. Point at it for the full card, as before. In a narrow window the less important numbers hide first.
+- **Kick rewards.** The rewards window now shows your Kick channel points next to your Twitch rewards and Power-ups, with one search for both. Kick needs its own login there, once: click the gem icon, pick Kick, then **Sign in to Kick**.
+- **Read deleted messages.** Click "message deleted" in chat to see what the message said, on Twitch, YouTube and Kick. Click again to hide it. The text is never saved, so it's gone when you close the app.
+- **Reset the App.** Settings > App > Reset puts every setting back to default and deletes your logins. It asks twice before doing anything.
+
+**Changed**
+
+- **A shorter About.** My Story, Free & Open, Support and In Memory are easier to read. My Story shows the last five releases and NoNameFound's stream widgets, a list that updates by itself.
+- **The version is back** next to the app's name in the title bar.
+
+**Fixed**
+
+- **Logging out of Kick** now also logs you out of Kick's page in the rewards window.
+
 ## 1.0.1
 
 The first official release.

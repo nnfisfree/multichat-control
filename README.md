@@ -39,25 +39,25 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 
 <br />
 
-<img src="docs/media/chat.webp" width="800" alt="Every chat, one window: MultichatControl in the default MCC Black skin, with northern lights and the hooded logo cheering behind the chat. Twitch, YouTube, Kick and TikTok messages in one list with a YouTube link preview, a TikTok gift and new subs between them, viewer numbers in the tabs on top, and the message box and stream status below" />
+<img src="docs/media/chat.webp" width="800" alt="Every chat, one window: MultichatControl in the default MCC Black skin, with northern lights and the hooded logo cheering behind the chat. Twitch, YouTube, Kick and TikTok messages in one list with events between them, viewer numbers in the tabs on top, and the message box and the new bottom bar with the On Air sign below" />
 
-<sub>Every image here is the built-in demo mode, with invented chatters and placeholder emotes.</sub>
+<sub>Every image here is the built-in demo mode, with invented chatters and real emotes.</sub>
 
 </div>
 
 <br />
 
 > [!TIP]
-> ### 🎉 New in 1.0.1, the first official release
-> **👤 A new user card.** Click a name to see badges, gifted subs, Bits and every message they wrote, right next to your pointer.
+> ### 🎉 New in 1.1.0
+> **📻 A new bottom bar.** The clock on the left, and in the middle a sign that lights up when you go live, your stream's numbers and your followers on every platform.
 >
-> **🧭 A calmer top.** Connections, search, users and settings moved into the title bar. Below are only your chats, each with its viewers, and Events.
+> **💎 Kick rewards.** The rewards window shows your Kick channel points next to your Twitch rewards and Power-ups.
 >
-> **🌌 Real northern lights.** MCC Black and MCC Light move like the real thing, and use less of your graphics card.
+> **👀 Read deleted messages.** One click shows what a deleted message said, on Twitch, YouTube and Kick.
 >
-> **🩺 Copy Diagnostics.** If something's wrong, copy what a bug report needs with one click, and see first what gets copied.
+> **🧹 Reset the App.** Start over with the default settings and no logins. It asks twice.
 >
-> <img src="docs/media/usercard.webp" width="800" alt="The user card of a Twitch viewer: account age, following since, subscription, 64 gifted subs and 15,525 Bits, buttons to reply, time out, ban or give a shoutout, and every message they wrote with a search box" />
+> <img src="docs/media/bottom-bar.webp" width="800" alt="MultichatControl's new bottom bar, enlarged over the app: date and clock, a glowing On Air sign with the OBS logo, stream time, bitrate, FPS and CPU, followers on Twitch, YouTube, Kick and TikTok, and the GitHub Sponsors button" />
 
 ## 🚀 Features
 
@@ -166,7 +166,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td valign="top">
 
 ### 📈 Stream health
-- **One small status pill under the message box** for **OBS Studio, Streamlabs Desktop or Meld Studio** and every connected platform: the LIVE timer, REC, and a warning when frames drop
+- **Your stream in the bottom bar**, with an On Air sign, for **OBS Studio, Streamlabs Desktop or Meld Studio** and every connected platform: the LIVE timer, REC, and a warning when frames drop
 - **Point at it** for followers and subscribers of every platform, plus bitrate, dropped frames, FPS, CPU and a 60-second live graph
 - Click for everything: encoder, resolutions, render and encoding lag
 - A clock, a status menu for every connection, and **one-click updates** checked against GitHub's checksum, found within 5 minutes of a release
@@ -185,7 +185,7 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 <td align="center" colspan="2"><img src="docs/media/celebrations.webp" width="800" alt="It rains over chat: confetti for a follow, then Bits, then banknotes for a tip and purple gift boxes for a gift bomb, while new messages and events keep arriving" /><br /><b>Confetti, Bits, gift boxes and banknotes rain over chat</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a YouTube Super Chat, a TikTok gift, a Kick resub and a Twitch gift bomb" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
+<td align="center" colspan="2"><img src="docs/media/popups.webp" alt="Event pop-ups sliding down at the top of chat one at a time, each in the colour of its platform with a bar running out: a YouTube Super Chat, a TikTok gift, a Kick resub and a Twitch Power-up" /><br /><b>Events slide down at the top of chat, one at a time</b></td>
 </tr>
 <tr>
 <td align="center" width="50%"><img src="docs/media/quickactions.webp" alt="Quick actions on a Twitch message: Reply, Copy and a more-actions button, with a menu for Pin message, View user card, Timeout user, Ban user, Ignore user, Highlight user and Delete message" /><br /><b>Reply, copy and quick actions on every message</b></td>
@@ -193,11 +193,15 @@ Install it from the Microsoft Store in one click. It stays up to date by itself.
 </tr>
 <tr>
 <td align="center"><img src="docs/media/moderation.webp" alt="A message held by Twitch's AutoMod with Allow and Deny, a suspicious user flagged as a likely ban evader and a spam bot offering followers, both with Delete and Ban, in the middle of normal chat" /><br /><b>Held messages, suspicious users and spam bots</b></td>
-<td align="center"><img src="docs/media/stats.webp" alt="The status card above the message box: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Your channels and your stream in one small pill</b></td>
+<td align="center"><img src="docs/media/stats.webp" alt="The status card above the message box: followers and subs of Twitch, YouTube, Kick and TikTok in one table, then OBS Studio live with bitrate, dropped frames, FPS and CPU, and a live bitrate graph" /><br /><b>Point at the bottom bar for all your numbers</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/skins.webp" alt="Settings on the Appearance page: a big preview of MCC Black, and all 18 skins split into Dark and Light, with a glowing ring and a green checkmark on the one in use" /><br /><b>18 skins, one click each</b></td>
+<td align="center"><img src="docs/media/skins.webp" alt="The same chat in six of the 18 skins: MCC Black, Tokyo Moonlight, Dracula, MCC Light, Rosé Pine Dawn and Gruvbox Material" /><br /><b>18 skins, one click each</b></td>
 <td align="center"><img src="docs/media/shared-chat.webp" alt="Streaming together? A Twitch Shared Chat in MultichatControl: a slim bar on top of chat with the pictures of the channels, and messages from partner channels with a small tag, from RetroKai and from NordicNova, between normal Twitch, YouTube, Kick and TikTok messages" /><br /><b>Twitch Shared Chat, with who came from where</b></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/media/usercard.webp" alt="The user card of a Twitch viewer: account age, following since, subscription, gifted subs and Bits, buttons to reply, time out, ban or give a shoutout, and every message they wrote with a search box" /><br /><b>Click a name to see who's talking</b></td>
+<td align="center"><img src="docs/media/deleted.webp" alt="Deleted messages in chat: two say message deleted with a Click to show link, and one is open, showing what it said with a Hide link" /><br /><b>Deleted messages, one click away</b></td>
 </tr>
 </table>
 

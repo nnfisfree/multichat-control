@@ -224,18 +224,18 @@ const LINKS: { name: string; handle?: string; url: string; color: string; platfo
 // add every release at the end, only the last five are shown
 
 const TIMELINE: { version: string; date: string; what: string; star?: [big: string, small: string] }[] = [
-  { version: '0.8.5', date: 'Dec 17', what: 'Streamer.bot actions' },
   { version: '0.8.6', date: 'Dec 20', what: 'Always on Top' },
   { version: '0.8.7', date: 'Dec 21', what: 'Gift bombs in one row' },
   { version: '0.9', date: 'Dec 27', what: 'Twitch Shared Chat' },
-  { version: '1.0.1', date: 'Dec 30', what: 'First official release', star: ['100× YouTube quota', '1,010,000 units a day'] }
+  { version: '1.0.1', date: 'Dec 30', what: 'First official release', star: ['100× YouTube quota', '1,010,000 units a day'] },
+  { version: '1.1.0', date: 'Jan 1', what: 'New bottom bar, Kick rewards' }
 ]
 const LATEST = TIMELINE.slice(-5)
 const STAR = LATEST.find((r) => r.star)
 
 // update every release, yes, by hand
 
-const EXE_SIZE = '8.9 MB'
+const EXE_SIZE = '8.5 MB'
 
 function LinkButton({ name, handle, url, color, platform }: (typeof LINKS)[number]): JSX.Element {
   return (
